@@ -1,0 +1,44 @@
+#pragma once
+
+#include <vector>
+
+#include "Engine/Core/Rgba8.hpp"
+#include "Engine/Math/Disc2.hpp"
+
+class MobSwarm;
+class ImpactEffects;
+
+class Projectile
+{
+public:
+    struct Launch
+    {
+        Vec2 m_position;
+        Vec2 m_direction;
+        float m_speed = 0.f;
+        float m_range = 0.f;
+        float m_radius = 0.f;
+        float m_damage = 0.f;
+        float m_knockback = 0.f;
+        int m_pierceCount = 0;
+        float m_explosionRadius = 0.f;
+        Rgba8 m_color;
+    };
+
+    explicit Projectile(const Launch& launch);
+
+    void Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts);
+    bool IsSpent() const;
+    void Render() const;
+
+private:
+    bool HasAlreadyHit(int mobId) const;
+    void Explode(MobSwarm& swarm, ImpactEffects& impacts);
+
+    Launch m_launch;
+    Vec2 m_position;
+    float m_remainingRange = 0.f;
+    int m_remainingPierces = 0;
+    std::vector<int> m_hitMobIds;
+    bool m_isSpent = false;
+};

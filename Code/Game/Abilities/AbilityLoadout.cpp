@@ -1,0 +1,56 @@
+#include "Game/Abilities/AbilityLoadout.hpp"
+
+//-----------------------------------------------------------------------------------------
+bool AbilityLoadout::TryEquip(SkillId skill, AbilitySlot slot)
+{
+    if (!CanHold(slot, SkillDefinition::Get(skill))) return false;
+    m_equipped[static_cast<int>(slot)] = skill;
+    return true;
+}
+
+//-----------------------------------------------------------------------------------------
+bool AbilityLoadout::TryEquipInFirstOpenSlot(SkillId skill)
+{
+    for (int index = 0; index < ABILITY_SLOT_COUNT; ++index)
+    {
+        if (m_equipped[index]) continue;
+        if (TryEquip(skill, static_cast<AbilitySlot>(index))) return true;
+    }
+    return false;
+}
+
+//-----------------------------------------------------------------------------------------
+std::optional<SkillId> AbilityLoadout::GetEquipped(AbilitySlot slot) const
+{
+    return m_equipped[static_cast<int>(slot)];
+}
+
+//-----------------------------------------------------------------------------------------
+bool AbilityLoadout::IsEquippedIn(SkillId skill, AbilitySlot slot) const
+{
+    return GetEquipped(slot) == skill;
+}
+
+//-----------------------------------------------------------------------------------------
+bool AbilityLoadout::CanHold(AbilitySlot slot, const SkillDefinition& skill)
+{
+    if (skill.m_kind != SkillKind::SlottedAbility) return false;
+    if (slot == AbilitySlot::PrimaryAttack) return false;
+    return skill.m_isMovementOnly == (slot == AbilitySlot::Movement);
+}
+
+//-----------------------------------------------------------------------------------------
+const char* AbilityLoadout::GetKeyLabel(AbilitySlot slot)
+{
+    switch (slot)
+    {
+    case AbilitySlot::PrimaryAttack: return "LMB";
+    case AbilitySlot::SecondaryAttack: return "RMB";
+    case AbilitySlot::Q: return "Q";
+    case AbilitySlot::E: return "E";
+    case AbilitySlot::R: return "R";
+    case AbilitySlot::Movement: return "Shift";
+    case AbilitySlot::Count: break;
+    }
+    return "?";
+}

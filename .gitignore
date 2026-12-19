@@ -1,0 +1,14 @@
+# Build trees
+build/
+cmake-build-*/
+out/
+
+# Rider / Visual Studio
+.idea/
+.vs/
+*.user
+*.vcxproj*
+*.sln
+
+# Fetched dependencies
+_deps/

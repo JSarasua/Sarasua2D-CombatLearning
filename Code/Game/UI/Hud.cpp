@@ -1,0 +1,169 @@
+#include "Game/UI/Hud.hpp"
+
+#include "Engine/Core/EngineCommon.hpp"
+#include "Engine/Math/MathUtils.hpp"
+#include "Engine/Renderer/BitmapFont.hpp"
+#include "Engine/Renderer/Renderer.hpp"
+#include "Engine/UI/UISystem.hpp"
+#include "Engine/Window/Window.hpp"
+#include "Game/Learning/SkillDefinition.hpp"
+#include "Game/Run/Run.hpp"
+#include "Game/Weapons/WeaponDefinition.hpp"
+
+//-----------------------------------------------------------------------------------------
+void Hud::Draw(const Run& run) const
+{
+    const Player& player = run.GetPlayer();
+    DrawHealth(player);
+    DrawRunStatus(run);
+    DrawAbilitySlots(player);
+    DrawWeapons(player);
+    DrawCombos(player);
+    DrawControlsHint();
+}
+
+//-----------------------------------------------------------------------------------------
+String Hud::FormatClock(float seconds)
+{
+    const int wholeSeconds = static_cast<int>(seconds);
+    return String::Format("%02d:%02d", wholeSeconds / 60, wholeSeconds % 60);
+}
+
+//-----------------------------------------------------------------------------------------
+void Hud::DrawHealth(const Player& player) const
+{
+    const Rect bar(MARGIN, MARGIN, 300.f, 24.f);
+    const float fraction = ClampZeroToOne(player.GetHealth() / player.GetMaxHealth());
+    g_theRenderer->DrawRect(bar, Rgba8::FromHex(0x00000090));
+    g_theRenderer->DrawRect(Rect(bar.x, bar.y, bar.w * fraction, bar.h), Rgba8::FromHex(0xC8463CFF));
+    g_theRenderer->DrawRectOutline(bar, Rgba8::FromHex(0xFFFFFF60), 2.f);
+    g_theUI->DrawLabel(Vec2(bar.x + 8.f, bar.y + 4.f),
+                       String::Format("HP %d / %d", static_cast<int>(player.GetHealth()),
+                                      static_cast<int>(player.GetMaxHealth())));
+}
+
+//-----------------------------------------------------------------------------------------
+void Hud::DrawRunStatus(const Run& run) const
+{
+    const String status = String::Format(
+        "%s / %s   Wave %d   Kills %d", FormatClock(run.GetElapsedSeconds()).c_str(),
+        FormatClock(Run::RUN_LENGTH_SECONDS).c_str(), run.GetWaveNumber(), run.GetKillCount());
+    const float textScale = g_theUI->GetStyle().m_textScale;
+    const Vec2 size = BitmapFont::GetTextDimensions(status, textScale);
+    const float screenWidth = g_theWindow->GetDimensions().x;
+    g_theUI->DrawLabel(Vec2((screenWidth - size.x) * 0.5f, MARGIN + 4.f).GetRounded(), status);
+}
+
+//-----------------------------------------------------------------------------------------
+void Hud::DrawAbilitySlots(const Player& player) const
+{
+
+    const Vec2 screenSize = g_theWindow->GetDimensions();
+    const float rowWidth = SLOT_WIDTH * ABILITY_SLOT_COUNT + SLOT_GAP * (ABILITY_SLOT_COUNT - 1);
+    const float left = (screenSize.x - rowWidth) * 0.5f;
+    const float top = screenSize.y - MARGIN - SLOT_HEIGHT;
+
+    for (int index = 0; index < ABILITY_SLOT_COUNT; ++index)
+    {
+        const Rect bounds(left + index * (SLOT_WIDTH + SLOT_GAP), top, SLOT_WIDTH, SLOT_HEIGHT);
+        DrawAbilitySlot(bounds, static_cast<AbilitySlot>(index), player);
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+void Hud::DrawAbilitySlot(const Rect& bounds, AbilitySlot slot, const Player& player) const
+{
+    const UIStyle& style = g_theUI->GetStyle();
+    g_theUI->DrawPanel(bounds);
+    g_theUI->DrawLabel(Vec2(bounds.x + 6.f, bounds.y + 6.f), AbilityLoadout::GetKeyLabel(slot),
+                       style.m_dimTextColor);
+
+    String name;
+    String level;
+    Rgba8 accent = style.m_accentColor;
+    if (slot == AbilitySlot::PrimaryAttack)
+    {
+        const WeaponKind weapon = player.GetWeapons().GetHeld();
+        name = WeaponDefinition::Get(weapon).m_name;
+        level = String::Format("Lv %d", player.GetMastery().GetLevel(weapon));
+        accent = WeaponDefinition::Get(weapon).m_color;
+    }
+    else if (const std::optional<SkillId> skill = player.GetLoadout().GetEquipped(slot))
+    {
+        name = SkillDefinition::Get(*skill).m_name;
+        level = String::Format("Lv %d", player.GetSkills().GetLevel(*skill));
+    }
+
+    if (name.IsEmpty())
+    {
+        g_theRenderer->DrawText(Vec2(bounds.x + 6.f, bounds.y + 40.f), "empty",
+                                style.m_dimTextColor, 1.f);
+        return;
+    }
+
+    g_theRenderer->DrawRect(Rect(bounds.x, bounds.GetBottom() - 4.f, bounds.w, 4.f), accent);
+    g_theRenderer->DrawText(Vec2(bounds.x + 6.f, bounds.y + 30.f), name, style.m_textColor, 1.f);
+    g_theRenderer->DrawText(Vec2(bounds.x + 6.f, bounds.y + 44.f), level, accent, 1.f);
+}
+
+//-----------------------------------------------------------------------------------------
+void Hud::DrawWeapons(const Player& player) const
+{
+    const UIStyle& style = g_theUI->GetStyle();
+    const WeaponInventory& weapons = player.GetWeapons();
+    const float lineHeight = 22.f;
+    const float bottom = g_theWindow->GetDimensions().y - MARGIN - SLOT_HEIGHT - MARGIN;
+    float y = bottom - lineHeight * static_cast<float>(weapons.GetCount() + 1);
+
+    g_theUI->DrawLabel(Vec2(MARGIN, y), "Weapons (scroll)", style.m_dimTextColor);
+    for (int index = 0; index < weapons.GetCount(); ++index)
+    {
+        y += lineHeight;
+        const WeaponKind kind = weapons.GetWeapons()[index];
+        const bool isHeld = index == weapons.GetHeldIndex();
+        const String line = String::Format("%s %s Lv %d", isHeld ? ">" : " ",
+                                           WeaponDefinition::Get(kind).m_name,
+                                           player.GetMastery().GetLevel(kind));
+        g_theUI->DrawLabel(Vec2(MARGIN, y), line,
+                           isHeld ? WeaponDefinition::Get(kind).m_color : style.m_dimTextColor);
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+void Hud::DrawCombos(const Player& player) const
+{
+    const UIStyle& style = g_theUI->GetStyle();
+    const float right = g_theWindow->GetDimensions().x - MARGIN;
+    const float lineHeight = 22.f;
+    float y = MARGIN + 40.f;
+
+    bool hasHeading = false;
+    for (SkillId skill : player.GetSkills().GetLearnedSkills())
+    {
+        const SkillDefinition& definition = SkillDefinition::Get(skill);
+        if (definition.m_kind == SkillKind::SlottedAbility) continue;
+
+        if (!hasHeading)
+        {
+            const char* heading = "Combos";
+            const float width = BitmapFont::GetTextDimensions(heading, style.m_textScale).x;
+            g_theUI->DrawLabel(Vec2(right - width, y), heading, style.m_dimTextColor);
+            hasHeading = true;
+        }
+        y += lineHeight;
+        const String line = String::Format("%s Lv %d", definition.m_name,
+                                           player.GetSkills().GetLevel(skill));
+        const float width = BitmapFont::GetTextDimensions(line, style.m_textScale).x;
+        g_theUI->DrawLabel(Vec2(right - width, y), line);
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+void Hud::DrawControlsHint() const
+{
+    const char* hint = "Tab habits  P pause  Esc quit";
+    const Vec2 screenSize = g_theWindow->GetDimensions();
+    const Vec2 size = BitmapFont::GetTextDimensions(hint, 1.f);
+    g_theRenderer->DrawText(Vec2(screenSize.x - MARGIN - size.x, screenSize.y - MARGIN - size.y),
+                            hint, g_theUI->GetStyle().m_dimTextColor, 1.f);
+}

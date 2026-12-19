@@ -1,0 +1,104 @@
+#include "Game/Input/AutoPilot.hpp"
+
+#include "Game/Run/Run.hpp"
+
+//-----------------------------------------------------------------------------------------
+PlayerCommand AutoPilot::TakeCommandForTick(const Run& run, float tickSeconds)
+{
+    m_elapsedSeconds += tickSeconds;
+    m_secondsInCurrentPress += tickSeconds;
+    m_secondsSinceWeaponSwap += tickSeconds;
+
+    PlayerCommand command;
+    const Player& player = run.GetPlayer();
+    const Vec2 position = player.GetPosition();
+
+    // Walk the tangent of a circle around the origin, steering back toward its rim.
+    const float distanceFromCenter = position.GetLength();
+    const Vec2 outward = distanceFromCenter > 1.f ? position / distanceFromCenter : Vec2::RIGHT;
+    const Vec2 tangent = outward.GetRotatedQuarterTurn();
+    const float rimCorrection = (CIRCLE_RADIUS - distanceFromCenter) / CIRCLE_RADIUS;
+    command.moveDirection =
+        (tangent + outward * rimCorrection + GetAwayFromCrowd(run) * 2.f).GetNormalized();
+
+    const Mob* target = run.GetMobs().FindNearest(position);
+    command.aimWorldPosition = target ? target->GetPosition() : position + tangent;
+
+    command.GetSlotButton(AbilitySlot::Movement).isDown = player.GetSkills().Knows(SkillId::Sprint);
+
+    const bool isClickingPhase = static_cast<int>(m_elapsedSeconds / PHASE_SECONDS) % 2 == 0;
+    if (isClickingPhase)
+    {
+        if (m_isPrimaryDown)
+        {
+            ReleasePrimaryAttack(command);
+        }
+        else if (m_secondsInCurrentPress >= SECONDS_BETWEEN_CLICKS)
+        {
+            PressPrimaryAttack(command);
+        }
+    }
+    else
+    {
+        if (!m_isPrimaryDown)
+        {
+            PressPrimaryAttack(command);
+        }
+        else if (m_secondsInCurrentPress >= SECONDS_PER_HOLD)
+        {
+            ReleasePrimaryAttack(command);
+        }
+        else
+        {
+            HoldPrimaryAttack(command);
+        }
+    }
+
+    if (m_secondsSinceWeaponSwap >= SECONDS_BETWEEN_WEAPON_SWAPS &&
+        player.GetWeapons().GetCount() > 1)
+    {
+        command.weaponScrollSteps = 1;
+        m_secondsSinceWeaponSwap = 0.f;
+    }
+
+    return command;
+}
+
+//-----------------------------------------------------------------------------------------
+Vec2 AutoPilot::GetAwayFromCrowd(const Run& run)
+{
+    const Vec2 position = run.GetPlayer().GetPosition();
+    Vec2 away;
+    for (const Mob& mob : run.GetMobs().GetMobs())
+    {
+        const Vec2 fromMob = position - mob.GetPosition();
+        const float distance = fromMob.GetLength();
+        if (distance <= 0.f || distance >= CROWD_AVOID_DISTANCE) continue;
+        away += fromMob / distance * (1.f - distance / CROWD_AVOID_DISTANCE);
+    }
+    return away.GetClampedLength(1.f);
+}
+
+//-----------------------------------------------------------------------------------------
+void AutoPilot::PressPrimaryAttack(PlayerCommand& command)
+{
+    ButtonState& button = command.GetSlotButton(AbilitySlot::PrimaryAttack);
+    button.isDown = true;
+    button.wasPressed = true;
+    m_isPrimaryDown = true;
+    m_secondsInCurrentPress = 0.f;
+}
+
+//-----------------------------------------------------------------------------------------
+void AutoPilot::HoldPrimaryAttack(PlayerCommand& command)
+{
+    command.GetSlotButton(AbilitySlot::PrimaryAttack).isDown = true;
+}
+
+//-----------------------------------------------------------------------------------------
+void AutoPilot::ReleasePrimaryAttack(PlayerCommand& command)
+{
+    command.GetSlotButton(AbilitySlot::PrimaryAttack).wasReleased = true;
+    m_isPrimaryDown = false;
+    m_secondsInCurrentPress = 0.f;
+}

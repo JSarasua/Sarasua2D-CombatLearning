@@ -1,0 +1,74 @@
+#pragma once
+
+#include <vector>
+
+#include "Engine/Math/Disc2.hpp"
+#include "Game/Abilities/AbilityLoadout.hpp"
+#include "Game/Learning/ActionRecorder.hpp"
+#include "Game/Learning/SkillBook.hpp"
+#include "Game/Learning/WeaponMastery.hpp"
+#include "Game/Player/PrimaryAttackController.hpp"
+#include "Game/Weapons/WeaponInventory.hpp"
+
+struct PlayerCommand;
+class CombatSystem;
+class RandomNumberGenerator;
+
+//-----------------------------------------------------------------------------------------
+// The player character, and everything that is theirs: weapons, what they have been doing,
+// what they have learned from it, and which button does what.
+//-----------------------------------------------------------------------------------------
+class Player
+{
+public:
+    explicit Player(WeaponKind startingWeapon);
+
+    void Tick(const PlayerCommand& command, float seconds, CombatSystem& combat);
+    std::vector<SkillId> TryLearnSkills(RandomNumberGenerator& rng);
+
+    void TakeContactDamage(float damage);
+    void PickUpWeapon(WeaponKind weapon);
+
+    const Vec2& GetPosition() const;
+    Disc2 GetBody() const;
+    float GetHealth() const;
+    float GetMaxHealth() const;
+    bool IsDead() const;
+    bool IsSprinting() const;
+
+    const WeaponInventory& GetWeapons() const;
+    const ActionRecorder& GetRecorder() const;
+    const SkillBook& GetSkills() const;
+    const WeaponMastery& GetMastery() const;
+    const AbilityLoadout& GetLoadout() const;
+    const PrimaryAttackController& GetPrimaryAttack() const;
+
+    void Render() const;
+
+private:
+    void TickWeaponSwap(const PlayerCommand& command);
+    void TickMovement(const PlayerCommand& command, float seconds);
+    void TickAim(const PlayerCommand& command);
+    void RecordSprintUses(float seconds);
+
+    static constexpr float RADIUS = 16.f;
+    static constexpr float MAX_HEALTH = 100.f;
+    static constexpr float WALK_SPEED = 220.f;
+    static constexpr float SPRINT_SPEED_MULTIPLIER = 1.7f;
+    static constexpr float INVULNERABLE_SECONDS_AFTER_HIT = 0.6f;
+    static constexpr float SPRINT_SECONDS_PER_USE = 1.f;
+
+    Vec2 m_position;
+    Vec2 m_aimDirection = Vec2::RIGHT;
+    float m_health = MAX_HEALTH;
+    float m_invulnerableSeconds = 0.f;
+    bool m_isSprinting = false;
+    float m_sprintSecondsTowardNextUse = 0.f;
+
+    WeaponInventory m_weapons;
+    ActionRecorder m_recorder;
+    SkillBook m_skills;
+    WeaponMastery m_mastery;
+    AbilityLoadout m_loadout;
+    PrimaryAttackController m_primaryAttack;
+};
