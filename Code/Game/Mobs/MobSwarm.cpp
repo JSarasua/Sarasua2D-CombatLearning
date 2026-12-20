@@ -6,17 +6,23 @@
 #include "Game/World/WorldMap.hpp"
 
 //-----------------------------------------------------------------------------------------
-void MobSwarm::Spawn(MobKind kind, const Vec2& position)
+void MobSwarm::Spawn(MobKind kind, const Vec2& position, MobAlertness alertness)
 {
-    m_mobs.emplace_back(m_nextMobId++, kind, position);
+    m_mobs.emplace_back(m_nextMobId++, kind, position, alertness);
 }
 
 //-----------------------------------------------------------------------------------------
 void MobSwarm::Update(float seconds, const Vec2& chaseTarget, const NavigationField& navigation,
                       const WorldMap& world)
 {
+    WakeIdleMobsNear(chaseTarget);
     for (Mob& mob : m_mobs)
     {
+        if (!mob.IsHunting())
+        {
+            mob.Idle(seconds);
+            continue;
+        }
         const std::optional<Vec2> pathDirection = navigation.GetDirectionToGoal(mob.GetPosition());
         mob.WalkAlong(pathDirection.value_or((chaseTarget - mob.GetPosition()).GetNormalized()), seconds);
     }
@@ -26,6 +32,41 @@ void MobSwarm::Update(float seconds, const Vec2& chaseTarget, const NavigationFi
     {
         Disc2 body = mob.GetBody();
         if (world.PushOut(body)) mob.MoveBy(body.center - mob.GetPosition());
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+int MobSwarm::GetHuntingCount() const
+{
+    return static_cast<int>(std::count_if(m_mobs.begin(), m_mobs.end(),
+                                          [](const Mob& mob) { return mob.IsHunting(); }));
+}
+
+//-----------------------------------------------------------------------------------------
+void MobSwarm::WakeIdleMobsNear(const Vec2& target)
+{
+    std::vector<Vec2> newlyHunting;
+    for (Mob& mob : m_mobs)
+    {
+        if (mob.IsHunting()) continue;
+        if ((mob.GetPosition() - target).GetLengthSquared() > NOTICE_DISTANCE * NOTICE_DISTANCE) continue;
+        mob.StartHunting();
+        newlyHunting.push_back(mob.GetPosition());
+    }
+
+    // A pack goes together: anything idle near a mob that just woke joins it.
+    while (!newlyHunting.empty())
+    {
+        const Vec2 waker = newlyHunting.back();
+        newlyHunting.pop_back();
+        for (Mob& mob : m_mobs)
+        {
+            if (mob.IsHunting()) continue;
+            if ((mob.GetPosition() - waker).GetLengthSquared() > WAKE_NEIGHBOR_DISTANCE * WAKE_NEIGHBOR_DISTANCE)
+                continue;
+            mob.StartHunting();
+            newlyHunting.push_back(mob.GetPosition());
+        }
     }
 }
 

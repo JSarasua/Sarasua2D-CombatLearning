@@ -37,6 +37,13 @@ void WorldMap::AddDecor(const GroundDecor& decor)
 }
 
 //-----------------------------------------------------------------------------------------
+void WorldMap::SetBarred(int obstacleId, bool isBarred)
+{
+    const auto found = m_obstacles.find(obstacleId);
+    if (found != m_obstacles.end()) found->second.SetBarred(isBarred);
+}
+
+//-----------------------------------------------------------------------------------------
 const Obstacle* WorldMap::FindObstacle(int obstacleId) const
 {
     const auto found = m_obstacles.find(obstacleId);

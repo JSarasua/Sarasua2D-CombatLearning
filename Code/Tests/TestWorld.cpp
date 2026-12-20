@@ -2,7 +2,9 @@
 
 #include "Engine/Math/RandomNumberGenerator.hpp"
 #include "Game/Run/ExpeditionMap.hpp"
+#include "Game/Run/SwarmEvent.hpp"
 #include "Game/World/NavigationField.hpp"
+#include "Game/Mobs/MobSwarm.hpp"
 #include "Game/Player/Player.hpp"
 #include "Game/World/WorldInteractions.hpp"
 #include "Game/World/WorldMap.hpp"
@@ -137,4 +139,60 @@ TEST_CASE("a cracked wall will not move without enough Strength")
     REQUIRE(interactions.GetPrompt().has_value());
     CHECK_FALSE(interactions.GetPrompt()->m_canProceed);
     CHECK(world.FindObstacle(wall) != nullptr);
+}
+
+TEST_CASE("a barred door stays shut after its lock is picked, until it is unbarred")
+{
+    WorldMap world;
+    const int door = world.AddObstacle(Obstacle::MakeBox(ObstacleKind::LockedDoor, Rect(20.f, -40.f, 30.f, 80.f)));
+    world.SetBarred(door, true);
+    Player player(WeaponKind::Greatsword, Vec2(0.f, 0.f));
+    WorldInteractions interactions;
+    std::vector<String> announcements;
+    ButtonState held;
+    held.isDown = true;
+
+    for (int tick = 0; tick < 60 * 10; ++tick)
+    {
+        interactions.Tick(held, player, world, 1.f / 60.f, announcements);
+    }
+    CHECK(world.FindObstacle(door) != nullptr);
+    REQUIRE(interactions.GetPrompt().has_value());
+    CHECK_FALSE(interactions.GetPrompt()->m_canProceed);
+
+    world.SetBarred(door, false);
+    interactions.Tick(held, player, world, 1.f / 60.f, announcements);
+    CHECK(world.FindObstacle(door) == nullptr);
+}
+
+TEST_CASE("a swarm sends its waves, then ends once the hunters are nearly all dead")
+{
+    SwarmEvent swarm(2, 10, 5.f);
+    int sent = 0;
+    for (int tick = 0; tick < 60 * 12; ++tick)
+    {
+        sent += swarm.Tick(1.f / 60.f, 30);
+    }
+    CHECK(sent == 20);
+    CHECK_FALSE(swarm.IsOver());
+
+    swarm.Tick(1.f / 60.f, 2);
+    CHECK(swarm.IsOver());
+}
+
+TEST_CASE("idle mobs wait until the player comes near, and wake their pack")
+{
+    MobSwarm mobs;
+    WorldMap world;
+    NavigationField field;
+    const Vec2 player(0.f, 0.f);
+    field.Rebuild(world, player);
+    mobs.Spawn(MobKind::Shambler, Vec2(600.f, 0.f), MobAlertness::Idle);
+    mobs.Spawn(MobKind::Shambler, Vec2(740.f, 0.f), MobAlertness::Idle);
+
+    mobs.Update(1.f / 60.f, player, field, world);
+    CHECK(mobs.GetHuntingCount() == 0);
+
+    mobs.Update(1.f / 60.f, Vec2(300.f, 0.f), field, world);
+    CHECK(mobs.GetHuntingCount() == 2);
 }

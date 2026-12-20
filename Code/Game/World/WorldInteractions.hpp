@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <optional>
 #include <vector>
 
@@ -31,6 +32,8 @@ public:
 
     const std::optional<InteractionPrompt>& GetPrompt() const;
     bool IsMakingNoise() const;
+    // The door whose lock is being picked this tick, or 0.
+    int GetNoisyDoorId() const;
 
     static float GetLockpickSeconds(const Player& player);
     static bool IsStrongEnough(const Player& player, int strengthNeeded);
@@ -47,7 +50,8 @@ private:
     static constexpr float WALL_BREAK_SECONDS = 1.2f;
 
     int m_targetId = 0;
-    float m_progressSeconds = 0.f;
+    // Walking away to fight keeps what you had done; coming back carries on from there.
+    std::map<int, float> m_progressSecondsByTarget;
     bool m_isMakingNoise = false;
     std::optional<InteractionPrompt> m_prompt;
 };

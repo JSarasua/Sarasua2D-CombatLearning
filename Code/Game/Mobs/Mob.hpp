@@ -3,14 +3,25 @@
 #include "Engine/Math/Disc2.hpp"
 #include "Game/Mobs/MobDefinition.hpp"
 
+// An idle mob stands where it was placed until it notices the player or is hurt; a hunting
+// mob comes straight for them.
+enum class MobAlertness
+{
+    Idle,
+    Hunting
+};
+
 class Mob
 {
 public:
-    Mob(int id, MobKind kind, const Vec2& position);
+    Mob(int id, MobKind kind, const Vec2& position, MobAlertness alertness);
 
     void WalkAlong(const Vec2& direction, float seconds);
     void TakeDamage(float damage, const Vec2& knockbackDirection, float knockbackSpeed);
     void MoveBy(const Vec2& offset);
+    void StartHunting();
+    // An idle mob only drifts with knockback and lets its hit flash fade.
+    void Idle(float seconds);
 
     int GetId() const;
     MobKind GetKind() const;
@@ -18,6 +29,7 @@ public:
     const Vec2& GetPosition() const;
     Disc2 GetBody() const;
     bool IsDead() const;
+    bool IsHunting() const;
 
     void Render() const;
 
@@ -27,6 +39,7 @@ private:
 
     int m_id = 0;
     MobKind m_kind;
+    MobAlertness m_alertness = MobAlertness::Hunting;
     Vec2 m_position;
     Vec2 m_knockbackVelocity;
     float m_health = 0.f;

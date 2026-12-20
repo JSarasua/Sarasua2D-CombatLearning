@@ -89,6 +89,8 @@ set(GAME_SOURCES
         Code/Game/Run/RunMode.hpp
         Code/Game/Run/SurvivalMode.cpp
         Code/Game/Run/SurvivalMode.hpp
+        Code/Game/Run/SwarmEvent.cpp
+        Code/Game/Run/SwarmEvent.hpp
         Code/Game/World/GroundDecor.cpp
         Code/Game/World/GroundDecor.hpp
         Code/Game/World/NavigationField.cpp

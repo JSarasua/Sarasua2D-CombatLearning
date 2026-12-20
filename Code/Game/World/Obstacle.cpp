@@ -102,6 +102,18 @@ void Obstacle::Render() const
 }
 
 //-----------------------------------------------------------------------------------------
+bool Obstacle::IsBarred() const
+{
+    return m_isBarred;
+}
+
+//-----------------------------------------------------------------------------------------
+void Obstacle::SetBarred(bool isBarred)
+{
+    m_isBarred = isBarred;
+}
+
+//-----------------------------------------------------------------------------------------
 void Obstacle::RenderTree() const
 {
     const Vec2 center = m_disc.center;
@@ -158,6 +170,23 @@ void Obstacle::RenderLockedDoor() const
     const Vec2 center = m_box.GetCenter();
     g_theRenderer->DrawDisc(Disc2(center, 7.f), Rgba8::FromHex(0xE8C547FF), 12);
     g_theRenderer->DrawRect(Rect(center.x - 2.f, center.y, 4.f, 9.f), Rgba8::FromHex(0x3A2A18FF));
+    if (!m_isBarred) return;
+
+    const Rgba8 barColor = Rgba8::FromHex(0xC8463CFF);
+    const bool isUpright = m_box.h > m_box.w;
+    for (float fraction : {0.25f, 0.75f})
+    {
+        if (isUpright)
+        {
+            const float y = m_box.y + m_box.h * fraction;
+            g_theRenderer->DrawLine(Vec2(m_box.x - 6.f, y), Vec2(m_box.GetRight() + 6.f, y), barColor, 5.f);
+        }
+        else
+        {
+            const float x = m_box.x + m_box.w * fraction;
+            g_theRenderer->DrawLine(Vec2(x, m_box.y - 6.f), Vec2(x, m_box.GetBottom() + 6.f), barColor, 5.f);
+        }
+    }
 }
 
 //-----------------------------------------------------------------------------------------

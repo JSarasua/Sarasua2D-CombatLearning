@@ -18,9 +18,9 @@
 ExpeditionMode::ExpeditionMode(WorldMap& world, RandomNumberGenerator& rng)
     : m_map(ExpeditionMap::Build(world, rng))
 {
-    for (int segment = 0; segment < ExpeditionMap::SEGMENT_COUNT; ++segment)
+    for (int area = 0; area < ExpeditionMap::SEGMENT_COUNT; ++area)
     {
-        m_hordeTriggerXs.push_back(m_map.GetSegmentStart(segment) + ExpeditionMap::SEGMENT_LENGTH * 0.5f);
+        m_checkpointXs.push_back(m_map.GetSegmentStart(area) + ExpeditionMap::SEGMENT_LENGTH * 0.35f);
     }
 }
 
@@ -33,10 +33,21 @@ Vec2 ExpeditionMode::GetStartPosition() const
 //-----------------------------------------------------------------------------------------
 void ExpeditionMode::Tick(float seconds, RunModeContext& context)
 {
-    if (!m_hasPlacedTreasure) PlaceTreasure(context);
-    TickHordeTriggers(context);
-    TickLockNoise(context);
-    TickTrickle(seconds, context);
+    if (!m_hasPopulatedRoute)
+    {
+        m_hasPopulatedRoute = true;
+        PlaceTreasure(context);
+        PlaceIdlePacks(context);
+    }
+    TickTriggers(context);
+    if (IsSwarming())
+    {
+        TickSwarm(seconds, context);
+    }
+    else
+    {
+        TickStragglers(seconds, context);
+    }
 }
 
 //-----------------------------------------------------------------------------------------
@@ -48,10 +59,11 @@ bool ExpeditionMode::IsWon(const Player& player, float) const
 //-----------------------------------------------------------------------------------------
 String ExpeditionMode::DescribeStatus(const Player& player, float elapsedSeconds) const
 {
-    const int segment = m_map.GetSegmentIndex(player.GetPosition().x) + 1;
-    return String::Format("%s   Area %d of %d   %d%% to B", Hud::FormatClock(elapsedSeconds).c_str(),
-                          segment, ExpeditionMap::SEGMENT_COUNT,
-                          static_cast<int>(GetProgress(player.GetPosition()) * 100.f));
+    const int area = m_map.GetSegmentIndex(player.GetPosition().x) + 1;
+    const String situation = IsSwarming() ? m_swarm->DescribeStatus() : String("Quiet");
+    return String::Format("%s  Area %d/%d  %d%% to B  %s", Hud::FormatClock(elapsedSeconds).c_str(),
+                          area, ExpeditionMap::SEGMENT_COUNT,
+                          static_cast<int>(GetProgress(player.GetPosition()) * 100.f), situation.c_str());
 }
 
 //-----------------------------------------------------------------------------------------
@@ -106,9 +118,14 @@ const ExpeditionMap& ExpeditionMode::GetMap() const
 }
 
 //-----------------------------------------------------------------------------------------
+bool ExpeditionMode::IsSwarming() const
+{
+    return m_swarm.has_value() && !m_swarm->IsOver();
+}
+
+//-----------------------------------------------------------------------------------------
 void ExpeditionMode::PlaceTreasure(RunModeContext& context)
 {
-    m_hasPlacedTreasure = true;
     std::vector<WeaponKind> unfound;
     for (int index = 0; index < WEAPON_KIND_COUNT; ++index)
     {
@@ -126,78 +143,138 @@ void ExpeditionMode::PlaceTreasure(RunModeContext& context)
 }
 
 //-----------------------------------------------------------------------------------------
-void ExpeditionMode::TickHordeTriggers(RunModeContext& context)
+void ExpeditionMode::PlaceIdlePacks(RunModeContext& context)
 {
-    const float playerX = context.m_player.GetPosition().x;
-    const auto reached = std::find_if(m_hordeTriggerXs.begin(), m_hordeTriggerXs.end(),
-                                      [playerX](float triggerX) { return playerX >= triggerX; });
-    if (reached != m_hordeTriggerXs.end())
+    constexpr int PACKS_PER_AREA = 5;
+    for (int area = 0; area < ExpeditionMap::SEGMENT_COUNT; ++area)
     {
-        const int segment = m_map.GetSegmentIndex(*reached);
-        m_hordeTriggerXs.erase(reached);
-        context.m_announcements.push_back("A horde is coming!");
-        SpawnHorde(24 + 10 * segment, context);
+        for (int pack = 0; pack < PACKS_PER_AREA; ++pack)
+        {
+            const float x = m_map.GetSegmentStart(area) + context.m_rng.RollInRange(150.f, ExpeditionMap::SEGMENT_LENGTH - 150.f);
+            if (x < m_map.GetStartPosition().x + QUIET_START_DISTANCE) continue;
+            const int packSize = context.m_rng.RollInRange(2, 4 + area);
+            for (int member = 0; member < packSize; ++member)
+            {
+                TrySpawnAt(x, MobAlertness::Idle, false, context);
+            }
+        }
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+void ExpeditionMode::TickTriggers(RunModeContext& context)
+{
+    const int area = GetAreaIndex(context);
+
+    const int noisyDoorId = context.m_interactions.GetNoisyDoorId();
+    if (noisyDoorId != 0 && m_alarmedDoorIds.insert(noisyDoorId).second) SoundAlarm(noisyDoorId, context);
+
+    const float playerX = context.m_player.GetPosition().x;
+    const auto reached = std::find_if(m_checkpointXs.begin(), m_checkpointXs.end(),
+                                      [playerX](float checkpointX) { return playerX >= checkpointX; });
+    if (reached != m_checkpointXs.end())
+    {
+        m_checkpointXs.erase(reached);
+        StartSwarm(2, 12 + 4 * area, 8.f, "A horde is coming!", context);
     }
 
     const float distanceToExit = m_map.GetExitZone().GetLeft() - playerX;
-    if (!m_hasAnnouncedFinalRush && distanceToExit < FINAL_RUSH_DISTANCE)
+    if (!m_hasStartedFinalStretch && distanceToExit < FINAL_STRETCH_DISTANCE)
     {
-        m_hasAnnouncedFinalRush = true;
-        context.m_announcements.push_back("They know you're leaving. Run for B!");
-        SpawnHorde(45, context);
+        m_hasStartedFinalStretch = true;
+        StartSwarm(4, 18 + 4 * area, 6.f, "They know you're leaving. Run for B!", context);
     }
 }
 
 //-----------------------------------------------------------------------------------------
-void ExpeditionMode::TickLockNoise(RunModeContext& context)
+void ExpeditionMode::SoundAlarm(int doorId, RunModeContext& context)
 {
-    const bool isMakingNoise = context.m_interactions.IsMakingNoise();
-    const bool hasJustStarted = isMakingNoise && !m_wasMakingNoise;
-    m_wasMakingNoise = isMakingNoise;
-    if (!hasJustStarted) return;
-
-    const int segment = m_map.GetSegmentIndex(context.m_player.GetPosition().x);
-    const float playerX = context.m_player.GetPosition().x;
-    for (int index = 0; index < 10 + 4 * segment; ++index)
+    if (!IsGateDoor(doorId))
     {
-        TrySpawnAt(playerX - context.m_rng.RollInRange(TRICKLE_NEAR, TRICKLE_FAR), true, context);
-    }
-}
-
-//-----------------------------------------------------------------------------------------
-void ExpeditionMode::TickTrickle(float seconds, RunModeContext& context)
-{
-    const int segment = m_map.GetSegmentIndex(context.m_player.GetPosition().x);
-    float spawnsPerSecond = 0.8f + 0.4f * segment + 0.1f * (context.m_elapsedSeconds / 60.f);
-    if (context.m_interactions.IsMakingNoise()) spawnsPerSecond += 2.f;
-    if (m_hasAnnouncedFinalRush) spawnsPerSecond += 2.5f;
-
-    m_owedSpawns += spawnsPerSecond * seconds;
-    while (m_owedSpawns >= 1.f)
-    {
-        m_owedSpawns -= 1.f;
-        const bool isBehind = context.m_rng.RollChance(0.35f);
-        const float distance = context.m_rng.RollInRange(TRICKLE_NEAR, TRICKLE_FAR);
+        context.m_announcements.push_back("That lock was loud");
         const float playerX = context.m_player.GetPosition().x;
-        TrySpawnAt(isBehind ? playerX - distance : playerX + distance, true, context);
+        for (int index = 0; index < SIDE_ROOM_ALARM_MOBS; ++index)
+        {
+            const float distance = context.m_rng.RollInRange(SPAWN_NEAR, SPAWN_FAR);
+            TrySpawnAt(playerX - distance, MobAlertness::Hunting, true, context);
+        }
+        return;
+    }
+
+    const int area = GetAreaIndex(context);
+    context.m_world.SetBarred(doorId, true);
+    StartSwarm(3, 14 + 5 * area, 7.f, "The gate's lock is loud. Hold them off!", context);
+}
+
+//-----------------------------------------------------------------------------------------
+bool ExpeditionMode::IsGateDoor(int doorId) const
+{
+    return std::any_of(m_map.GetGates().begin(), m_map.GetGates().end(),
+                       [doorId](const ExpeditionGate& gate) { return gate.m_doorId == doorId; });
+}
+
+//-----------------------------------------------------------------------------------------
+void ExpeditionMode::UnbarGates(WorldMap& world) const
+{
+    for (const ExpeditionGate& gate : m_map.GetGates())
+    {
+        world.SetBarred(gate.m_doorId, false);
     }
 }
 
 //-----------------------------------------------------------------------------------------
-void ExpeditionMode::SpawnHorde(int mobCount, RunModeContext& context)
+void ExpeditionMode::TickSwarm(float seconds, RunModeContext& context)
+{
+    const int mobsToSend = m_swarm->Tick(seconds, context.m_mobs.GetHuntingCount());
+    if (mobsToSend > 0) SpawnSwarmWave(mobsToSend, context);
+    if (!m_swarm->IsOver()) return;
+
+    UnbarGates(context.m_world);
+    context.m_announcements.push_back("The swarm is beaten. Catch your breath.");
+}
+
+//-----------------------------------------------------------------------------------------
+void ExpeditionMode::TickStragglers(float seconds, RunModeContext& context)
+{
+    m_secondsUntilStraggler -= seconds;
+    if (m_secondsUntilStraggler > 0.f) return;
+    m_secondsUntilStraggler = SECONDS_BETWEEN_STRAGGLERS;
+
+    const float distance = context.m_rng.RollInRange(SPAWN_NEAR, SPAWN_FAR);
+    TrySpawnAt(context.m_player.GetPosition().x - distance, MobAlertness::Hunting, true, context);
+}
+
+//-----------------------------------------------------------------------------------------
+void ExpeditionMode::StartSwarm(int waveCount, int mobsPerWave, float secondsBetweenWaves,
+                                const char* announcement, RunModeContext& context)
+{
+    context.m_announcements.push_back(announcement);
+    if (IsSwarming())
+    {
+        m_swarm->AddWaves(waveCount, mobsPerWave);
+        return;
+    }
+    m_swarm.emplace(waveCount, mobsPerWave, secondsBetweenWaves);
+}
+
+//-----------------------------------------------------------------------------------------
+void ExpeditionMode::SpawnSwarmWave(int mobCount, RunModeContext& context)
 {
     const float playerX = context.m_player.GetPosition().x;
     for (int index = 0; index < mobCount; ++index)
     {
-        const float distance = context.m_rng.RollInRange(TRICKLE_NEAR, TRICKLE_FAR + 200.f);
-        const bool isBehind = index % 2 == 0;
-        // Mobs ahead of a locked gate wait there for you; that is part of the horde too.
-        TrySpawnAt(isBehind ? playerX - distance : playerX + distance, false, context);
+        // Half from each side; mobs that could not reach you (shut behind a gate) come from
+        // the side that can.
+        const float distance = context.m_rng.RollInRange(SPAWN_NEAR, SPAWN_FAR);
+        const float firstSide = index % 2 == 0 ? 1.f : -1.f;
+        if (TrySpawnAt(playerX + firstSide * distance, MobAlertness::Hunting, true, context)) continue;
+        TrySpawnAt(playerX - firstSide * distance, MobAlertness::Hunting, true, context);
     }
 }
 
 //-----------------------------------------------------------------------------------------
-bool ExpeditionMode::TrySpawnAt(float routeX, bool mustReachPlayer, RunModeContext& context)
+bool ExpeditionMode::TrySpawnAt(float routeX, MobAlertness alertness, bool mustReachPlayer,
+                                RunModeContext& context)
 {
     if (context.m_mobs.GetCount() >= MAX_LIVING_MOBS) return false;
     const float x = std::clamp(routeX, 60.f, m_map.GetLength() - 60.f);
@@ -209,17 +286,22 @@ bool ExpeditionMode::TrySpawnAt(float routeX, bool mustReachPlayer, RunModeConte
                             m_map.GetCenterY(x) + context.m_rng.RollInRange(-halfWidth, halfWidth) * 0.7f);
         if (!context.m_world.IsWalkable(Disc2(position, 20.f))) continue;
         if (mustReachPlayer && !context.m_navigation.CanReachGoal(position)) continue;
-        context.m_mobs.Spawn(MobDefinition::RollKind(GetDangerLevel(context), context.m_rng), position);
+        context.m_mobs.Spawn(MobDefinition::RollKind(GetDangerLevel(context), context.m_rng), position, alertness);
         return true;
     }
     return false;
 }
 
 //-----------------------------------------------------------------------------------------
+int ExpeditionMode::GetAreaIndex(const RunModeContext& context) const
+{
+    return m_map.GetSegmentIndex(context.m_player.GetPosition().x);
+}
+
+//-----------------------------------------------------------------------------------------
 int ExpeditionMode::GetDangerLevel(const RunModeContext& context) const
 {
-    const int segment = m_map.GetSegmentIndex(context.m_player.GetPosition().x);
-    return 1 + segment * 2 + static_cast<int>(context.m_elapsedSeconds / 120.f);
+    return 1 + GetAreaIndex(context) * 2 + static_cast<int>(context.m_elapsedSeconds / 120.f);
 }
 
 //-----------------------------------------------------------------------------------------

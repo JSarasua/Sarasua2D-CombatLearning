@@ -39,6 +39,7 @@ private:
     static constexpr float EXTRA_PROJECTILE_SPREAD_RADIANS = 0.18f;
 
     std::vector<MeleeSwing> m_swings;
+    float m_nextSweepSign = 1.f;
     std::vector<Projectile> m_projectiles;
     ImpactEffects m_impacts;
 };

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "Engine/Core/Rgba8.hpp"
 #include "Engine/Math/Vec2.hpp"
 
@@ -7,24 +9,55 @@ class ImpactEffects;
 class MobSwarm;
 
 //-----------------------------------------------------------------------------------------
-// One sweep of a melee weapon. It hits everything in its arc on the tick it is made, then
-// lingers briefly so the player can see what it covered.
+// One melee strike.
+//
+// A blade sweeps across its arc over a short time, hitting each mob as the edge reaches it,
+// and leaves a fading trail behind the edge; a full-circle arc is a spin. Narrow arcs are
+// quick flicks, wide ones take a little longer. A burst is a ring that goes off all at once.
 //-----------------------------------------------------------------------------------------
 class MeleeSwing
 {
 public:
-    MeleeSwing(const Vec2& origin, const Vec2& aimDirection, float reach, float arcRadians,
-               float damage, float knockback, const Rgba8& color);
+    // sweepSign +1 sweeps counter-clockwise, -1 clockwise; alternating them reads as
+    // swinging back and forth.
+    static MeleeSwing MakeBlade(const Vec2& origin, const Vec2& aimDirection, float reach, float arcRadians,
+                                float damage, float knockback, const Rgba8& color, float sweepSign);
+    static MeleeSwing MakeBurst(const Vec2& origin, float radius, float damage, float knockback,
+                                const Rgba8& color);
 
     void Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts);
     bool IsFinished() const;
     void Render() const;
 
 private:
-    void HitEverythingInArc(MobSwarm& swarm, ImpactEffects& impacts) const;
+    enum class Shape
+    {
+        Blade,
+        Burst
+    };
 
-    static constexpr float VISIBLE_SECONDS = 0.15f;
+    MeleeSwing(Shape shape, const Vec2& origin, float aimRadians, float reach, float arcRadians,
+               float damage, float knockback, const Rgba8& color, float sweepSign);
 
+    float GetSweptRadians() const;
+    float GetBladeRadians() const;
+    bool HasFinishedSweeping() const;
+    float GetFade() const;
+    void HitMobsTheEdgeHasReached(MobSwarm& swarm, ImpactEffects& impacts);
+    void HitEverythingInRange(MobSwarm& swarm, ImpactEffects& impacts);
+    void Hit(class Mob& mob, ImpactEffects& impacts);
+    void RenderBladeTrail() const;
+    void RenderBlade() const;
+    void RenderBurst() const;
+
+    static constexpr float SWEEP_RADIANS_PER_SECOND = 16.f;
+    static constexpr float MIN_SWEEP_SECONDS = 0.05f;
+    static constexpr float MAX_SWEEP_SECONDS = 0.28f;
+    static constexpr float FADE_SECONDS = 0.14f;
+    static constexpr float BURST_SECONDS = 0.18f;
+    static constexpr float BLADE_INNER_FRACTION = 0.28f;
+
+    Shape m_shape = Shape::Blade;
     Vec2 m_origin;
     float m_aimRadians = 0.f;
     float m_reach = 0.f;
@@ -32,6 +65,8 @@ private:
     float m_damage = 0.f;
     float m_knockback = 0.f;
     Rgba8 m_color;
-    float m_remainingSeconds = VISIBLE_SECONDS;
-    bool m_hasHit = false;
+    float m_sweepSign = 1.f;
+    float m_sweepSeconds = 0.f;
+    float m_elapsedSeconds = 0.f;
+    std::vector<int> m_hitMobIds;
 };

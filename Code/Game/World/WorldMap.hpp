@@ -23,6 +23,7 @@ public:
     void AddDecor(const GroundDecor& decor);
 
     const Obstacle* FindObstacle(int obstacleId) const;
+    void SetBarred(int obstacleId, bool isBarred);
 
     // Moves the disc out of everything that blocks walking. True if it had to move.
     bool PushOut(Disc2& body) const;

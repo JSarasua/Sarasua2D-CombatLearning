@@ -21,18 +21,19 @@ void CombatSystem::PerformAttack(const WeaponDefinition& weapon, const Vec2& ori
         return;
     }
 
-    m_swings.emplace_back(origin, aimDirection, weapon.m_reach * modifiers.reachMultiplier,
-                          modifiers.arcRadians.value_or(weapon.m_arcRadians),
-                          weapon.m_damage * modifiers.damageMultiplier,
-                          weapon.m_knockback * modifiers.knockbackMultiplier,
-                          modifiers.color.value_or(weapon.m_color));
+    m_swings.push_back(MeleeSwing::MakeBlade(origin, aimDirection, weapon.m_reach * modifiers.reachMultiplier,
+                                             modifiers.arcRadians.value_or(weapon.m_arcRadians),
+                                             weapon.m_damage * modifiers.damageMultiplier,
+                                             weapon.m_knockback * modifiers.knockbackMultiplier,
+                                             modifiers.color.value_or(weapon.m_color), m_nextSweepSign));
+    m_nextSweepSign = -m_nextSweepSign;
 }
 
 //-----------------------------------------------------------------------------------------
 void CombatSystem::PerformBurst(const Vec2& origin, float radius, float damage, float knockback,
                                 const Rgba8& color)
 {
-    m_swings.emplace_back(origin, Vec2::RIGHT, radius, TWO_PI, damage, knockback, color);
+    m_swings.push_back(MeleeSwing::MakeBurst(origin, radius, damage, knockback, color));
 }
 
 //-----------------------------------------------------------------------------------------

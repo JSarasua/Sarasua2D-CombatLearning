@@ -7,11 +7,13 @@ play, and you learn from it. Whatever you use gets stronger.
 Two modes, chosen on the menu (click, or `M` to switch):
 
 - **Survival**: hold out for 20 minutes against endless waves in open, wooded country.
-- **Expedition**: get from A to B down a winding forest route. Gates split it into six areas;
-  each gate has a locked door (hold `F` to pick it, which is loud and brings company) and a
-  cracked wall (hold `F` to break it, if your Strength is high enough). Side rooms behind
-  locked doors hold other weapons. Enemies trickle in from ahead and behind, a horde comes
-  halfway through each area, and everything comes at once near the exit.
+- **Expedition**: get from A to B down a winding forest route, in six areas split by gates.
+  Travel is quiet: small idle packs that notice you as you pass, and the odd straggler.
+  Then swarms: a third of the way through each area, on the last stretch to B, and when you
+  start picking a gate's lock (hold `F`). That lock is loud, and the gate stays barred until
+  the swarm is beaten. A cracked wall beside each gate is the quiet way through, if your
+  Strength is high enough. Side rooms behind locked doors hold other weapons. The status line
+  shows the swarm's waves; the quiet between is the time to check your build (`Tab`).
 
 Skills that use a weapon belong to that weapon: holding attack with the greatsword teaches the
 greatsword's heavy attack, not the bow's. Each weapon keeps its own buttons, so scrolling to a
@@ -30,7 +32,9 @@ weapon brings its loadout with it. Shift is shared.
 | working locks | Lockpicking: locks open faster |
 | straining at cracked walls; leveled by heavy attacks and broken walls | Strength: break walls that need that much Strength |
 
-Each combo hit has its own cone, speed and color, and most end in a spin. A combo starts with
+Melee attacks are swung: the blade sweeps across its arc, alternating direction, hitting
+each enemy as the edge reaches it and leaving a fading trail. Each combo hit has its own
+cone, speed and color, and most end in a spin. A combo starts with
 two hits and unlocks one more each time it levels up. Follow-ups stack on top of whatever the
 attack already is, so a roll into the last hit of a combo is both. Every hit shows its damage.
 

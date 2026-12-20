@@ -14,11 +14,7 @@ void WorldInteractions::Tick(const ButtonState& interactButton, Player& player, 
 
     const Vec2 position = player.GetPosition();
     const int targetId = world.FindNearestInteractable(position, player.GetBody().radius + REACH);
-    if (targetId != m_targetId)
-    {
-        m_targetId = targetId;
-        m_progressSeconds = 0.f;
-    }
+    m_targetId = targetId;
     const Obstacle* target = world.FindObstacle(m_targetId);
     if (!target) return;
 
@@ -46,6 +42,12 @@ bool WorldInteractions::IsMakingNoise() const
 }
 
 //-----------------------------------------------------------------------------------------
+int WorldInteractions::GetNoisyDoorId() const
+{
+    return m_isMakingNoise ? m_targetId : 0;
+}
+
+//-----------------------------------------------------------------------------------------
 float WorldInteractions::GetLockpickSeconds(const Player& player)
 {
     const SkillBook& skills = player.GetSkills();
@@ -68,15 +70,23 @@ void WorldInteractions::TickLock(bool isHeld, Player& player, WorldMap& world, f
                                  std::vector<String>& announcements)
 {
     const float totalSeconds = GetLockpickSeconds(player);
-    const Vec2 doorCenter = world.FindObstacle(m_targetId)->GetCenter();
+    const Obstacle& door = *world.FindObstacle(m_targetId);
+    const Vec2 doorCenter = door.GetCenter();
+    const bool isPicked = m_progressSecondsByTarget[m_targetId] >= totalSeconds;
+    if (isPicked && door.IsBarred())
+    {
+        m_prompt = InteractionPrompt{"Unlocked, but barred until the swarm is beaten", doorCenter, 1.f, false};
+        return;
+    }
+
     if (isHeld)
     {
-        m_progressSeconds += seconds;
+        m_progressSecondsByTarget[m_targetId] += seconds;
         m_isMakingNoise = true;
         player.RecordAction(ActionKind::LockpickingSeconds, seconds);
     }
 
-    if (m_progressSeconds >= totalSeconds)
+    if (m_progressSecondsByTarget[m_targetId] >= totalSeconds && !door.IsBarred())
     {
         Finish(world);
         m_isMakingNoise = false;
@@ -88,7 +98,7 @@ void WorldInteractions::TickLock(bool isHeld, Player& player, WorldMap& world, f
     m_prompt = InteractionPrompt{
         String::Format(isHeld ? "Picking the lock... it's loud" : "Hold F: pick the lock (%.1fs)",
                        totalSeconds),
-        doorCenter, m_progressSeconds / totalSeconds, true};
+        doorCenter, m_progressSecondsByTarget[m_targetId] / totalSeconds, true};
 }
 
 //-----------------------------------------------------------------------------------------
@@ -102,7 +112,7 @@ void WorldInteractions::TickCrackedWall(int strengthNeeded, bool isHeld, Player&
 
     if (!isStrongEnough)
     {
-        m_progressSeconds = 0.f;
+        m_progressSecondsByTarget[m_targetId] = 0.f;
         m_prompt = InteractionPrompt{
             String::Format(isHeld ? "It won't budge. Needs Strength %d"
                                   : "Cracked wall: needs Strength %d (hold F to try)",
@@ -111,8 +121,8 @@ void WorldInteractions::TickCrackedWall(int strengthNeeded, bool isHeld, Player&
         return;
     }
 
-    if (isHeld) m_progressSeconds += seconds;
-    if (m_progressSeconds >= WALL_BREAK_SECONDS)
+    if (isHeld) m_progressSecondsByTarget[m_targetId] += seconds;
+    if (m_progressSecondsByTarget[m_targetId] >= WALL_BREAK_SECONDS)
     {
         Finish(world);
         player.RecordSkillUse(SkillId::Strength);
@@ -122,13 +132,13 @@ void WorldInteractions::TickCrackedWall(int strengthNeeded, bool isHeld, Player&
 
     m_prompt = InteractionPrompt{
         String::Format("Hold F: break through (Strength %d)", strengthNeeded), wallCenter,
-        m_progressSeconds / WALL_BREAK_SECONDS, true};
+        m_progressSecondsByTarget[m_targetId] / WALL_BREAK_SECONDS, true};
 }
 
 //-----------------------------------------------------------------------------------------
 void WorldInteractions::Finish(WorldMap& world)
 {
     world.RemoveObstacle(m_targetId);
+    m_progressSecondsByTarget.erase(m_targetId);
     m_targetId = 0;
-    m_progressSeconds = 0.f;
 }

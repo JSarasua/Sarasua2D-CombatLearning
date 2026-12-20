@@ -5,9 +5,10 @@
 #include "Engine/Renderer/Renderer.hpp"
 
 //-----------------------------------------------------------------------------------------
-Mob::Mob(int id, MobKind kind, const Vec2& position)
+Mob::Mob(int id, MobKind kind, const Vec2& position, MobAlertness alertness)
     : m_id(id)
     , m_kind(kind)
+    , m_alertness(alertness)
     , m_position(position)
     , m_health(MobDefinition::Get(kind).m_maxHealth)
 {
@@ -17,7 +18,12 @@ Mob::Mob(int id, MobKind kind, const Vec2& position)
 void Mob::WalkAlong(const Vec2& direction, float seconds)
 {
     m_position += direction * (GetDefinition().m_speed * seconds);
+    Idle(seconds);
+}
 
+//-----------------------------------------------------------------------------------------
+void Mob::Idle(float seconds)
+{
     m_position += m_knockbackVelocity * seconds;
     m_knockbackVelocity *= Max(0.f, 1.f - KNOCKBACK_DRAG_PER_SECOND * seconds);
 
@@ -29,6 +35,7 @@ void Mob::TakeDamage(float damage, const Vec2& knockbackDirection, float knockba
 {
     m_health -= damage;
     m_hitFlashSeconds = HIT_FLASH_SECONDS;
+    StartHunting();
     const float knockbackTaken = 1.f - GetDefinition().m_knockbackResistance;
     m_knockbackVelocity += knockbackDirection.GetNormalized() * (knockbackSpeed * knockbackTaken);
 }
@@ -37,6 +44,18 @@ void Mob::TakeDamage(float damage, const Vec2& knockbackDirection, float knockba
 void Mob::MoveBy(const Vec2& offset)
 {
     m_position += offset;
+}
+
+//-----------------------------------------------------------------------------------------
+void Mob::StartHunting()
+{
+    m_alertness = MobAlertness::Hunting;
+}
+
+//-----------------------------------------------------------------------------------------
+bool Mob::IsHunting() const
+{
+    return m_alertness == MobAlertness::Hunting;
 }
 
 //-----------------------------------------------------------------------------------------

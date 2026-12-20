@@ -29,6 +29,9 @@ public:
     bool BlocksShots() const;
     bool IsInteractable() const;
     int GetStrengthNeeded() const;
+    // A barred door stays shut even once its lock is picked.
+    bool IsBarred() const;
+    void SetBarred(bool isBarred);
 
     Rect GetBounds() const;
     Vec2 GetCenter() const;
@@ -54,4 +57,5 @@ private:
     Disc2 m_disc;
     Rect m_box;
     int m_strengthNeeded = 0;
+    bool m_isBarred = false;
 };
