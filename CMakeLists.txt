@@ -137,7 +137,9 @@ if (MSVC)
     target_compile_options(CombatLearningGame PRIVATE /W4 /permissive-)
     target_compile_options(CombatLearning PRIVATE /W4 /permissive-)
 else ()
-    target_compile_options(CombatLearningGame PRIVATE -Wall -Wextra)
+    # The skill and weapon tables name only the fields that differ from the defaults.
+    target_compile_options(CombatLearningGame PRIVATE -Wall -Wextra
+            -Wno-missing-designated-field-initializers)
     target_compile_options(CombatLearning PRIVATE -Wall -Wextra)
 endif ()
 
@@ -146,6 +148,18 @@ endif ()
 set_target_properties(CombatLearning PROPERTIES
         VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" PROPERTY VS_STARTUP_PROJECT CombatLearning)
+
+# ---------------------------------------------------------------------------
+# The browser build: index.html, index.js and index.wasm, ready to serve as a static site.
+# ---------------------------------------------------------------------------
+if (EMSCRIPTEN)
+    set_target_properties(CombatLearning PROPERTIES OUTPUT_NAME index SUFFIX ".html")
+    target_link_options(CombatLearning PRIVATE
+            "--shell-file=${CMAKE_CURRENT_SOURCE_DIR}/Web/Shell.html")
+    set_property(TARGET CombatLearning APPEND PROPERTY LINK_DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/Web/Shell.html")
+    return()
+endif ()
 
 # ---------------------------------------------------------------------------
 # Unit tests for the parts of the game that need no window: learning, loadout, weapons,

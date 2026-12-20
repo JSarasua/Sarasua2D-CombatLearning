@@ -1,0 +1,71 @@
+# Builds the browser version on every push to main and publishes it to GitHub Pages.
+#
+# Needs two things set up once, by the repository owner:
+#   1. A secret named ENGINE_REPO_TOKEN: a fine-grained token with read access to the
+#      contents of JSarasua/Sarasua2D-Engine, which this game builds against.
+#   2. Pages turned on, with "GitHub Actions" as the source (Settings > Pages).
+name: Web build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the engine token is set
+        env:
+          ENGINE_REPO_TOKEN: ${{ secrets.ENGINE_REPO_TOKEN }}
+        run: |
+          if [ -z "$ENGINE_REPO_TOKEN" ]; then
+            echo "::error::Add the ENGINE_REPO_TOKEN secret (read access to Sarasua2D-Engine)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          path: Sarasua2D-CombatLearning
+
+      - uses: actions/checkout@v4
+        with:
+          repository: JSarasua/Sarasua2D-Engine
+          token: ${{ secrets.ENGINE_REPO_TOKEN }}
+          path: Sarasua2D-Engine
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 7.0.5
+
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Build
+        working-directory: Sarasua2D-CombatLearning
+        run: |
+          cmake --preset web
+          cmake --build --preset web
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: Sarasua2D-CombatLearning/build/web/bin
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

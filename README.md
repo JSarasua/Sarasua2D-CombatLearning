@@ -121,3 +121,25 @@ cmake --preset msvc-debug
 cmake --build --preset msvc-debug
 build\msvc-debug\bin\GameTests.exe
 ```
+
+## Playing in a browser
+
+The `web` preset builds the same game for the browser with Emscripten (WebGL 2), into
+`build/web/bin/` as `index.html`, `index.js` and `index.wasm`. The page around the canvas is
+`Web/Shell.html`.
+
+Emscripten is installed at `C:\Dev\emsdk`. From a developer shell:
+
+```powershell
+& C:\Dev\emsdk\emsdk_env.ps1
+cmake --preset web
+cmake --build --preset web
+python -m http.server 8765 --directory build\web\bin
+```
+
+Then open http://127.0.0.1:8765. The page must come from a server; opening the file directly
+does not load the `.wasm`.
+
+`.github/workflows/web.yml` builds the same thing on every push to `main` and publishes it to
+GitHub Pages. It needs an `ENGINE_REPO_TOKEN` secret that can read the engine repository, and
+Pages turned on with GitHub Actions as the source.

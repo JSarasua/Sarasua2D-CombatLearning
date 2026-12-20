@@ -130,7 +130,7 @@ int main(int argc, char** argv)
     }
 
     const Rgba8 backgroundColor = Rgba8::FromHex(0x1B1F17FF);
-    g_theEngine->RunMainLoop(backgroundColor, [&options, isAutoPiloted]
+    g_theEngine->RunMainLoop(backgroundColor, [options, isAutoPiloted]
     {
         // An autopiloted run advances exactly one tick per frame, so a frame count is a
         // game-time duration no matter how fast the machine draws.
