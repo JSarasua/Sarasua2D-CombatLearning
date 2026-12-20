@@ -18,21 +18,39 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
 {
     m_invulnerableSeconds = Max(0.f, m_invulnerableSeconds - seconds);
     m_recorder.Update(seconds);
+    m_followUp.Tick(seconds);
 
     TickWeaponSwap(command);
-    TickMovement(command, seconds);
     TickAim(command);
 
-    const bool isMoving = command.moveDirection != Vec2::ZERO;
-    const AttackContext attackContext{m_weapons.GetHeld(), m_position, m_aimDirection, isMoving,
-                                      m_recorder, m_skills, m_mastery, combat};
-    m_primaryAttack.Tick(command.GetSlotButton(AbilitySlot::PrimaryAttack), seconds,
-                         attackContext);
-
-    const AbilityContext abilityContext{m_weapons.GetHeld(), m_position, m_aimDirection,
-                                        m_loadout, m_skills, m_mastery, combat};
+    const WeaponKind weapon = m_weapons.GetHeld();
+    const AbilityContext abilityContext{weapon,           m_position, m_aimDirection,
+                                        command.moveDirection, WALK_SPEED, GetLoadout(),
+                                        m_recorder,       m_skills,   m_mastery,
+                                        combat,           m_followUp};
     const AbilityResults results = m_slottedAbilities.Tick(command, seconds, abilityContext);
     m_health = Min(MAX_HEALTH, m_health + results.m_healing);
+
+    TickMovement(command, seconds);
+
+    const bool isMoving = command.moveDirection != Vec2::ZERO;
+    const AttackContext attackContext{weapon,   m_position, m_aimDirection, isMoving, m_recorder,
+                                      m_skills, m_mastery,  combat,         m_followUp};
+    m_primaryAttack.Tick(command.GetSlotButton(AbilitySlot::PrimaryAttack), seconds,
+                         attackContext);
+}
+
+//-----------------------------------------------------------------------------------------
+bool Player::TryEquip(SkillId skill, AbilitySlot slot)
+{
+    if (!m_skills.Knows(skill)) return false;
+    return m_loadouts.TryEquip(m_weapons.GetHeld(), skill, slot);
+}
+
+//-----------------------------------------------------------------------------------------
+void Player::Unequip(AbilitySlot slot)
+{
+    m_loadouts.Unequip(m_weapons.GetHeld(), slot);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -47,7 +65,7 @@ std::vector<SkillId> Player::TryLearnSkills(RandomNumberGenerator& rng)
     const std::vector<SkillId> learned = SkillLearning::LearnFromHabits(m_recorder, m_skills, rng);
     for (SkillId skill : learned)
     {
-        m_loadout.TryEquipInOpenSlot(skill);
+        m_loadouts.EquipNewlyLearned(skill);
     }
     return learned;
 }
@@ -55,7 +73,7 @@ std::vector<SkillId> Player::TryLearnSkills(RandomNumberGenerator& rng)
 //-----------------------------------------------------------------------------------------
 void Player::TakeContactDamage(float damage)
 {
-    if (m_invulnerableSeconds > 0.f || IsDead()) return;
+    if (m_invulnerableSeconds > 0.f || IsRolling() || IsDead()) return;
     m_health = Max(0.f, m_health - damage);
     m_recorder.Record(ActionKind::DamageTaken, damage);
     m_invulnerableSeconds = INVULNERABLE_SECONDS_AFTER_HIT;
@@ -98,9 +116,9 @@ bool Player::IsDead() const
 }
 
 //-----------------------------------------------------------------------------------------
-bool Player::IsSprinting() const
+bool Player::IsRolling() const
 {
-    return m_isSprinting;
+    return m_slottedAbilities.IsRolling();
 }
 
 //-----------------------------------------------------------------------------------------
@@ -130,7 +148,13 @@ const WeaponMastery& Player::GetMastery() const
 //-----------------------------------------------------------------------------------------
 const AbilityLoadout& Player::GetLoadout() const
 {
-    return m_loadout;
+    return m_loadouts.Get(m_weapons.GetHeld());
+}
+
+//-----------------------------------------------------------------------------------------
+const FollowUpWindow& Player::GetFollowUp() const
+{
+    return m_followUp;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -151,12 +175,25 @@ void Player::Render() const
     const WeaponDefinition& weapon = WeaponDefinition::Get(m_weapons.GetHeld());
     const bool isFlashing = m_invulnerableSeconds > 0.f &&
                             static_cast<int>(m_invulnerableSeconds * 20.f) % 2 == 0;
-    const Rgba8 bodyColor = isFlashing ? Rgba8::WHITE : Rgba8::FromHex(0x4A9CFFFF);
+    Rgba8 bodyColor = isFlashing ? Rgba8::WHITE : Rgba8::FromHex(0x4A9CFFFF);
+    if (IsRolling()) bodyColor = bodyColor.WithAlpha(110);
 
-    if (m_isSprinting)
+    if (m_slottedAbilities.IsMovementBurstActive())
     {
-        g_theRenderer->DrawDisc(Disc2(m_position, RADIUS + 6.f),
-                                Rgba8::FromHex(0x4A9CFF50));
+        const Vec2 trail = m_slottedAbilities.GetMovementBurstVelocity() * -0.04f;
+        g_theRenderer->DrawDisc(Disc2(m_position + trail, RADIUS - 2.f), Rgba8::FromHex(0x4A9CFF50));
+        g_theRenderer->DrawDisc(Disc2(m_position + trail * 2.f, RADIUS - 5.f),
+                                Rgba8::FromHex(0x4A9CFF28));
+    }
+    if (const std::optional<SkillEffect> movement = m_followUp.GetOpenMovement())
+    {
+        const SkillId followUp = *movement == SkillEffect::Dash ? SkillId::DashStrike
+                                                                : SkillId::RollStrike;
+        if (m_skills.Knows(followUp))
+        {
+            const Rgba8 color = *SkillDefinition::Get(followUp).m_attack.color;
+            g_theRenderer->DrawDiscOutline(Disc2(m_position, RADIUS + 3.f), color, 2.f, 24);
+        }
     }
     g_theRenderer->DrawDisc(GetBody(), bodyColor);
     g_theRenderer->DrawLine(m_position, m_position + m_aimDirection * (RADIUS + 14.f),
@@ -183,33 +220,12 @@ void Player::TickWeaponSwap(const PlayerCommand& command)
 void Player::TickMovement(const PlayerCommand& command, float seconds)
 {
     const bool isMoving = command.moveDirection != Vec2::ZERO;
-    const ButtonState& movementButton = command.GetSlotButton(AbilitySlot::Movement);
-    const bool hasSprint = m_loadout.IsEquippedIn(SkillId::Sprint, AbilitySlot::Movement);
-    m_isSprinting = hasSprint && movementButton.isDown && isMoving;
-
-    float speed = WALK_SPEED;
-    if (m_isSprinting)
-    {
-        const float sprintBonus = (SPRINT_SPEED_MULTIPLIER - 1.f) *
-                                  m_skills.GetPowerMultiplier(SkillId::Sprint);
-        speed *= 1.f + sprintBonus;
-        m_recorder.Record(ActionKind::SprintingSeconds, seconds);
-        RecordSprintUses(seconds);
-    }
-
     if (isMoving) m_recorder.Record(ActionKind::MovingSeconds, seconds);
-    m_position += command.moveDirection * (speed * seconds);
-}
 
-//-----------------------------------------------------------------------------------------
-void Player::RecordSprintUses(float seconds)
-{
-    m_sprintSecondsTowardNextUse += seconds;
-    while (m_sprintSecondsTowardNextUse >= SPRINT_SECONDS_PER_USE)
-    {
-        m_sprintSecondsTowardNextUse -= SPRINT_SECONDS_PER_USE;
-        m_skills.RecordUse(SkillId::Sprint);
-    }
+    const Vec2 velocity = m_slottedAbilities.IsMovementBurstActive()
+                              ? m_slottedAbilities.GetMovementBurstVelocity()
+                              : command.moveDirection * WALK_SPEED;
+    m_position += velocity * seconds;
 }
 
 //-----------------------------------------------------------------------------------------

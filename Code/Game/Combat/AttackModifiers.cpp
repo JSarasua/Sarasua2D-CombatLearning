@@ -1,0 +1,20 @@
+#include "Game/Combat/AttackModifiers.hpp"
+
+#include "Engine/Math/MathUtils.hpp"
+
+//-----------------------------------------------------------------------------------------
+AttackModifiers AttackModifiers::CombinedWith(const AttackModifiers& other) const
+{
+    AttackModifiers combined = *this;
+    combined.damageMultiplier *= other.damageMultiplier;
+    combined.reachMultiplier *= other.reachMultiplier;
+    combined.knockbackMultiplier *= other.knockbackMultiplier;
+    combined.cooldownMultiplier *= other.cooldownMultiplier;
+    combined.projectileSpeedMultiplier *= other.projectileSpeedMultiplier;
+    combined.extraProjectiles += other.extraProjectiles;
+    combined.extraPierce += other.extraPierce;
+    combined.ringProjectileCount = Max(combined.ringProjectileCount, other.ringProjectileCount);
+    if (other.arcRadians) combined.arcRadians = other.arcRadians;
+    if (other.color) combined.color = other.color;
+    return combined;
+}

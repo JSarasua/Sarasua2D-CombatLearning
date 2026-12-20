@@ -1,19 +1,39 @@
 #pragma once
 
 #include <optional>
+#include <vector>
 
 #include "Game/Abilities/AbilitySlot.hpp"
+#include "Game/Combat/AttackModifiers.hpp"
 #include "Game/Learning/ActionKind.hpp"
+#include "Game/Weapons/WeaponKind.hpp"
 
 enum class SkillId : int
 {
-    Sprint,
-    TwoHitCombo,
-    ThreeHitCombo,
-    HeavyAttack,
+    Dash,
+    Roll,
+    DashStrike,
+    RollStrike,
     Whirlwind,
     Shockwave,
     SecondWind,
+
+    GreatswordHeavy,
+    GreatswordCleave,
+    GreatswordRush,
+
+    ShortswordHeavy,
+    ShortswordFlurry,
+    ShortswordDance,
+
+    BowHeavy,
+    BowVolley,
+    BowQuickdraw,
+
+    StaffHeavy,
+    StaffBarrage,
+    StaffNova,
+
     Count
 };
 
@@ -22,32 +42,67 @@ constexpr int SKILL_COUNT = static_cast<int>(SkillId::Count);
 enum class SkillKind
 {
     SlottedAbility,  // lives on a button
-    Combo,           // fires from a pattern of other inputs
+    Combo,           // the hits after the first in a chain of basic attacks
+    FollowUp,        // changes the next attack after something else happens
     Passive,         // always on
 };
 
+enum class SkillEffect
+{
+    None,
+    WeaponAttack,  // an attack with the held weapon, shaped by m_attack
+    Shockwave,
+    Heal,
+    Dash,
+    Roll,
+};
+
+// Which combo a chain uses is decided by whether the player is moving when it starts.
+enum class ComboStance
+{
+    Standing,
+    Moving,
+};
+
 //-----------------------------------------------------------------------------------------
-// One learnable skill, and the habit that teaches it.
+// One learnable skill: what it does, and the habit that teaches it.
 //
-// A skill becomes possible to learn once the habit reaches half of m_habitScoreToLearn, gets
-// likelier as the habit grows, and is certain at the full score. The scores in the table are
-// placeholders to tune by playing.
+// A skill becomes possible to learn once its habit reaches half of m_habitScoreToLearn, gets
+// likelier as the habit grows, and is certain at the full score. A skill with m_weapon is
+// learned only from habits with that weapon and works only while it is held. Every number
+// in the table is a placeholder to tune by playing.
 //-----------------------------------------------------------------------------------------
 struct SkillDefinition
 {
     static const SkillDefinition& Get(SkillId id);
 
-    SkillId m_id = SkillId::Sprint;
+    // The combo of this weapon and stance, if there is one.
+    static std::optional<SkillId> FindCombo(WeaponKind weapon, ComboStance stance);
+
+    SkillId m_id = SkillId::Dash;
     const char* m_name = "";
     const char* m_description = "";
     SkillKind m_kind = SkillKind::SlottedAbility;
+    std::optional<WeaponKind> m_weapon;
     bool m_isMovementOnly = false;
+
     ActionKind m_learnedFrom = ActionKind::MovingSeconds;
     float m_habitScoreToLearn = 0.f;
     std::optional<SkillId> m_prerequisite;
 
-    // Slotted abilities only.
+    // Slotted abilities.
     AbilitySlot m_preferredSlot = AbilitySlot::Count;
+    SkillEffect m_effect = SkillEffect::None;
     float m_cooldownSeconds = 0.f;
     float m_chargeSeconds = 0.f;  // 0 fires on press; otherwise hold, then release
+    float m_effectAmount = 0.f;   // healing, shockwave damage, or burst speed multiplier
+    float m_effectSeconds = 0.f;  // how long a dash or roll lasts
+    float m_effectRadius = 0.f;
+
+    // The attack a WeaponAttack ability or a FollowUp makes.
+    AttackModifiers m_attack;
+
+    // Combos: one entry per hit after the first. Each skill level unlocks one more.
+    std::vector<AttackModifiers> m_comboFollowUps;
+    ComboStance m_comboStance = ComboStance::Standing;
 };

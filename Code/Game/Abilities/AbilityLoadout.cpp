@@ -1,6 +1,12 @@
 #include "Game/Abilities/AbilityLoadout.hpp"
 
 //-----------------------------------------------------------------------------------------
+AbilityLoadout::AbilityLoadout(WeaponKind weapon)
+    : m_weapon(weapon)
+{
+}
+
+//-----------------------------------------------------------------------------------------
 bool AbilityLoadout::TryEquip(SkillId skill, AbilitySlot slot)
 {
     if (!CanHold(slot, SkillDefinition::Get(skill))) return false;
@@ -27,6 +33,12 @@ bool AbilityLoadout::TryEquipInOpenSlot(SkillId skill)
 }
 
 //-----------------------------------------------------------------------------------------
+void AbilityLoadout::Unequip(AbilitySlot slot)
+{
+    m_equipped[static_cast<int>(slot)].reset();
+}
+
+//-----------------------------------------------------------------------------------------
 std::optional<SkillId> AbilityLoadout::GetEquipped(AbilitySlot slot) const
 {
     return m_equipped[static_cast<int>(slot)];
@@ -39,9 +51,10 @@ bool AbilityLoadout::IsEquippedIn(SkillId skill, AbilitySlot slot) const
 }
 
 //-----------------------------------------------------------------------------------------
-bool AbilityLoadout::CanHold(AbilitySlot slot, const SkillDefinition& skill)
+bool AbilityLoadout::CanHold(AbilitySlot slot, const SkillDefinition& skill) const
 {
     if (skill.m_kind != SkillKind::SlottedAbility) return false;
+    if (skill.m_weapon && *skill.m_weapon != m_weapon) return false;
     if (slot == AbilitySlot::PrimaryAttack) return false;
     return skill.m_isMovementOnly == (slot == AbilitySlot::Movement);
 }

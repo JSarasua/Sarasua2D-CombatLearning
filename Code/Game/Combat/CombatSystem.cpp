@@ -106,12 +106,12 @@ void CombatSystem::LaunchProjectile(const WeaponDefinition& weapon, const Vec2& 
     Projectile::Launch launch;
     launch.m_position = origin;
     launch.m_direction = direction;
-    launch.m_speed = weapon.m_projectileSpeed;
+    launch.m_speed = weapon.m_projectileSpeed * modifiers.projectileSpeedMultiplier;
     launch.m_range = weapon.m_reach * modifiers.reachMultiplier;
     launch.m_radius = weapon.m_projectileRadius * modifiers.reachMultiplier;
     launch.m_damage = weapon.m_damage * modifiers.damageMultiplier;
     launch.m_knockback = weapon.m_knockback * modifiers.knockbackMultiplier;
-    launch.m_pierceCount = weapon.m_projectilePierceCount;
+    launch.m_pierceCount = weapon.m_projectilePierceCount + modifiers.extraPierce;
     launch.m_explosionRadius = weapon.m_explosionRadius * modifiers.reachMultiplier;
     launch.m_color = modifiers.color.value_or(weapon.m_color);
     m_projectiles.emplace_back(launch);

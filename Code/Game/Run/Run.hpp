@@ -31,6 +31,7 @@ public:
     int GetKillCount() const;
     int GetWaveNumber() const;
     const Player& GetPlayer() const;
+    Player& GetPlayer();
     const MobSwarm& GetMobs() const;
 
     // Things worth telling the player about since the last call: skills learned, weapons found.

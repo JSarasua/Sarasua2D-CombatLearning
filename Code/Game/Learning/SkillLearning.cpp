@@ -15,7 +15,7 @@ std::vector<SkillId> SkillLearning::LearnFromHabits(const ActionRecorder& record
         const SkillDefinition& skill = SkillDefinition::Get(static_cast<SkillId>(index));
         if (!IsLearnable(skill, book)) continue;
 
-        const float chance = GetChanceToLearn(skill, recorder.GetHabitScore(skill.m_learnedFrom));
+        const float chance = GetChanceToLearn(skill, recorder.GetHabitScore(skill.m_learnedFrom, skill.m_weapon));
         if (chance <= 0.f) continue;
         if (chance < 1.f && !rng.RollChance(chance)) continue;
 

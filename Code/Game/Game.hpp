@@ -9,9 +9,9 @@
 #include "Game/Run/Run.hpp"
 #include "Game/Simulation/FixedTimestep.hpp"
 #include "Game/UI/AnnouncementFeed.hpp"
-#include "Game/UI/HabitsPanel.hpp"
 #include "Game/UI/Hud.hpp"
 #include "Game/UI/RunOverScreen.hpp"
+#include "Game/UI/SkillsScreen.hpp"
 #include "Game/UI/WeaponSelectScreen.hpp"
 
 enum class GameScreen
@@ -25,7 +25,8 @@ struct GameOptions
 {
     // When set, an AutoPilot plays a run with this weapon and the game quits when it ends.
     std::optional<WeaponKind> m_autoPilotWeapon;
-    bool m_isHabitsPanelVisible = false;
+    // Opens the skills screen at the start; an autopilot run keeps playing under it.
+    bool m_isSkillsScreenOpen = false;
 };
 
 //-----------------------------------------------------------------------------------------
@@ -54,6 +55,8 @@ private:
     void StartRun(WeaponKind startingWeapon);
     void HandleGlobalKeys();
     void TickRun(float deltaSeconds);
+    bool IsRunAdvancing() const;
+    void ApplyLoadoutChange(const LoadoutChange& change);
     PlayerCommand TakeCommandForTick();
 
     GameOptions m_options;
@@ -68,11 +71,11 @@ private:
     WeaponSelectScreen m_weaponSelectScreen;
     Hud m_hud;
     AnnouncementFeed m_announcements;
-    HabitsPanel m_habitsPanel;
+    SkillsScreen m_skillsScreen;
     RunOverScreen m_runOverScreen;
 
     bool m_isPaused = false;
-    bool m_isHabitsPanelVisible = false;
+    bool m_isSkillsScreenOpen = false;
 };
 
 extern Game* g_theGame;

@@ -17,7 +17,7 @@ Game* g_theGame = nullptr;
 //-----------------------------------------------------------------------------------------
 Game::Game(const GameOptions& options)
     : m_options(options)
-    , m_isHabitsPanelVisible(options.m_isHabitsPanelVisible)
+    , m_isSkillsScreenOpen(options.m_isSkillsScreenOpen)
 {
 }
 
@@ -43,7 +43,7 @@ void Game::Shutdown()
 void Game::Update(float deltaSeconds)
 {
     HandleGlobalKeys();
-    if (m_screen == GameScreen::Playing && !m_isPaused)
+    if (IsRunAdvancing())
     {
         TickRun(deltaSeconds);
         m_announcements.Update(deltaSeconds);
@@ -76,8 +76,14 @@ void Game::UpdateInterface()
     case GameScreen::Playing:
         m_hud.Draw(*m_run);
         m_announcements.Draw();
-        if (m_isHabitsPanelVisible) m_habitsPanel.Draw(m_run->GetPlayer());
-        if (m_isPaused)
+        if (m_isSkillsScreenOpen)
+        {
+            if (const std::optional<LoadoutChange> change = m_skillsScreen.Show(m_run->GetPlayer()))
+            {
+                ApplyLoadoutChange(*change);
+            }
+        }
+        else if (m_isPaused)
         {
             const char* text = "Paused";
             const Vec2 size = BitmapFont::GetTextDimensions(text, 4.f);
@@ -145,7 +151,28 @@ void Game::HandleGlobalKeys()
     if (g_theInput->WasKeyJustPressed(KeyCode::P)) m_isPaused = !m_isPaused;
     if (g_theInput->WasKeyJustPressed(KeyCode::Tab))
     {
-        m_isHabitsPanelVisible = !m_isHabitsPanelVisible;
+        m_isSkillsScreenOpen = !m_isSkillsScreenOpen;
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+bool Game::IsRunAdvancing() const
+{
+    if (m_screen != GameScreen::Playing || m_isPaused) return false;
+    return !m_isSkillsScreenOpen || m_autoPilot;
+}
+
+//-----------------------------------------------------------------------------------------
+void Game::ApplyLoadoutChange(const LoadoutChange& change)
+{
+    Player& player = m_run->GetPlayer();
+    if (change.m_skill)
+    {
+        player.TryEquip(*change.m_skill, change.m_slot);
+    }
+    else
+    {
+        player.Unequip(change.m_slot);
     }
 }
 

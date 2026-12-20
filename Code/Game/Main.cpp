@@ -52,9 +52,9 @@ LaunchOptions LaunchOptions::Parse(int argc, char** argv)
             options.m_gameOptions.m_autoPilotWeapon = FindWeaponNamed(argv[++i]);
             if (!options.m_gameOptions.m_autoPilotWeapon) ExitWithUsage();
         }
-        else if (std::strcmp(argv[i], "--habits") == 0)
+        else if (std::strcmp(argv[i], "--skills") == 0)
         {
-            options.m_gameOptions.m_isHabitsPanelVisible = true;
+            options.m_gameOptions.m_isSkillsScreenOpen = true;
         }
         else
         {
@@ -81,7 +81,7 @@ void LaunchOptions::ExitWithUsage()
 {
     std::fprintf(stderr,
                  "usage: CombatLearning [--autoplay greatsword|shortsword|bow|staff] "
-                 "[--habits] [--shot <file.png>] [--frames <n>]\n");
+                 "[--skills] [--shot <file.png>] [--frames <n>]\n");
     std::exit(2);
 }
 

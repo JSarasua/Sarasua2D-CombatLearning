@@ -1,5 +1,7 @@
 #include "Game/UI/Hud.hpp"
 
+#include <vector>
+
 #include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Renderer/BitmapFont.hpp"
@@ -18,7 +20,7 @@ void Hud::Draw(const Run& run) const
     DrawRunStatus(run);
     DrawAbilitySlots(player);
     DrawWeapons(player);
-    DrawCombos(player);
+    DrawKnownMoves(player);
     DrawControlsHint();
 }
 
@@ -140,29 +142,38 @@ void Hud::DrawWeapons(const Player& player) const
 }
 
 //-----------------------------------------------------------------------------------------
-void Hud::DrawCombos(const Player& player) const
+void Hud::DrawKnownMoves(const Player& player) const
 {
+    const SkillBook& skills = player.GetSkills();
+    const WeaponKind weapon = player.GetWeapons().GetHeld();
+    std::vector<String> lines;
+
+    for (ComboStance stance : {ComboStance::Standing, ComboStance::Moving})
+    {
+        const std::optional<SkillId> combo = SkillDefinition::FindCombo(weapon, stance);
+        if (!combo || !skills.Knows(*combo)) continue;
+
+        const int steps = static_cast<int>(SkillDefinition::Get(*combo).m_comboFollowUps.size());
+        const int hits = Min(skills.GetLevel(*combo), steps) + 1;
+        lines.push_back(String::Format("%s  %d hits  %s", SkillDefinition::Get(*combo).m_name, hits,
+                                       stance == ComboStance::Standing ? "standing" : "moving"));
+    }
+    for (SkillId followUp : {SkillId::DashStrike, SkillId::RollStrike})
+    {
+        if (skills.Knows(followUp)) lines.push_back(SkillDefinition::Get(followUp).m_name);
+    }
+    if (lines.empty()) return;
+
     const UIStyle& style = g_theUI->GetStyle();
     const float right = g_theWindow->GetDimensions().x - MARGIN;
     const float lineHeight = 22.f;
     float y = MARGIN + 40.f;
-
-    bool hasHeading = false;
-    for (SkillId skill : player.GetSkills().GetLearnedSkills())
+    const char* heading = "Moves";
+    g_theUI->DrawLabel(Vec2(right - BitmapFont::GetTextDimensions(heading, style.m_textScale).x, y),
+                       heading, style.m_dimTextColor);
+    for (const String& line : lines)
     {
-        const SkillDefinition& definition = SkillDefinition::Get(skill);
-        if (definition.m_kind == SkillKind::SlottedAbility) continue;
-
-        if (!hasHeading)
-        {
-            const char* heading = "Combos";
-            const float width = BitmapFont::GetTextDimensions(heading, style.m_textScale).x;
-            g_theUI->DrawLabel(Vec2(right - width, y), heading, style.m_dimTextColor);
-            hasHeading = true;
-        }
         y += lineHeight;
-        const String line = String::Format("%s Lv %d", definition.m_name,
-                                           player.GetSkills().GetLevel(skill));
         const float width = BitmapFont::GetTextDimensions(line, style.m_textScale).x;
         g_theUI->DrawLabel(Vec2(right - width, y), line);
     }
@@ -171,7 +182,7 @@ void Hud::DrawCombos(const Player& player) const
 //-----------------------------------------------------------------------------------------
 void Hud::DrawControlsHint() const
 {
-    const char* hint = "Tab habits  P pause  Esc quit";
+    const char* hint = "Tab skills  P pause  Esc quit";
     const Vec2 screenSize = g_theWindow->GetDimensions();
     const Vec2 size = BitmapFont::GetTextDimensions(hint, 1.f);
     g_theRenderer->DrawText(Vec2(screenSize.x - MARGIN - size.x, screenSize.y - MARGIN - size.y),

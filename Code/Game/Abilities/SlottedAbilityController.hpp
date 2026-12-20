@@ -9,7 +9,9 @@
 #include "Game/Weapons/WeaponKind.hpp"
 
 struct PlayerCommand;
+class ActionRecorder;
 class CombatSystem;
+class FollowUpWindow;
 class SkillBook;
 class WeaponMastery;
 
@@ -18,10 +20,14 @@ struct AbilityContext
     WeaponKind m_weapon;
     Vec2 m_origin;
     Vec2 m_aimDirection;
+    Vec2 m_moveDirection;
+    float m_walkSpeed;
     const AbilityLoadout& m_loadout;
+    ActionRecorder& m_recorder;
     SkillBook& m_skills;
     WeaponMastery& m_mastery;
     CombatSystem& m_combat;
+    FollowUpWindow& m_followUp;
 };
 
 // What an ability did that the player has to apply to itself.
@@ -31,9 +37,10 @@ struct AbilityResults
 };
 
 //-----------------------------------------------------------------------------------------
-// Fires whatever is equipped on right click, Q, E and R: instantly on press, or, for an
-// ability with a charge time, on release once charged. Each ability has its own cooldown.
-// Sprint lives on the movement slot and is handled by the player's movement instead.
+// Fires whatever is equipped on right click, Q, E, R and shift: on press, or, for an ability
+// with a charge time, on release once charged. Each ability has its own cooldown, which
+// shortens as the ability levels up. A dash or roll is a burst of movement the player reads
+// back while it lasts.
 //-----------------------------------------------------------------------------------------
 class SlottedAbilityController
 {
@@ -44,18 +51,30 @@ public:
     float GetCooldownFraction(SkillId skill) const;
     float GetChargeFraction() const;
 
+    bool IsMovementBurstActive() const;
+    Vec2 GetMovementBurstVelocity() const;
+    bool IsRolling() const;
+
 private:
+    struct MovementBurst
+    {
+        SkillEffect m_effect = SkillEffect::Dash;
+        Vec2 m_velocity;
+        float m_secondsLeft = 0.f;
+    };
+
     void TickSlot(AbilitySlot slot, const ButtonState& button, float seconds,
                   const AbilityContext& context, AbilityResults& results);
     void Activate(SkillId skill, const AbilityContext& context, AbilityResults& results);
+    void StartMovementBurst(const SkillDefinition& skill, const AbilityContext& context);
 
-    static void PerformHeavyAttack(const AbilityContext& context);
-    static void PerformWhirlwind(const AbilityContext& context);
-    static void PerformShockwave(const AbilityContext& context);
-    static float GetSecondWindHealing(const AbilityContext& context);
+    static void PerformWeaponAttack(const SkillDefinition& skill, const AbilityContext& context);
+    static float GetCooldownSeconds(const SkillDefinition& skill, const SkillBook& skills);
 
     std::array<float, SKILL_COUNT> m_cooldownSeconds = {};
+    std::array<float, SKILL_COUNT> m_fullCooldownSeconds = {};
     std::optional<AbilitySlot> m_chargingSlot;
-    SkillId m_chargingSkill = SkillId::HeavyAttack;
+    SkillId m_chargingSkill = SkillId::Dash;
     float m_chargedSeconds = 0.f;
+    std::optional<MovementBurst> m_movementBurst;
 };

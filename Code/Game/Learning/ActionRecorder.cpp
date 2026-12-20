@@ -3,33 +3,41 @@
 #include <cmath>
 
 //-----------------------------------------------------------------------------------------
-void ActionRecorder::Record(ActionKind kind, float amount)
+void ActionRecorder::Record(ActionKind kind, float amount, std::optional<WeaponKind> weapon)
 {
-    const int index = static_cast<int>(kind);
-    m_habitScores[index] += amount;
-    m_lifetimeTotals[index] += amount;
+    const int actionIndex = static_cast<int>(kind);
+    m_habitScores[actionIndex][ANY_WEAPON_INDEX] += amount;
+    m_lifetimeTotals[actionIndex][ANY_WEAPON_INDEX] += amount;
+    if (!weapon) return;
+
+    const int weaponIndex = GetWeaponIndex(weapon);
+    m_habitScores[actionIndex][weaponIndex] += amount;
+    m_lifetimeTotals[actionIndex][weaponIndex] += amount;
 }
 
 //-----------------------------------------------------------------------------------------
 void ActionRecorder::Update(float seconds)
 {
     const float remainingFraction = std::exp2(-seconds / HABIT_HALF_LIFE_SECONDS);
-    for (float& score : m_habitScores)
+    for (PerWeaponScores& scores : m_habitScores)
     {
-        score *= remainingFraction;
+        for (float& score : scores)
+        {
+            score *= remainingFraction;
+        }
     }
 }
 
 //-----------------------------------------------------------------------------------------
-float ActionRecorder::GetHabitScore(ActionKind kind) const
+float ActionRecorder::GetHabitScore(ActionKind kind, std::optional<WeaponKind> weapon) const
 {
-    return m_habitScores[static_cast<int>(kind)];
+    return m_habitScores[static_cast<int>(kind)][GetWeaponIndex(weapon)];
 }
 
 //-----------------------------------------------------------------------------------------
-float ActionRecorder::GetLifetimeTotal(ActionKind kind) const
+float ActionRecorder::GetLifetimeTotal(ActionKind kind, std::optional<WeaponKind> weapon) const
 {
-    return m_lifetimeTotals[static_cast<int>(kind)];
+    return m_lifetimeTotals[static_cast<int>(kind)][GetWeaponIndex(weapon)];
 }
 
 //-----------------------------------------------------------------------------------------
@@ -38,15 +46,23 @@ const char* ActionRecorder::GetActionName(ActionKind kind)
     switch (kind)
     {
     case ActionKind::MovingSeconds: return "Moving (s)";
-    case ActionKind::SprintingSeconds: return "Sprinting (s)";
     case ActionKind::AttackClicks: return "Attack clicks";
-    case ActionKind::RapidAttackClicks: return "Rapid clicks";
+    case ActionKind::ChainedAttacksStanding: return "Chained attacks, standing";
+    case ActionKind::ChainedAttacksMoving: return "Chained attacks, moving";
     case ActionKind::AttackHeldSeconds: return "Attack held (s)";
     case ActionKind::AttacksWhileMoving: return "Attacks on the move";
+    case ActionKind::AttacksRightAfterDash: return "Attacks right after a dash";
+    case ActionKind::AttacksRightAfterRoll: return "Attacks right after a roll";
     case ActionKind::SurroundedSeconds: return "Surrounded (s)";
     case ActionKind::DamageTaken: return "Damage taken";
     case ActionKind::WeaponSwaps: return "Weapon swaps";
     case ActionKind::Count: break;
     }
     return "?";
+}
+
+//-----------------------------------------------------------------------------------------
+int ActionRecorder::GetWeaponIndex(std::optional<WeaponKind> weapon)
+{
+    return weapon ? static_cast<int>(*weapon) : ANY_WEAPON_INDEX;
 }

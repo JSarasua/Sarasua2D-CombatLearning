@@ -5,19 +5,28 @@
 #include "Engine/Core/Rgba8.hpp"
 
 //-----------------------------------------------------------------------------------------
-// How one attack differs from the weapon's plain basic attack: what combos, heavy attacks,
-// abilities and skill levels change.
+// How one attack differs from the weapon's plain basic attack. Combo steps, heavy attacks,
+// follow-up strikes and abilities are all described as one of these, which is what lets
+// them stack: a roll strike on the last hit of a combo is the two combined.
 //-----------------------------------------------------------------------------------------
 struct AttackModifiers
 {
     float damageMultiplier = 1.f;
     float reachMultiplier = 1.f;
     float knockbackMultiplier = 1.f;
+
+    // Scales the wait before the next attack: below 1 is faster.
+    float cooldownMultiplier = 1.f;
+
+    float projectileSpeedMultiplier = 1.f;
     int extraProjectiles = 0;
+    int extraPierce = 0;
 
     // A full circle of projectiles instead of a fan aimed one way.
     int ringProjectileCount = 0;
 
     std::optional<float> arcRadians;
     std::optional<Rgba8> color;
+
+    AttackModifiers CombinedWith(const AttackModifiers& other) const;
 };

@@ -1,46 +1,61 @@
 #include <doctest/doctest.h>
 
 #include "Game/Abilities/AbilityLoadout.hpp"
+#include "Game/Abilities/WeaponLoadouts.hpp"
 #include "Game/Simulation/FixedTimestep.hpp"
 #include "Game/Weapons/WeaponInventory.hpp"
 
-TEST_CASE("sprint only goes on the movement slot")
+TEST_CASE("dash only goes on the movement slot")
 {
-    AbilityLoadout loadout;
-    CHECK_FALSE(loadout.TryEquip(SkillId::Sprint, AbilitySlot::Q));
-    CHECK(loadout.TryEquip(SkillId::Sprint, AbilitySlot::Movement));
-    CHECK(loadout.IsEquippedIn(SkillId::Sprint, AbilitySlot::Movement));
+    AbilityLoadout loadout(WeaponKind::Bow);
+    CHECK_FALSE(loadout.TryEquip(SkillId::Dash, AbilitySlot::Q));
+    CHECK(loadout.TryEquip(SkillId::Dash, AbilitySlot::Movement));
+    CHECK(loadout.IsEquippedIn(SkillId::Dash, AbilitySlot::Movement));
 }
 
-TEST_CASE("a newly learned movement ability finds the movement slot on its own")
+TEST_CASE("a weapon's heavy attack only goes in that weapon's loadout")
 {
-    AbilityLoadout loadout;
-    CHECK(loadout.TryEquipInOpenSlot(SkillId::Sprint));
-    CHECK(loadout.GetEquipped(AbilitySlot::Movement) == SkillId::Sprint);
+    AbilityLoadout bow(WeaponKind::Bow);
+    CHECK_FALSE(bow.TryEquipInOpenSlot(SkillId::GreatswordHeavy));
+    CHECK(bow.TryEquipInOpenSlot(SkillId::BowHeavy));
+    CHECK(bow.GetEquipped(AbilitySlot::SecondaryAttack) == SkillId::BowHeavy);
 }
 
 TEST_CASE("heavy attack lands on right click even when it is not the first open slot")
 {
-    AbilityLoadout loadout;
+    AbilityLoadout loadout(WeaponKind::Greatsword);
     CHECK(loadout.TryEquipInOpenSlot(SkillId::Whirlwind));
-    CHECK(loadout.TryEquipInOpenSlot(SkillId::HeavyAttack));
-    CHECK(loadout.GetEquipped(AbilitySlot::SecondaryAttack) == SkillId::HeavyAttack);
+    CHECK(loadout.TryEquipInOpenSlot(SkillId::GreatswordHeavy));
+    CHECK(loadout.GetEquipped(AbilitySlot::SecondaryAttack) == SkillId::GreatswordHeavy);
     CHECK(loadout.GetEquipped(AbilitySlot::Q) == SkillId::Whirlwind);
 }
 
 TEST_CASE("an ability whose preferred slot is taken goes to the next open one")
 {
-    AbilityLoadout loadout;
+    AbilityLoadout loadout(WeaponKind::Staff);
     CHECK(loadout.TryEquip(SkillId::Whirlwind, AbilitySlot::E));
     CHECK(loadout.TryEquipInOpenSlot(SkillId::Shockwave));
     CHECK(loadout.GetEquipped(AbilitySlot::SecondaryAttack) == SkillId::Shockwave);
 }
 
-TEST_CASE("combos are not slotted, and nothing takes the primary attack slot")
+TEST_CASE("combos and follow-ups are not slotted, and nothing takes the primary attack slot")
 {
-    AbilityLoadout loadout;
-    CHECK_FALSE(loadout.TryEquipInOpenSlot(SkillId::TwoHitCombo));
-    CHECK_FALSE(loadout.TryEquip(SkillId::Sprint, AbilitySlot::PrimaryAttack));
+    AbilityLoadout loadout(WeaponKind::Greatsword);
+    CHECK_FALSE(loadout.TryEquipInOpenSlot(SkillId::GreatswordCleave));
+    CHECK_FALSE(loadout.TryEquipInOpenSlot(SkillId::RollStrike));
+    CHECK_FALSE(loadout.TryEquip(SkillId::Dash, AbilitySlot::PrimaryAttack));
+}
+
+TEST_CASE("each weapon keeps its own buttons, but shift is shared")
+{
+    WeaponLoadouts loadouts;
+    loadouts.EquipNewlyLearned(SkillId::Whirlwind);
+    loadouts.Unequip(WeaponKind::Bow, AbilitySlot::Q);
+    CHECK(loadouts.Get(WeaponKind::Greatsword).GetEquipped(AbilitySlot::Q) == SkillId::Whirlwind);
+    CHECK_FALSE(loadouts.Get(WeaponKind::Bow).GetEquipped(AbilitySlot::Q).has_value());
+
+    CHECK(loadouts.TryEquip(WeaponKind::Bow, SkillId::Roll, AbilitySlot::Movement));
+    CHECK(loadouts.Get(WeaponKind::Staff).GetEquipped(AbilitySlot::Movement) == SkillId::Roll);
 }
 
 TEST_CASE("weapon cycling wraps in both directions")

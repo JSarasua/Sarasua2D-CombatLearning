@@ -3,7 +3,8 @@
 #include <vector>
 
 #include "Engine/Math/Disc2.hpp"
-#include "Game/Abilities/AbilityLoadout.hpp"
+#include "Game/Abilities/FollowUpWindow.hpp"
+#include "Game/Abilities/WeaponLoadouts.hpp"
 #include "Game/Abilities/SlottedAbilityController.hpp"
 #include "Game/Learning/ActionRecorder.hpp"
 #include "Game/Learning/SkillBook.hpp"
@@ -28,6 +29,10 @@ public:
     std::vector<SkillId> TryLearnSkills(RandomNumberGenerator& rng);
     void NoteSurrounded(float seconds);
 
+    // Changes the held weapon's loadout. Only a learned skill can be equipped.
+    bool TryEquip(SkillId skill, AbilitySlot slot);
+    void Unequip(AbilitySlot slot);
+
     void TakeContactDamage(float damage);
     void PickUpWeapon(WeaponKind weapon);
 
@@ -36,13 +41,15 @@ public:
     float GetHealth() const;
     float GetMaxHealth() const;
     bool IsDead() const;
-    bool IsSprinting() const;
+    bool IsRolling() const;
 
     const WeaponInventory& GetWeapons() const;
     const ActionRecorder& GetRecorder() const;
     const SkillBook& GetSkills() const;
     const WeaponMastery& GetMastery() const;
+    // The held weapon's.
     const AbilityLoadout& GetLoadout() const;
+    const FollowUpWindow& GetFollowUp() const;
     const PrimaryAttackController& GetPrimaryAttack() const;
     const SlottedAbilityController& GetSlottedAbilities() const;
 
@@ -52,27 +59,23 @@ private:
     void TickWeaponSwap(const PlayerCommand& command);
     void TickMovement(const PlayerCommand& command, float seconds);
     void TickAim(const PlayerCommand& command);
-    void RecordSprintUses(float seconds);
 
     static constexpr float RADIUS = 16.f;
     static constexpr float MAX_HEALTH = 100.f;
     static constexpr float WALK_SPEED = 220.f;
-    static constexpr float SPRINT_SPEED_MULTIPLIER = 1.7f;
     static constexpr float INVULNERABLE_SECONDS_AFTER_HIT = 0.6f;
-    static constexpr float SPRINT_SECONDS_PER_USE = 1.f;
 
     Vec2 m_position;
     Vec2 m_aimDirection = Vec2::RIGHT;
     float m_health = MAX_HEALTH;
     float m_invulnerableSeconds = 0.f;
-    bool m_isSprinting = false;
-    float m_sprintSecondsTowardNextUse = 0.f;
 
     WeaponInventory m_weapons;
     ActionRecorder m_recorder;
     SkillBook m_skills;
     WeaponMastery m_mastery;
-    AbilityLoadout m_loadout;
+    WeaponLoadouts m_loadouts;
+    FollowUpWindow m_followUp;
     PrimaryAttackController m_primaryAttack;
     SlottedAbilityController m_slottedAbilities;
 };

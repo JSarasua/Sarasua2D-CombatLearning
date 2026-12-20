@@ -1,5 +1,7 @@
 #include "Game/Input/AutoPilot.hpp"
 
+#include <cmath>
+
 #include "Game/Run/Run.hpp"
 
 //-----------------------------------------------------------------------------------------
@@ -18,13 +20,27 @@ PlayerCommand AutoPilot::TakeCommandForTick(const Run& run, float tickSeconds)
     const Vec2 outward = distanceFromCenter > 1.f ? position / distanceFromCenter : Vec2::RIGHT;
     const Vec2 tangent = outward.GetRotatedQuarterTurn();
     const float rimCorrection = (CIRCLE_RADIUS - distanceFromCenter) / CIRCLE_RADIUS;
-    command.moveDirection =
-        (tangent + outward * rimCorrection + GetAwayFromCrowd(run) * 2.f).GetNormalized();
+    const Vec2 awayFromCrowd = GetAwayFromCrowd(run);
+    const bool isStandingPhase = std::fmod(m_elapsedSeconds, STANCE_CYCLE_SECONDS) < SECONDS_STANDING;
+    const bool isCrowded = awayFromCrowd.GetLength() > 0.3f;
+    if (!isStandingPhase || isCrowded)
+    {
+        command.moveDirection =
+            (tangent + outward * rimCorrection + awayFromCrowd * 2.f).GetNormalized();
+    }
 
     const Mob* target = run.GetMobs().FindNearest(position);
     command.aimWorldPosition = target ? target->GetPosition() : position + tangent;
 
-    command.GetSlotButton(AbilitySlot::Movement).isDown = player.GetSkills().Knows(SkillId::Sprint);
+    m_secondsSinceMovementAbility += tickSeconds;
+    if (m_secondsSinceMovementAbility >= SECONDS_BETWEEN_MOVEMENT_ABILITIES &&
+        command.moveDirection != Vec2::ZERO)
+    {
+        ButtonState& shift = command.GetSlotButton(AbilitySlot::Movement);
+        shift.isDown = true;
+        shift.wasPressed = true;
+        m_secondsSinceMovementAbility = 0.f;
+    }
 
     const bool isClickingPhase = static_cast<int>(m_elapsedSeconds / PHASE_SECONDS) % 2 == 0;
     if (isClickingPhase)

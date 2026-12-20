@@ -4,16 +4,24 @@ A survivor-style prototype on [Engine2D](https://github.com/JSarasua/Sarasua2D-E
 you learn skills by doing. Pick a starting weapon, survive waves of mobs, and the game watches
 how you fight, and you learn from it. Whatever you use gets stronger.
 
-| habit | teaches | goes on |
-|---|---|---|
-| moving | Sprint | `Shift` |
-| attacking again quickly | Two-Hit, then Three-Hit Combo | left click (clicking or holding walks the chain) |
-| holding left click | Heavy Attack (charge, release) | right click |
-| attacking while moving | Whirlwind | `Q` |
-| being surrounded | Shockwave | `E` |
-| taking damage | Second Wind | `R` |
+Skills that use a weapon belong to that weapon: holding attack with the greatsword teaches the
+greatsword's heavy attack, not the bow's. Each weapon keeps its own buttons, so scrolling to a
+weapon brings its loadout with it. Shift is shared.
 
-Combo steps are colored (gold, then red), and every hit shows its damage.
+| habit | teaches |
+|---|---|
+| chaining attacks standing still, per weapon | that weapon's standing combo (Cleave, Flurry, Volley, Arcane Barrage) |
+| chaining attacks while moving, per weapon | that weapon's moving combo (Rushing Strikes, Dancing Blade, Quickdraw, Nova Step) |
+| holding left click, per weapon | that weapon's heavy attack on right click (Crushing Blow, Lunge, Piercing Shot, Meteor) |
+| moving | Dash (`Shift`) |
+| taking damage | Roll (`Shift`, can't be hit mid-roll), and later Second Wind (`R`) |
+| attacking right after a dash or roll | Dash Strike / Roll Strike: the next attack changes |
+| attacking while moving | Whirlwind (`Q`) |
+| being surrounded | Shockwave (`E`) |
+
+Each combo hit has its own cone, speed and color, and most end in a spin. A combo starts with
+two hits and unlocks one more each time it levels up. Follow-ups stack on top of whatever the
+attack already is, so a roll into the last hit of a combo is both. Every hit shows its damage.
 
 Everything is drawn with shapes for now. No art yet.
 
@@ -25,7 +33,7 @@ Everything is drawn with shapes for now. No art yet.
 | switch weapon | mouse wheel |
 | movement ability | `Shift` |
 | learned abilities | right click, `Q`, `E`, `R` |
-| habits panel | `Tab` |
+| skills screen (swap abilities, browse every skill) | `Tab` |
 | pause | `P` |
 | quit | `Escape` |
 
@@ -37,15 +45,18 @@ The pieces, each one class in `Code/Game/`:
 |---|---|
 | `Input/PlayerCommandReader` | Turns keyboard and mouse into one `PlayerCommand` per tick. Gameplay never reads input directly, so the same run can be driven by `Input/AutoPilot`, or later by a replay or a network peer. |
 | `Simulation/FixedTimestep` | Gameplay runs at a fixed 60 ticks per second, whatever the frame rate. |
-| `Learning/ActionRecorder` | Counts what the player does (seconds moving, rapid clicks, seconds holding attack, weapon swaps). Each count has a habit score that halves every 90 seconds, so it reflects what you do now. |
-| `Learning/SkillDefinition` | The table of learnable skills and the habit that teaches each. **The thresholds are placeholders to tune.** |
+| `Learning/ActionRecorder` | Counts what the player does, per weapon where a weapon was used. Each count has a habit score that halves every 90 seconds, so it reflects what you do now. |
+| `Learning/SkillDefinition` | The table of every skill: what it does (cone, damage, speed, cooldown, combo steps) and the habit that teaches it. **Every number is a placeholder to tune.** Adding a skill is adding an entry. |
 | `Learning/SkillLearning` | Once a second, rolls for each skill: no chance below half its threshold, rising to certain at the threshold. |
 | `Learning/SkillBook`, `Learning/WeaponMastery`, `Learning/SkillLevel` | Use counts, and the shared curve that turns use into level and level into power. |
-| `Abilities/AbilityLoadout` | The six slots. Shift only takes movement abilities; LMB always belongs to the weapon. |
-| `Player/PrimaryAttackController` | Click, buffered click, hold-to-repeat, combo chains, and heavy charge once learned. |
+| `Abilities/AbilityLoadout`, `Abilities/WeaponLoadouts` | The six slots, one set per weapon. Shift only takes movement abilities and is shared; LMB always belongs to the weapon. |
+| `Abilities/SlottedAbilityController` | Right click, Q, E, R and Shift: press or charge-and-release, cooldowns, dash and roll movement. |
+| `Abilities/FollowUpWindow` | The moment after a dash or roll when the next attack becomes a follow-up strike. |
+| `Player/PrimaryAttackController` | Click, buffered click, hold-to-repeat, and combo chains: moving or standing when a chain starts picks the combo. |
 
-Press `Tab` in a run to see the live habit scores, each skill's threshold, and its current
-chance. That panel is the tuning tool.
+Press `Tab` in a run (it pauses) to swap abilities onto buttons and to see every skill in
+the game with its numbers, the habit that teaches it, your live score and your chance. That
+screen is the tuning tool.
 
 ## Checking a build without playing
 
@@ -54,14 +65,14 @@ build\msvc-debug\bin\CombatLearning.exe --autoplay bow --frames 10800 --shot out
 ```
 
 The AutoPilot plays three minutes of game time (one tick per frame), clicking for 40 seconds
-then holding for 40, swapping weapons when it has them, and prints how the run went:
+then holding for 40, standing still now and then, dashing every few seconds, swapping weapons when it has them, and prints how the run went:
 
 ```
 [CombatLearning] running at 180.0s, wave 7, 338 kills, 68 HP | weapons: Bow Lv 4, ... | learned: Sprint Lv 1, ...
 ```
 
 Any run given `--frames` opens a hidden window, so it never pops up over your work; the
-screenshot still comes out. Add `--habits` to start with the habits panel open.
+screenshot still comes out. Add `--skills` to show the skills screen over the run.
 
 ## Building
 

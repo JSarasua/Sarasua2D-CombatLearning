@@ -9,7 +9,7 @@ class Run;
 
 //-----------------------------------------------------------------------------------------
 // The always-on display during a run: health, clock, the six ability slots, weapons and
-// known combos.
+// the moves the held weapon knows.
 //-----------------------------------------------------------------------------------------
 class Hud
 {
@@ -24,7 +24,7 @@ private:
     void DrawAbilitySlots(const Player& player) const;
     void DrawAbilitySlot(const Rect& bounds, AbilitySlot slot, const Player& player) const;
     void DrawWeapons(const Player& player) const;
-    void DrawCombos(const Player& player) const;
+    void DrawKnownMoves(const Player& player) const;
     void DrawControlsHint() const;
 
     static constexpr float MARGIN = 20.f;

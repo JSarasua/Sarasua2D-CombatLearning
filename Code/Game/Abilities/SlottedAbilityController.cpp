@@ -1,8 +1,10 @@
 #include "Game/Abilities/SlottedAbilityController.hpp"
 
 #include "Engine/Math/MathUtils.hpp"
+#include "Game/Abilities/FollowUpWindow.hpp"
 #include "Game/Combat/CombatSystem.hpp"
 #include "Game/Input/PlayerCommand.hpp"
+#include "Game/Learning/ActionRecorder.hpp"
 #include "Game/Learning/SkillBook.hpp"
 #include "Game/Learning/WeaponMastery.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
@@ -15,10 +17,15 @@ AbilityResults SlottedAbilityController::Tick(const PlayerCommand& command, floa
     {
         cooldown = Max(0.f, cooldown - seconds);
     }
+    if (m_movementBurst)
+    {
+        m_movementBurst->m_secondsLeft -= seconds;
+        if (m_movementBurst->m_secondsLeft <= 0.f) m_movementBurst.reset();
+    }
 
     AbilityResults results;
     for (AbilitySlot slot : {AbilitySlot::SecondaryAttack, AbilitySlot::Q, AbilitySlot::E,
-                             AbilitySlot::R})
+                             AbilitySlot::R, AbilitySlot::Movement})
     {
         TickSlot(slot, command.GetSlotButton(slot), seconds, context, results);
     }
@@ -28,9 +35,9 @@ AbilityResults SlottedAbilityController::Tick(const PlayerCommand& command, floa
 //-----------------------------------------------------------------------------------------
 float SlottedAbilityController::GetCooldownFraction(SkillId skill) const
 {
-    const float cooldown = SkillDefinition::Get(skill).m_cooldownSeconds;
-    if (cooldown <= 0.f) return 0.f;
-    return ClampZeroToOne(m_cooldownSeconds[static_cast<int>(skill)] / cooldown);
+    const int index = static_cast<int>(skill);
+    if (m_fullCooldownSeconds[index] <= 0.f) return 0.f;
+    return ClampZeroToOne(m_cooldownSeconds[index] / m_fullCooldownSeconds[index]);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -42,15 +49,32 @@ float SlottedAbilityController::GetChargeFraction() const
 }
 
 //-----------------------------------------------------------------------------------------
+bool SlottedAbilityController::IsMovementBurstActive() const
+{
+    return m_movementBurst.has_value();
+}
+
+//-----------------------------------------------------------------------------------------
+Vec2 SlottedAbilityController::GetMovementBurstVelocity() const
+{
+    return m_movementBurst ? m_movementBurst->m_velocity : Vec2::ZERO;
+}
+
+//-----------------------------------------------------------------------------------------
+bool SlottedAbilityController::IsRolling() const
+{
+    return m_movementBurst && m_movementBurst->m_effect == SkillEffect::Roll;
+}
+
+//-----------------------------------------------------------------------------------------
 void SlottedAbilityController::TickSlot(AbilitySlot slot, const ButtonState& button,
                                         float seconds, const AbilityContext& context,
                                         AbilityResults& results)
 {
     const std::optional<SkillId> skill = context.m_loadout.GetEquipped(slot);
-    const bool isChargingThisSlot = m_chargingSlot == slot;
     if (!skill)
     {
-        if (isChargingThisSlot) m_chargingSlot.reset();
+        if (m_chargingSlot == slot) m_chargingSlot.reset();
         return;
     }
 
@@ -71,6 +95,11 @@ void SlottedAbilityController::TickSlot(AbilitySlot slot, const ButtonState& but
     }
     if (m_chargingSlot != slot) return;
 
+    if (m_chargingSkill != *skill)
+    {
+        m_chargingSlot.reset();
+        return;
+    }
     if (button.isDown) m_chargedSeconds += seconds;
     if (button.wasReleased || !button.isDown)
     {
@@ -84,66 +113,68 @@ void SlottedAbilityController::TickSlot(AbilitySlot slot, const ButtonState& but
 void SlottedAbilityController::Activate(SkillId skill, const AbilityContext& context,
                                         AbilityResults& results)
 {
-    switch (skill)
+    const SkillDefinition& definition = SkillDefinition::Get(skill);
+    const float power = context.m_skills.GetPowerMultiplier(skill);
+
+    switch (definition.m_effect)
     {
-    case SkillId::HeavyAttack: PerformHeavyAttack(context); break;
-    case SkillId::Whirlwind: PerformWhirlwind(context); break;
-    case SkillId::Shockwave: PerformShockwave(context); break;
-    case SkillId::SecondWind: results.m_healing += GetSecondWindHealing(context); break;
-    default: return;
+    case SkillEffect::WeaponAttack:
+        PerformWeaponAttack(definition, context);
+        break;
+    case SkillEffect::Shockwave:
+        context.m_combat.PerformBurst(context.m_origin, definition.m_effectRadius,
+                                      definition.m_effectAmount * power, 600.f,
+                                      Rgba8::FromHex(0xB0F0FFFF));
+        break;
+    case SkillEffect::Heal:
+        results.m_healing += definition.m_effectAmount * power;
+        break;
+    case SkillEffect::Dash:
+    case SkillEffect::Roll:
+        StartMovementBurst(definition, context);
+        break;
+    case SkillEffect::None:
+        return;
     }
 
-    m_cooldownSeconds[static_cast<int>(skill)] = SkillDefinition::Get(skill).m_cooldownSeconds;
+    const int index = static_cast<int>(skill);
+    m_fullCooldownSeconds[index] = GetCooldownSeconds(definition, context.m_skills);
+    m_cooldownSeconds[index] = m_fullCooldownSeconds[index];
     context.m_skills.RecordUse(skill);
 }
 
 //-----------------------------------------------------------------------------------------
-void SlottedAbilityController::PerformHeavyAttack(const AbilityContext& context)
+void SlottedAbilityController::StartMovementBurst(const SkillDefinition& skill,
+                                                  const AbilityContext& context)
 {
-    const WeaponDefinition& weapon = WeaponDefinition::Get(context.m_weapon);
+    const Vec2 direction = context.m_moveDirection != Vec2::ZERO ? context.m_moveDirection
+                                                                 : context.m_aimDirection;
+    MovementBurst burst;
+    burst.m_effect = skill.m_effect;
+    burst.m_velocity = direction.GetNormalized() * context.m_walkSpeed * skill.m_effectAmount;
+    burst.m_secondsLeft = skill.m_effectSeconds;
+    m_movementBurst = burst;
 
-    AttackModifiers modifiers;
-    modifiers.damageMultiplier = context.m_mastery.GetDamageMultiplier(context.m_weapon) * 2.6f *
-                                 context.m_skills.GetPowerMultiplier(SkillId::HeavyAttack);
-    modifiers.reachMultiplier = 1.35f;
-    modifiers.knockbackMultiplier = 2.5f;
-    modifiers.extraProjectiles = weapon.m_attackStyle == AttackStyle::Projectile ? 2 : 0;
-    modifiers.color = Rgba8::FromHex(0xFFF3C4FF);
-
-    context.m_combat.PerformAttack(weapon, context.m_origin, context.m_aimDirection, modifiers);
+    context.m_followUp.Open(skill.m_effect, skill.m_effectSeconds);
 }
 
 //-----------------------------------------------------------------------------------------
-void SlottedAbilityController::PerformWhirlwind(const AbilityContext& context)
+void SlottedAbilityController::PerformWeaponAttack(const SkillDefinition& skill,
+                                                   const AbilityContext& context)
 {
-    constexpr int RING_PROJECTILES = 10;
-    const WeaponDefinition& weapon = WeaponDefinition::Get(context.m_weapon);
+    AttackModifiers modifiers = skill.m_attack;
+    modifiers.damageMultiplier *= context.m_mastery.GetDamageMultiplier(context.m_weapon) *
+                                  context.m_skills.GetPowerMultiplier(skill.m_id);
+    modifiers = modifiers.CombinedWith(
+        context.m_followUp.TakeForAttack(context.m_recorder, context.m_skills));
 
-    AttackModifiers modifiers;
-    modifiers.damageMultiplier = context.m_mastery.GetDamageMultiplier(context.m_weapon) * 1.2f *
-                                 context.m_skills.GetPowerMultiplier(SkillId::Whirlwind);
-    modifiers.reachMultiplier = 1.1f;
-    modifiers.arcRadians = TWO_PI;
-    modifiers.ringProjectileCount = RING_PROJECTILES;
-    modifiers.color = Rgba8::FromHex(0x7FE0FFFF);
-
-    context.m_combat.PerformAttack(weapon, context.m_origin, context.m_aimDirection, modifiers);
+    context.m_combat.PerformAttack(WeaponDefinition::Get(context.m_weapon), context.m_origin,
+                                   context.m_aimDirection, modifiers);
 }
 
 //-----------------------------------------------------------------------------------------
-void SlottedAbilityController::PerformShockwave(const AbilityContext& context)
+float SlottedAbilityController::GetCooldownSeconds(const SkillDefinition& skill,
+                                                   const SkillBook& skills)
 {
-    constexpr float RADIUS = 170.f;
-    constexpr float DAMAGE = 12.f;
-    constexpr float KNOCKBACK = 600.f;
-    const float power = context.m_skills.GetPowerMultiplier(SkillId::Shockwave);
-    context.m_combat.PerformBurst(context.m_origin, RADIUS * Min(power, 1.5f), DAMAGE * power,
-                                  KNOCKBACK, Rgba8::FromHex(0xB0F0FFFF));
-}
-
-//-----------------------------------------------------------------------------------------
-float SlottedAbilityController::GetSecondWindHealing(const AbilityContext& context)
-{
-    constexpr float HEALING = 30.f;
-    return HEALING * context.m_skills.GetPowerMultiplier(SkillId::SecondWind);
+    return skill.m_cooldownSeconds / skills.GetPowerMultiplier(skill.m_id);
 }

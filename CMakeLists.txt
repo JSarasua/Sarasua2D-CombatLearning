@@ -24,8 +24,13 @@ set(GAME_SOURCES
         Code/Game/Abilities/AbilityLoadout.cpp
         Code/Game/Abilities/AbilityLoadout.hpp
         Code/Game/Abilities/AbilitySlot.hpp
+        Code/Game/Abilities/FollowUpWindow.cpp
+        Code/Game/Abilities/FollowUpWindow.hpp
         Code/Game/Abilities/SlottedAbilityController.cpp
         Code/Game/Abilities/SlottedAbilityController.hpp
+        Code/Game/Abilities/WeaponLoadouts.cpp
+        Code/Game/Abilities/WeaponLoadouts.hpp
+        Code/Game/Combat/AttackModifiers.cpp
         Code/Game/Combat/AttackModifiers.hpp
         Code/Game/Combat/CombatSystem.cpp
         Code/Game/Combat/CombatSystem.hpp
@@ -78,12 +83,12 @@ set(GAME_SOURCES
         Code/Game/Simulation/FixedTimestep.hpp
         Code/Game/UI/AnnouncementFeed.cpp
         Code/Game/UI/AnnouncementFeed.hpp
-        Code/Game/UI/HabitsPanel.cpp
-        Code/Game/UI/HabitsPanel.hpp
         Code/Game/UI/Hud.cpp
         Code/Game/UI/Hud.hpp
         Code/Game/UI/RunOverScreen.cpp
         Code/Game/UI/RunOverScreen.hpp
+        Code/Game/UI/SkillsScreen.cpp
+        Code/Game/UI/SkillsScreen.hpp
         Code/Game/UI/WeaponSelectScreen.cpp
         Code/Game/UI/WeaponSelectScreen.hpp
         Code/Game/Weapons/WeaponDefinition.cpp
