@@ -188,7 +188,7 @@ void Hud::DrawKnownMoves(const Player& player) const
 //-----------------------------------------------------------------------------------------
 void Hud::DrawControlsHint() const
 {
-    const char* lines[2] = {"F use     Tab skills", "P pause   Esc quit"};
+    const char* lines[2] = {"F use     Tab skills", "P pause   Esc menu"};
     const Vec2 screenSize = g_theWindow->GetDimensions();
     for (int index = 0; index < 2; ++index)
     {

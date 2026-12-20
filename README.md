@@ -60,7 +60,7 @@ Everything is drawn with shapes for now. No art yet.
 | pick a lock / break a wall (hold) | `F` |
 | skills screen (swap abilities, browse every skill) | `Tab` |
 | pause | `P` |
-| quit | `Escape` |
+| close a menu, or open the options menu (resume, leave run, quit) | `Escape` |
 
 ## How learning works
 

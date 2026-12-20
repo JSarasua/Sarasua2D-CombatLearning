@@ -64,6 +64,16 @@ void Game::Render() const
 //-----------------------------------------------------------------------------------------
 void Game::UpdateInterface()
 {
+    if (m_isOptionsMenuOpen)
+    {
+        if (m_run && m_screen != GameScreen::ChoosingWeapon) m_hud.Draw(*m_run);
+        if (const std::optional<OptionsChoice> choice = m_optionsMenu.Show(m_screen == GameScreen::Playing))
+        {
+            ApplyOptionsChoice(*choice);
+        }
+        return;
+    }
+
     switch (m_screen)
     {
     case GameScreen::ChoosingWeapon:
@@ -146,8 +156,8 @@ void Game::StartRun(const RunChoice& choice)
 //-----------------------------------------------------------------------------------------
 void Game::HandleGlobalKeys()
 {
-    if (g_theInput->WasKeyJustPressed(KeyCode::Escape)) g_theEngine->Quit();
-    if (m_screen != GameScreen::Playing) return;
+    if (g_theInput->WasKeyJustPressed(KeyCode::Escape)) HandleEscape();
+    if (m_screen != GameScreen::Playing || m_isOptionsMenuOpen) return;
 
     if (g_theInput->WasKeyJustPressed(KeyCode::P)) m_isPaused = !m_isPaused;
     if (g_theInput->WasKeyJustPressed(KeyCode::Tab))
@@ -157,9 +167,46 @@ void Game::HandleGlobalKeys()
 }
 
 //-----------------------------------------------------------------------------------------
+void Game::HandleEscape()
+{
+    if (m_isOptionsMenuOpen)
+    {
+        m_isOptionsMenuOpen = false;
+    }
+    else if (m_isSkillsScreenOpen && m_screen == GameScreen::Playing)
+    {
+        m_isSkillsScreenOpen = false;
+    }
+    else if (m_isPaused && m_screen == GameScreen::Playing)
+    {
+        m_isPaused = false;
+    }
+    else
+    {
+        m_isOptionsMenuOpen = true;
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+void Game::ApplyOptionsChoice(OptionsChoice choice)
+{
+    m_isOptionsMenuOpen = false;
+    switch (choice)
+    {
+    case OptionsChoice::Resume: break;
+    case OptionsChoice::ReturnToTitle:
+        m_run.reset();
+        m_isSkillsScreenOpen = false;
+        m_screen = GameScreen::ChoosingWeapon;
+        break;
+    case OptionsChoice::QuitGame: g_theEngine->Quit(); break;
+    }
+}
+
+//-----------------------------------------------------------------------------------------
 bool Game::IsRunAdvancing() const
 {
-    if (m_screen != GameScreen::Playing || m_isPaused) return false;
+    if (m_screen != GameScreen::Playing || m_isPaused || m_isOptionsMenuOpen) return false;
     return !m_isSkillsScreenOpen || m_autoPilot;
 }
 

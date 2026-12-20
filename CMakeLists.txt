@@ -116,6 +116,8 @@ set(GAME_SOURCES
         Code/Game/UI/AnnouncementFeed.hpp
         Code/Game/UI/Hud.cpp
         Code/Game/UI/Hud.hpp
+        Code/Game/UI/OptionsMenu.cpp
+        Code/Game/UI/OptionsMenu.hpp
         Code/Game/UI/RunOverScreen.cpp
         Code/Game/UI/RunOverScreen.hpp
         Code/Game/UI/InteractionMarker.cpp

@@ -10,6 +10,7 @@
 #include "Game/Simulation/FixedTimestep.hpp"
 #include "Game/UI/AnnouncementFeed.hpp"
 #include "Game/UI/Hud.hpp"
+#include "Game/UI/OptionsMenu.hpp"
 #include "Game/UI/RunOverScreen.hpp"
 #include "Game/UI/SkillsScreen.hpp"
 #include "Game/UI/StartScreen.hpp"
@@ -55,6 +56,9 @@ public:
 private:
     void StartRun(const RunChoice& choice);
     void HandleGlobalKeys();
+    // Esc closes whatever menu is up; with none up, it opens the options menu.
+    void HandleEscape();
+    void ApplyOptionsChoice(OptionsChoice choice);
     void TickRun(float deltaSeconds);
     bool IsRunAdvancing() const;
     void ApplyLoadoutChange(const LoadoutChange& change);
@@ -74,9 +78,11 @@ private:
     AnnouncementFeed m_announcements;
     SkillsScreen m_skillsScreen;
     RunOverScreen m_runOverScreen;
+    OptionsMenu m_optionsMenu;
 
     bool m_isPaused = false;
     bool m_isSkillsScreenOpen = false;
+    bool m_isOptionsMenuOpen = false;
 };
 
 extern Game* g_theGame;
