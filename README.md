@@ -75,8 +75,12 @@ The pieces, each one class in `Code/Game/`:
 | `Player/PrimaryAttackController` | Click, buffered click, hold-to-repeat, and combo chains: moving or standing when a chain starts picks the combo. |
 
 Press `Tab` in a run (it pauses) to swap abilities onto buttons and to see every skill in
-the game with its numbers, the habit that teaches it, your live score and your chance. That
-screen is the tuning tool.
+the game, one tab per weapon plus General. Each row is the skill's name, kind, a few words on
+what it does (`m_summary` in the skill table) and your level or how close you are to learning
+it; hover a row for the full numbers, combo hits and the habit that teaches it. The screen
+scales with the window. That screen is the tuning tool.
+
+`--size 1920x1080` opens the window at another size, for checking how screens scale.
 
 ## Checking a build without playing
 

@@ -6,6 +6,7 @@
 #include "Engine/Math/Rect.hpp"
 #include "Game/Abilities/AbilitySlot.hpp"
 #include "Game/Learning/SkillDefinition.hpp"
+#include "Game/Weapons/WeaponKind.hpp"
 
 class Player;
 
@@ -17,9 +18,12 @@ struct LoadoutChange
 };
 
 //-----------------------------------------------------------------------------------------
-// The Tab screen. On the left, the held weapon's buttons: pick one, then pick which learned
-// skill goes on it. On the right, every skill in the game: what it does, the habit that
-// teaches it, and how close you are.
+// The Tab screen, sized to the window so it reads at any resolution.
+//
+// Left: the held weapon's buttons. Pick one, then pick which learned skill goes on it.
+// Right: every skill, one tab per weapon plus one for skills any weapon can use, one short
+// row each: name, kind, a few words on what it does, and where you stand. Hovering a row
+// shows the full details: numbers, combo hits, and the habit that teaches it.
 //-----------------------------------------------------------------------------------------
 class SkillsScreen
 {
@@ -27,21 +31,34 @@ public:
     std::optional<LoadoutChange> Show(const Player& player);
 
 private:
-    std::optional<LoadoutChange> ShowLoadout(const Player& player, const Rect& bounds);
-    void ShowCatalog(const Player& player, const Rect& bounds);
-    void DrawCatalogEntry(const Player& player, const SkillDefinition& skill,
-                          const Vec2& topLeft, float width) const;
+    // The tab for skills that belong to no weapon.
+    static constexpr int GENERAL_TAB = WEAPON_KIND_COUNT;
 
+    struct Metrics
+    {
+        float m_textScale = 2.f;
+        float m_headingScale = 3.f;
+        float m_rowHeight = 24.f;
+        float m_gap = 8.f;
+    };
+
+    static Metrics MakeMetrics(const Vec2& screenSize);
+
+    std::optional<LoadoutChange> ShowLoadout(const Player& player, const Rect& bounds, const Metrics& metrics);
+    void ShowTabs(const Rect& bounds, const Metrics& metrics);
+    // Returns the skill under the cursor, if any.
+    std::optional<SkillId> ShowSkillTable(const Player& player, const Rect& bounds, const Metrics& metrics) const;
+    void ShowSkillDetails(const Player& player, const SkillDefinition& skill, const Metrics& metrics) const;
+
+    float GetLoadoutHeight(const Player& player, const Metrics& metrics) const;
+    static float GetCatalogHeight(const Metrics& metrics);
+    bool IsOnSelectedTab(const SkillDefinition& skill) const;
     static String DescribeKind(const SkillDefinition& skill);
     static String DescribeLearning(const Player& player, const SkillDefinition& skill);
     static String DescribeStatus(const Player& player, const SkillDefinition& skill);
     static String DescribeEffect(const SkillDefinition& skill);
     static String DescribeAttack(const AttackModifiers& attack);
-    static float GetCatalogEntryHeight(const SkillDefinition& skill);
-
-    static constexpr float CATALOG_ENTRY_HEIGHT = 70.f;
-    static constexpr float CATALOG_LINE_HEIGHT = 12.f;
 
     AbilitySlot m_selectedSlot = AbilitySlot::SecondaryAttack;
-    float m_catalogScrollOffset = 0.f;
+    std::optional<int> m_selectedTab;
 };

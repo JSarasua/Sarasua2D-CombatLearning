@@ -1,6 +1,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/EngineCommon.hpp"
@@ -24,6 +25,8 @@ class LaunchOptions
 public:
     const char* m_screenshotPath = nullptr;
     int m_frameLimit = 0;  // 0 means run until the window is closed
+    int m_windowWidth = 1280;
+    int m_windowHeight = 720;
     GameOptions m_gameOptions;
 
     static LaunchOptions Parse(int argc, char** argv);
@@ -56,6 +59,13 @@ LaunchOptions LaunchOptions::Parse(int argc, char** argv)
         {
             options.m_gameOptions.m_autoPilotMode = GameMode::Expedition;
         }
+        else if (std::strcmp(argv[i], "--size") == 0 && i + 1 < argc)
+        {
+            const std::vector<String> size = String(argv[++i]).Split('x');
+            if (size.size() != 2) ExitWithUsage();
+            options.m_windowWidth = std::atoi(size[0].c_str());
+            options.m_windowHeight = std::atoi(size[1].c_str());
+        }
         else if (std::strcmp(argv[i], "--skills") == 0)
         {
             options.m_gameOptions.m_isSkillsScreenOpen = true;
@@ -85,7 +95,7 @@ void LaunchOptions::ExitWithUsage()
 {
     std::fprintf(stderr,
                  "usage: CombatLearning [--autoplay greatsword|shortsword|bow|staff] "
-                 "[--expedition] [--skills] [--shot <file.png>] [--frames <n>]\n");
+                 "[--expedition] [--skills] [--size <width>x<height>] [--shot <file.png>] [--frames <n>]\n");
     std::exit(2);
 }
 
@@ -97,8 +107,8 @@ int main(int argc, char** argv)
 
     EngineConfig config;
     config.m_windowConfig.m_title = "Combat Learning";
-    config.m_windowConfig.m_width = 1280;
-    config.m_windowConfig.m_height = 720;
+    config.m_windowConfig.m_width = options.m_windowWidth;
+    config.m_windowConfig.m_height = options.m_windowHeight;
     // Vsync off when frames are being counted, so a scripted run finishes in seconds rather
     // than at the monitor's pace.
     config.m_windowConfig.m_isVsyncEnabled = (options.m_frameLimit == 0);

@@ -87,6 +87,8 @@ struct SkillDefinition
     SkillId m_id = SkillId::Dash;
     const char* m_name = "";
     const char* m_description = "";
+    // A few words for a list; the description is for a closer look.
+    const char* m_summary = "";
     SkillKind m_kind = SkillKind::SlottedAbility;
     std::optional<WeaponKind> m_weapon;
     bool m_isMovementOnly = false;

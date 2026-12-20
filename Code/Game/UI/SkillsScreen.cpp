@@ -1,6 +1,10 @@
 #include "Game/UI/SkillsScreen.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 #include "Engine/Core/EngineCommon.hpp"
+#include "Engine/Input/InputSystem.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Renderer/BitmapFont.hpp"
 #include "Engine/Renderer/Renderer.hpp"
@@ -14,60 +18,90 @@
 //-----------------------------------------------------------------------------------------
 std::optional<LoadoutChange> SkillsScreen::Show(const Player& player)
 {
-    constexpr float MARGIN = 20.f;
-    constexpr float LOADOUT_WIDTH = 400.f;
     const Vec2 screenSize = g_theWindow->GetDimensions();
-    g_theRenderer->DrawRect(Rect(0.f, 0.f, screenSize.x, screenSize.y), Rgba8(0, 0, 0, 170));
+    const Metrics metrics = MakeMetrics(screenSize);
+    if (!m_selectedTab) m_selectedTab = static_cast<int>(player.GetWeapons().GetHeld());
 
-    const Rect loadoutBounds(MARGIN, MARGIN, LOADOUT_WIDTH, screenSize.y - MARGIN * 2.f);
-    const float catalogLeft = loadoutBounds.GetRight() + MARGIN;
-    const Rect catalogBounds(catalogLeft, MARGIN, screenSize.x - catalogLeft - MARGIN,
-                             screenSize.y - MARGIN * 2.f);
+    g_theRenderer->DrawRect(Rect(0.f, 0.f, screenSize.x, screenSize.y), Rgba8(0, 0, 0, 190));
+    // Only as tall as what it shows, centred, so there is no empty space to read past.
+    const float margin = metrics.m_gap * 2.f;
+    const float height = Min(screenSize.y - margin * 2.f, Max(GetLoadoutHeight(player, metrics), GetCatalogHeight(metrics)));
+    const Rect area(margin, std::round((screenSize.y - height) * 0.5f), screenSize.x - margin * 2.f, height);
+    const float loadoutWidth = std::round(area.w * 0.3f);
+    const Rect loadoutBounds(area.x, area.y, loadoutWidth, area.h);
+    const Rect catalogBounds(loadoutBounds.GetRight() + metrics.m_gap, area.y,
+                             area.w - loadoutWidth - metrics.m_gap, area.h);
 
-    const std::optional<LoadoutChange> change = ShowLoadout(player, loadoutBounds);
-    ShowCatalog(player, catalogBounds);
+    const std::optional<LoadoutChange> change = ShowLoadout(player, loadoutBounds, metrics);
+
+    g_theUI->DrawPanel(catalogBounds);
+    const Rect tabBounds(catalogBounds.x + metrics.m_gap, catalogBounds.y + metrics.m_gap,
+                         catalogBounds.w - metrics.m_gap * 2.f, metrics.m_rowHeight);
+    ShowTabs(tabBounds, metrics);
+    const float tableTop = tabBounds.GetBottom() + metrics.m_gap;
+    const Rect tableBounds(tabBounds.x, tableTop, tabBounds.w, catalogBounds.GetBottom() - tableTop - metrics.m_gap);
+    const std::optional<SkillId> hovered = ShowSkillTable(player, tableBounds, metrics);
+
+    // Drawn last so it sits over everything else.
+    if (hovered) ShowSkillDetails(player, SkillDefinition::Get(*hovered), metrics);
     return change;
 }
 
 //-----------------------------------------------------------------------------------------
-std::optional<LoadoutChange> SkillsScreen::ShowLoadout(const Player& player, const Rect& bounds)
+SkillsScreen::Metrics SkillsScreen::MakeMetrics(const Vec2& screenSize)
 {
-    constexpr float PADDING = 12.f;
-    constexpr float ROW_HEIGHT = 34.f;
-    constexpr float ROW_GAP = 6.f;
+    // Whole-number scales only: the font is pixel art. 720 lines gets 2, 1080 gets 3.
+    Metrics metrics;
+    metrics.m_textScale = Max(2.f, std::round(screenSize.y / 360.f));
+    metrics.m_headingScale = metrics.m_textScale + 1.f;
+    metrics.m_rowHeight = BitmapFont::GetLineHeight(metrics.m_textScale) + 4.f * metrics.m_textScale;
+    metrics.m_gap = 4.f * metrics.m_textScale;
+    return metrics;
+}
+
+//-----------------------------------------------------------------------------------------
+std::optional<LoadoutChange> SkillsScreen::ShowLoadout(const Player& player, const Rect& bounds,
+                                                      const Metrics& metrics)
+{
     const UIStyle& style = g_theUI->GetStyle();
-    const WeaponKind weapon = player.GetWeapons().GetHeld();
+    const WeaponDefinition& weapon = WeaponDefinition::Get(player.GetWeapons().GetHeld());
     const AbilityLoadout& loadout = player.GetLoadout();
+    const float scale = metrics.m_textScale;
+    const float rowWidth = bounds.w - metrics.m_gap * 2.f;
+    const float textInset = metrics.m_gap;
+    const float textDrop = (metrics.m_rowHeight - BitmapFont::GetLineHeight(scale)) * 0.5f;
 
     g_theUI->DrawPanel(bounds);
-    Vec2 cursor(bounds.x + PADDING, bounds.y + PADDING);
-    g_theUI->DrawLabel(cursor, String::Format("%s buttons", WeaponDefinition::Get(weapon).m_name),
-                       WeaponDefinition::Get(weapon).m_color);
-    cursor.y += 22.f;
-    g_theRenderer->DrawText(cursor, "Pick a button, then what goes on it. Shift is shared.",
-                            style.m_dimTextColor, 1.f);
-    cursor.y += 18.f;
+    Vec2 cursor(bounds.x + metrics.m_gap, bounds.y + metrics.m_gap);
+    g_theRenderer->DrawText(cursor, String::Format("%s buttons", weapon.m_name), weapon.m_color,
+                            metrics.m_headingScale);
+    cursor.y += BitmapFont::GetLineHeight(metrics.m_headingScale) + metrics.m_gap;
 
-    const float rowWidth = bounds.w - PADDING * 2.f;
+    // A row is a button with the key on the left and the skill after it.
+    const auto drawRow = [&](const Rect& row, const char* key, const char* name, const Rgba8& nameColor) {
+        if (key[0] != '\0') g_theRenderer->DrawText(Vec2(row.x + textInset, row.y + textDrop), key, style.m_dimTextColor, scale);
+        const float nameLeft = row.x + textInset + (key[0] != '\0' ? BitmapFont::GetGlyphAdvance(scale) * 6.f : 0.f);
+        g_theRenderer->DrawText(Vec2(nameLeft, row.y + textDrop), name, nameColor, scale);
+    };
+
     for (int index = 0; index < ABILITY_SLOT_COUNT; ++index)
     {
         const AbilitySlot slot = static_cast<AbilitySlot>(index);
         if (slot == AbilitySlot::PrimaryAttack) continue;
 
         const std::optional<SkillId> equipped = loadout.GetEquipped(slot);
-        const Rect row(cursor.x, cursor.y, rowWidth, ROW_HEIGHT);
-        const String label = String::Format("%-6s %s", AbilityLoadout::GetKeyLabel(slot),
-                                            equipped ? SkillDefinition::Get(*equipped).m_name
-                                                     : "-");
-        if (g_theUI->Button(row, label)) m_selectedSlot = slot;
-        if (slot == m_selectedSlot) g_theRenderer->DrawRectOutline(row, style.m_accentColor, 3.f);
-        cursor.y += ROW_HEIGHT + ROW_GAP;
+        const Rect row(cursor.x, cursor.y, rowWidth, metrics.m_rowHeight);
+        if (g_theUI->Button(row, "")) m_selectedSlot = slot;
+        drawRow(row, AbilityLoadout::GetKeyLabel(slot), equipped ? SkillDefinition::Get(*equipped).m_name : "-",
+                equipped ? style.m_textColor : style.m_dimTextColor);
+        if (slot == m_selectedSlot) g_theRenderer->DrawRectOutline(row, style.m_accentColor, 2.f);
+        cursor.y += metrics.m_rowHeight + 2.f;
     }
 
-    cursor.y += 14.f;
-    g_theUI->DrawLabel(cursor, String::Format("Put on %s:", AbilityLoadout::GetKeyLabel(m_selectedSlot)),
-                       style.m_dimTextColor);
-    cursor.y += 26.f;
+    cursor.y += metrics.m_gap;
+    g_theRenderer->DrawText(cursor, String::Format("Put on %s:", AbilityLoadout::GetKeyLabel(m_selectedSlot)),
+                            style.m_accentColor, scale);
+    cursor.y += BitmapFont::GetLineHeight(scale) + metrics.m_gap;
 
     std::optional<LoadoutChange> change;
     bool hasCandidate = false;
@@ -78,115 +112,225 @@ std::optional<LoadoutChange> SkillsScreen::ShowLoadout(const Player& player, con
         if (loadout.IsEquippedIn(skill, m_selectedSlot)) continue;
 
         hasCandidate = true;
-        const Rect row(cursor.x, cursor.y, rowWidth, ROW_HEIGHT);
-        if (g_theUI->Button(row, definition.m_name)) change = LoadoutChange{m_selectedSlot, skill};
-        cursor.y += ROW_HEIGHT + ROW_GAP;
+        const Rect row(cursor.x, cursor.y, rowWidth, metrics.m_rowHeight);
+        if (g_theUI->Button(row, "")) change = LoadoutChange{m_selectedSlot, skill};
+        drawRow(row, "", definition.m_name, style.m_textColor);
+        cursor.y += metrics.m_rowHeight + 2.f;
     }
     if (!hasCandidate)
     {
-        g_theRenderer->DrawText(cursor, "Nothing else you know fits here yet.",
-                                style.m_dimTextColor, 1.f);
-        cursor.y += ROW_HEIGHT;
+        g_theRenderer->DrawText(cursor, "Nothing else fits yet", style.m_dimTextColor, scale);
+        cursor.y += metrics.m_rowHeight;
     }
     if (loadout.GetEquipped(m_selectedSlot))
     {
-        const Rect row(cursor.x, cursor.y, rowWidth, ROW_HEIGHT);
-        if (g_theUI->Button(row, "Empty this button")) change = LoadoutChange{m_selectedSlot, {}};
+        const Rect row(cursor.x, cursor.y, rowWidth, metrics.m_rowHeight);
+        if (g_theUI->Button(row, "")) change = LoadoutChange{m_selectedSlot, {}};
+        drawRow(row, "", "Empty it", style.m_dimTextColor);
     }
 
-    g_theRenderer->DrawText(Vec2(bounds.x + PADDING, bounds.GetBottom() - PADDING - 8.f),
-                            "Tab to close", style.m_dimTextColor, 1.f);
+    g_theRenderer->DrawText(Vec2(bounds.x + metrics.m_gap, bounds.GetBottom() - metrics.m_gap - BitmapFont::GetLineHeight(scale)),
+                            "Tab to close", style.m_dimTextColor, scale);
     return change;
 }
 
 //-----------------------------------------------------------------------------------------
-void SkillsScreen::ShowCatalog(const Player& player, const Rect& bounds)
+void SkillsScreen::ShowTabs(const Rect& bounds, const Metrics& metrics)
 {
-    constexpr float PADDING = 12.f;
-    constexpr float HEADER_HEIGHT = 34.f;
-    g_theUI->DrawPanel(bounds);
-    g_theUI->DrawLabel(Vec2(bounds.x + PADDING, bounds.y + PADDING), "Every skill",
-                       g_theUI->GetStyle().m_accentColor);
-
-    const Rect listBounds(bounds.x + PADDING, bounds.y + PADDING + HEADER_HEIGHT,
-                          bounds.w - PADDING * 2.f, bounds.h - PADDING * 2.f - HEADER_HEIGHT);
-    float contentHeight = 0.f;
-    for (int index = 0; index < SKILL_COUNT; ++index)
+    const UIStyle& style = g_theUI->GetStyle();
+    constexpr int TAB_COUNT = WEAPON_KIND_COUNT + 1;
+    const float tabWidth = (bounds.w - metrics.m_gap * (TAB_COUNT - 1)) / TAB_COUNT;
+    for (int tab = 0; tab < TAB_COUNT; ++tab)
     {
-        contentHeight += GetCatalogEntryHeight(SkillDefinition::Get(static_cast<SkillId>(index)));
-    }
+        const bool isGeneral = tab == GENERAL_TAB;
+        const char* name = isGeneral ? "General" : WeaponDefinition::Get(static_cast<WeaponKind>(tab)).m_name;
+        const Rgba8 color = isGeneral ? style.m_accentColor : WeaponDefinition::Get(static_cast<WeaponKind>(tab)).m_color;
+        const Rect tabRect(bounds.x + tab * (tabWidth + metrics.m_gap), bounds.y, tabWidth, bounds.h);
 
-    const Vec2 topLeft = g_theUI->BeginScroll(listBounds, &m_catalogScrollOffset, contentHeight);
-    float entryTop = 0.f;
-    for (int index = 0; index < SKILL_COUNT; ++index)
-    {
-        const SkillDefinition& skill = SkillDefinition::Get(static_cast<SkillId>(index));
-        DrawCatalogEntry(player, skill, topLeft + Vec2(0.f, entryTop), listBounds.w - 16.f);
-        entryTop += GetCatalogEntryHeight(skill);
+        if (g_theUI->Button(tabRect, "")) m_selectedTab = tab;
+        const bool isSelected = m_selectedTab == tab;
+        if (isSelected) g_theRenderer->DrawRect(tabRect, color.WithAlpha(70));
+        g_theRenderer->DrawRect(Rect(tabRect.x, tabRect.GetBottom() - 4.f, tabRect.w, 4.f),
+                                isSelected ? color : color.WithAlpha(90));
+
+        const Vec2 size = BitmapFont::GetTextDimensions(name, metrics.m_textScale);
+        const Vec2 textAt(tabRect.x + (tabRect.w - size.x) * 0.5f, tabRect.y + (tabRect.h - 4.f - size.y) * 0.5f);
+        g_theRenderer->DrawText(textAt.GetRounded(), name, isSelected ? style.m_textColor : style.m_dimTextColor,
+                                metrics.m_textScale);
     }
-    g_theUI->EndScroll();
 }
 
 //-----------------------------------------------------------------------------------------
-void SkillsScreen::DrawCatalogEntry(const Player& player, const SkillDefinition& skill,
-                                    const Vec2& topLeft, float width) const
+std::optional<SkillId> SkillsScreen::ShowSkillTable(const Player& player, const Rect& bounds,
+                                                    const Metrics& metrics) const
 {
     const UIStyle& style = g_theUI->GetStyle();
-    const bool isKnown = player.GetSkills().Knows(skill.m_id);
-    const Rgba8 accent = skill.m_weapon ? WeaponDefinition::Get(*skill.m_weapon).m_color
-                                        : style.m_accentColor;
+    const float scale = metrics.m_textScale;
+    const float advance = BitmapFont::GetGlyphAdvance(scale);
+    const float textDrop = (metrics.m_rowHeight - BitmapFont::GetLineHeight(scale)) * 0.5f;
 
-    g_theRenderer->DrawRect(
-        Rect(topLeft.x, topLeft.y + 2.f, 4.f, GetCatalogEntryHeight(skill) - 12.f), accent);
-    const float textLeft = topLeft.x + 12.f;
-    g_theUI->DrawLabel(Vec2(textLeft, topLeft.y), skill.m_name,
-                       isKnown ? style.m_textColor : style.m_dimTextColor);
+    // Columns, measured in characters so they fit the text at any scale.
+    const float nameX = bounds.x + metrics.m_gap;
+    const float kindX = nameX + advance * 17.f;
+    // "Combo, moving" is the longest kind.
+    const float statusWidth = advance * 6.f;
+    const float statusX = bounds.GetRight() - metrics.m_gap - statusWidth;
+    const float summaryX = kindX + advance * 15.f;
+    const int summaryChars = Max(8, static_cast<int>((statusX - summaryX - metrics.m_gap) / advance));
 
-    const String status = DescribeStatus(player, skill);
-    const float statusWidth = BitmapFont::GetTextDimensions(status, 1.f).x;
-    g_theRenderer->DrawText(Vec2(topLeft.x + width - statusWidth, topLeft.y + 4.f), status,
-                            isKnown ? accent : style.m_dimTextColor, 1.f);
-
-    g_theRenderer->DrawText(Vec2(textLeft, topLeft.y + 20.f),
-                            String::Format("%s.  %s", DescribeKind(skill).c_str(),
-                                           skill.m_description),
-                            style.m_textColor, 1.f);
-    float lineTop = topLeft.y + 32.f;
-    const String effect = DescribeEffect(skill);
-    if (!effect.IsEmpty())
+    float rowTop = bounds.y;
+    for (const auto& [x, title] : {std::pair{nameX, "Skill"}, std::pair{kindX, "Type"},
+                                   std::pair{summaryX, "Does"}, std::pair{statusX, "You"}})
     {
-        g_theRenderer->DrawText(Vec2(textLeft, lineTop), effect, style.m_dimTextColor, 1.f);
-        lineTop += CATALOG_LINE_HEIGHT;
+        g_theRenderer->DrawText(Vec2(x, rowTop + textDrop), title, style.m_dimTextColor, scale);
     }
+    rowTop += metrics.m_rowHeight;
+    g_theRenderer->DrawRect(Rect(bounds.x, rowTop - 2.f, bounds.w, 2.f), style.m_panelBorderColor);
+
+    const Vec2 mouse = g_theInput->GetCursorPosition();
+    std::optional<SkillId> hovered;
+    bool isOddRow = false;
+    for (int index = 0; index < SKILL_COUNT; ++index)
+    {
+        const SkillDefinition& skill = SkillDefinition::Get(static_cast<SkillId>(index));
+        if (!IsOnSelectedTab(skill)) continue;
+
+        const Rect row(bounds.x, rowTop, bounds.w, metrics.m_rowHeight);
+        const bool isHovered = row.Contains(mouse);
+        if (isHovered) hovered = skill.m_id;
+        if (isHovered) g_theRenderer->DrawRect(row, style.m_controlHoveredColor);
+        else if (isOddRow) g_theRenderer->DrawRect(row, Rgba8(255, 255, 255, 8));
+        isOddRow = !isOddRow;
+
+        const bool isKnown = player.GetSkills().Knows(skill.m_id);
+        const Rgba8 textColor = isKnown ? style.m_textColor : style.m_dimTextColor;
+        const float textY = rowTop + textDrop;
+        String summary = skill.m_summary;
+        if (summary.GetLength() > summaryChars) summary = summary.GetSubString(0, summaryChars);
+
+        g_theRenderer->DrawText(Vec2(nameX, textY), skill.m_name, textColor, scale);
+        g_theRenderer->DrawText(Vec2(kindX, textY), DescribeKind(skill), style.m_dimTextColor, scale);
+        g_theRenderer->DrawText(Vec2(summaryX, textY), summary, textColor, scale);
+        g_theRenderer->DrawText(Vec2(statusX, textY), DescribeStatus(player, skill),
+                                isKnown ? style.m_accentColor : style.m_dimTextColor, scale);
+        rowTop += metrics.m_rowHeight;
+    }
+
+    g_theRenderer->DrawText(Vec2(nameX, bounds.GetBottom() - BitmapFont::GetLineHeight(scale)),
+                            "Hover for details. You: level, or % of the way (! = may learn)",
+                            style.m_dimTextColor, scale);
+    return hovered;
+}
+
+//-----------------------------------------------------------------------------------------
+void SkillsScreen::ShowSkillDetails(const Player& player, const SkillDefinition& skill, const Metrics& metrics) const
+{
+    const UIStyle& style = g_theUI->GetStyle();
+    const float scale = metrics.m_textScale;
+    const float lineHeight = BitmapFont::GetLineHeight(scale) + scale * 2.f;
+
+    struct Line
+    {
+        String m_text;
+        Rgba8 m_color;
+    };
+    std::vector<Line> lines;
+    lines.push_back({skill.m_description, style.m_textColor});
+    const String effect = DescribeEffect(skill);
+    if (!effect.IsEmpty()) lines.push_back({effect, style.m_dimTextColor});
     for (size_t step = 0; step < skill.m_comboFollowUps.size(); ++step)
     {
         const AttackModifiers& hit = skill.m_comboFollowUps[step];
-        const Rgba8 hitColor = hit.color.value_or(style.m_dimTextColor);
-        g_theRenderer->DrawText(Vec2(textLeft, lineTop),
-                                String::Format("Hit %d: %s", static_cast<int>(step) + 2,
-                                               DescribeAttack(hit).c_str()),
-                                isKnown ? hitColor : style.m_dimTextColor, 1.f);
-        lineTop += CATALOG_LINE_HEIGHT;
+        lines.push_back({String::Format("Hit %d: %s", static_cast<int>(step) + 2, DescribeAttack(hit).c_str()),
+                         hit.color.value_or(style.m_dimTextColor)});
     }
-    g_theRenderer->DrawText(Vec2(textLeft, lineTop), DescribeLearning(player, skill),
-                            style.m_dimTextColor, 1.f);
+    if (player.GetSkills().Knows(skill.m_id))
+    {
+        lines.push_back({String::Format("Used %d times", player.GetSkills().GetUseCount(skill.m_id)),
+                         style.m_dimTextColor});
+    }
+    else
+    {
+        lines.push_back({DescribeLearning(player, skill), style.m_dimTextColor});
+    }
+
+    float width = BitmapFont::GetTextDimensions(skill.m_name, metrics.m_headingScale).x;
+    for (const Line& line : lines)
+    {
+        width = Max(width, BitmapFont::GetTextDimensions(line.m_text, scale).x);
+    }
+    const float padding = metrics.m_gap;
+    const float height = BitmapFont::GetLineHeight(metrics.m_headingScale) + padding + lineHeight * lines.size() + padding * 2.f;
+    const Vec2 screenSize = g_theWindow->GetDimensions();
+    const Vec2 mouse = g_theInput->GetCursorPosition();
+    const float boxWidth = width + padding * 2.f;
+    const float left = std::clamp(mouse.x + 16.f, 0.f, screenSize.x - boxWidth);
+    const float top = mouse.y + 20.f + height > screenSize.y ? mouse.y - height - 8.f : mouse.y + 20.f;
+    const Rect box(left, top, boxWidth, height);
+
+    g_theRenderer->DrawRect(box, Rgba8::FromHex(0x151A24F0));
+    g_theRenderer->DrawRectOutline(box, style.m_accentColor, 2.f);
+    Vec2 cursor(box.x + padding, box.y + padding);
+    g_theRenderer->DrawText(cursor, skill.m_name, style.m_textColor, metrics.m_headingScale);
+    cursor.y += BitmapFont::GetLineHeight(metrics.m_headingScale) + padding;
+    for (const Line& line : lines)
+    {
+        g_theRenderer->DrawText(cursor, line.m_text, line.m_color, scale);
+        cursor.y += lineHeight;
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+float SkillsScreen::GetLoadoutHeight(const Player& player, const Metrics& metrics) const
+{
+    int candidateRows = 1;  // "Nothing else fits yet", or "Empty it"
+    for (SkillId skill : player.GetSkills().GetLearnedSkills())
+    {
+        if (player.GetLoadout().CanHold(m_selectedSlot, SkillDefinition::Get(skill))) ++candidateRows;
+    }
+    const float slotRows = static_cast<float>(ABILITY_SLOT_COUNT - 1 + candidateRows);
+    return BitmapFont::GetLineHeight(metrics.m_headingScale) + BitmapFont::GetLineHeight(metrics.m_textScale) * 2.f +
+           slotRows * (metrics.m_rowHeight + 2.f) + metrics.m_gap * 7.f;
+}
+
+//-----------------------------------------------------------------------------------------
+float SkillsScreen::GetCatalogHeight(const Metrics& metrics)
+{
+    int mostRowsOnATab = 0;
+    for (int tab = 0; tab <= GENERAL_TAB; ++tab)
+    {
+        int rows = 0;
+        for (int index = 0; index < SKILL_COUNT; ++index)
+        {
+            const SkillDefinition& skill = SkillDefinition::Get(static_cast<SkillId>(index));
+            const int skillTab = skill.m_weapon ? static_cast<int>(*skill.m_weapon) : GENERAL_TAB;
+            if (skillTab == tab) ++rows;
+        }
+        mostRowsOnATab = Max(mostRowsOnATab, rows);
+    }
+    // Tabs, column titles, the rows, and the footer line.
+    return metrics.m_rowHeight * static_cast<float>(mostRowsOnATab + 2) +
+           BitmapFont::GetLineHeight(metrics.m_textScale) + metrics.m_gap * 5.f;
+}
+
+//-----------------------------------------------------------------------------------------
+bool SkillsScreen::IsOnSelectedTab(const SkillDefinition& skill) const
+{
+    if (!skill.m_weapon) return m_selectedTab == GENERAL_TAB;
+    return m_selectedTab == static_cast<int>(*skill.m_weapon);
 }
 
 //-----------------------------------------------------------------------------------------
 String SkillsScreen::DescribeKind(const SkillDefinition& skill)
 {
-    const char* owner = skill.m_weapon ? WeaponDefinition::Get(*skill.m_weapon).m_name
-                                       : "Any weapon";
     switch (skill.m_kind)
     {
     case SkillKind::SlottedAbility:
-        if (skill.m_isMovementOnly) return "Movement, on Shift";
-        return String::Format("%s ability, best on %s", owner,
-                              AbilityLoadout::GetKeyLabel(skill.m_preferredSlot));
+        if (skill.m_isMovementOnly) return "Shift move";
+        if (skill.m_chargeSeconds > 0.f) return "Heavy";
+        return String::Format("Ability %s", AbilityLoadout::GetKeyLabel(skill.m_preferredSlot));
     case SkillKind::Combo:
-        return String::Format("%s combo, %s", owner,
-                              skill.m_comboStance == ComboStance::Standing ? "chained standing still"
-                                                                           : "chained on the move");
+        return skill.m_comboStance == ComboStance::Standing ? "Combo, still" : "Combo, moving";
     case SkillKind::FollowUp: return "Follow-up";
     case SkillKind::Passive: return "Passive";
     }
@@ -197,7 +341,7 @@ String SkillsScreen::DescribeKind(const SkillDefinition& skill)
 String SkillsScreen::DescribeLearning(const Player& player, const SkillDefinition& skill)
 {
     const float score = player.GetRecorder().GetHabitScore(skill.m_learnedFrom, skill.m_weapon);
-    String text = String::Format("Learned from: %s%s%s  %.1f / %.0f",
+    String text = String::Format("Learned by %s%s%s: %.1f of %.0f",
                                  ActionRecorder::GetActionName(skill.m_learnedFrom),
                                  skill.m_weapon ? " with the " : "",
                                  skill.m_weapon ? WeaponDefinition::Get(*skill.m_weapon).m_name : "",
@@ -215,22 +359,14 @@ String SkillsScreen::DescribeStatus(const Player& player, const SkillDefinition&
     const SkillBook& skills = player.GetSkills();
     if (skills.Knows(skill.m_id))
     {
-        String status = String::Format("Lv %d, used %d", skills.GetLevel(skill.m_id),
-                                       skills.GetUseCount(skill.m_id));
-        if (skill.m_kind == SkillKind::Combo)
-        {
-            const int steps = static_cast<int>(skill.m_comboFollowUps.size());
-            status.AppendFormat(", %d of %d hits", Min(skills.GetLevel(skill.m_id), steps) + 1,
-                                steps + 1);
-        }
-        return status;
+        return String::Format("Lv %d", skills.GetLevel(skill.m_id));
     }
     if (!SkillLearning::IsLearnable(skill, skills)) return "Locked";
 
     const float score = player.GetRecorder().GetHabitScore(skill.m_learnedFrom, skill.m_weapon);
     const float chance = SkillLearning::GetChanceToLearn(skill, score);
-    if (chance <= 0.f) return "Not yet";
-    return String::Format("%d%% chance a second", static_cast<int>(chance * 100.f));
+    if (chance <= 0.f) return String::Format("%d%%", static_cast<int>(100.f * score / skill.m_habitScoreToLearn));
+    return String::Format("%d%%!", static_cast<int>(100.f * score / skill.m_habitScoreToLearn));
 }
 
 //-----------------------------------------------------------------------------------------
@@ -266,14 +402,6 @@ String SkillsScreen::DescribeEffect(const SkillDefinition& skill)
     if (skill.m_chargeSeconds > 0.f) text.AppendFormat(", charge %.1fs", skill.m_chargeSeconds);
     if (skill.m_cooldownSeconds > 0.f) text.AppendFormat(", cooldown %.1fs", skill.m_cooldownSeconds);
     return text;
-}
-
-//-----------------------------------------------------------------------------------------
-float SkillsScreen::GetCatalogEntryHeight(const SkillDefinition& skill)
-{
-    const float comboLines = static_cast<float>(skill.m_comboFollowUps.size());
-    const float effectLines = DescribeEffect(skill).IsEmpty() ? 0.f : 1.f;
-    return CATALOG_ENTRY_HEIGHT + (comboLines + effectLines - 1.f) * CATALOG_LINE_HEIGHT;
 }
 
 //-----------------------------------------------------------------------------------------
