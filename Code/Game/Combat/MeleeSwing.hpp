@@ -3,6 +3,7 @@
 #include "Engine/Core/Rgba8.hpp"
 #include "Engine/Math/Vec2.hpp"
 
+class ImpactEffects;
 class MobSwarm;
 
 //-----------------------------------------------------------------------------------------
@@ -15,12 +16,12 @@ public:
     MeleeSwing(const Vec2& origin, const Vec2& aimDirection, float reach, float arcRadians,
                float damage, float knockback, const Rgba8& color);
 
-    void Update(float seconds, MobSwarm& swarm);
+    void Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts);
     bool IsFinished() const;
     void Render() const;
 
 private:
-    void HitEverythingInArc(MobSwarm& swarm) const;
+    void HitEverythingInArc(MobSwarm& swarm, ImpactEffects& impacts) const;
 
     static constexpr float VISIBLE_SECONDS = 0.15f;
 

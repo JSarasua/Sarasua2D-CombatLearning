@@ -81,6 +81,7 @@ void Hud::DrawAbilitySlot(const Rect& bounds, AbilitySlot slot, const Player& pl
     String name;
     String level;
     Rgba8 accent = style.m_accentColor;
+    float cooldown = 0.f;
     if (slot == AbilitySlot::PrimaryAttack)
     {
         const WeaponKind weapon = player.GetWeapons().GetHeld();
@@ -92,6 +93,7 @@ void Hud::DrawAbilitySlot(const Rect& bounds, AbilitySlot slot, const Player& pl
     {
         name = SkillDefinition::Get(*skill).m_name;
         level = String::Format("Lv %d", player.GetSkills().GetLevel(*skill));
+        cooldown = player.GetSlottedAbilities().GetCooldownFraction(*skill);
     }
 
     if (name.IsEmpty())
@@ -104,6 +106,14 @@ void Hud::DrawAbilitySlot(const Rect& bounds, AbilitySlot slot, const Player& pl
     g_theRenderer->DrawRect(Rect(bounds.x, bounds.GetBottom() - 4.f, bounds.w, 4.f), accent);
     g_theRenderer->DrawText(Vec2(bounds.x + 6.f, bounds.y + 30.f), name, style.m_textColor, 1.f);
     g_theRenderer->DrawText(Vec2(bounds.x + 6.f, bounds.y + 44.f), level, accent, 1.f);
+
+    if (cooldown > 0.f)
+    {
+        const float coveredHeight = bounds.h * cooldown;
+        g_theRenderer->DrawRect(Rect(bounds.x, bounds.GetBottom() - coveredHeight, bounds.w,
+                                     coveredHeight),
+                                Rgba8(0, 0, 0, 150));
+    }
 }
 
 //-----------------------------------------------------------------------------------------

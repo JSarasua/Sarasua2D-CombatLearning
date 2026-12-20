@@ -24,6 +24,8 @@ set(GAME_SOURCES
         Code/Game/Abilities/AbilityLoadout.cpp
         Code/Game/Abilities/AbilityLoadout.hpp
         Code/Game/Abilities/AbilitySlot.hpp
+        Code/Game/Abilities/SlottedAbilityController.cpp
+        Code/Game/Abilities/SlottedAbilityController.hpp
         Code/Game/Combat/AttackModifiers.hpp
         Code/Game/Combat/CombatSystem.cpp
         Code/Game/Combat/CombatSystem.hpp

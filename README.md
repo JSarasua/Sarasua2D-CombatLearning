@@ -2,8 +2,18 @@
 
 A survivor-style prototype on [Engine2D](https://github.com/JSarasua/Sarasua2D-Engine) where
 you learn skills by doing. Pick a starting weapon, survive waves of mobs, and the game watches
-how you fight: move a lot and you learn to sprint, spam attack and you learn combos, hold
-attack and you learn a heavy attack. Whatever you use gets stronger.
+how you fight, and you learn from it. Whatever you use gets stronger.
+
+| habit | teaches | goes on |
+|---|---|---|
+| moving | Sprint | `Shift` |
+| attacking again quickly | Two-Hit, then Three-Hit Combo | left click (clicking or holding walks the chain) |
+| holding left click | Heavy Attack (charge, release) | right click |
+| attacking while moving | Whirlwind | `Q` |
+| being surrounded | Shockwave | `E` |
+| taking damage | Second Wind | `R` |
+
+Combo steps are colored (gold, then red), and every hit shows its damage.
 
 Everything is drawn with shapes for now. No art yet.
 
@@ -11,10 +21,10 @@ Everything is drawn with shapes for now. No art yet.
 |---|---|
 | move | `WASD` |
 | aim | mouse |
-| attack | left click (click, spam, or hold) |
+| attack | left click (click or hold) |
 | switch weapon | mouse wheel |
 | movement ability | `Shift` |
-| other ability slots | right click, `Q`, `E`, `R` (empty until something learnable lands there) |
+| learned abilities | right click, `Q`, `E`, `R` |
 | habits panel | `Tab` |
 | pause | `P` |
 | quit | `Escape` |

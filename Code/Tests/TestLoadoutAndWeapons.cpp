@@ -15,14 +15,31 @@ TEST_CASE("sprint only goes on the movement slot")
 TEST_CASE("a newly learned movement ability finds the movement slot on its own")
 {
     AbilityLoadout loadout;
-    CHECK(loadout.TryEquipInFirstOpenSlot(SkillId::Sprint));
+    CHECK(loadout.TryEquipInOpenSlot(SkillId::Sprint));
     CHECK(loadout.GetEquipped(AbilitySlot::Movement) == SkillId::Sprint);
+}
+
+TEST_CASE("heavy attack lands on right click even when it is not the first open slot")
+{
+    AbilityLoadout loadout;
+    CHECK(loadout.TryEquipInOpenSlot(SkillId::Whirlwind));
+    CHECK(loadout.TryEquipInOpenSlot(SkillId::HeavyAttack));
+    CHECK(loadout.GetEquipped(AbilitySlot::SecondaryAttack) == SkillId::HeavyAttack);
+    CHECK(loadout.GetEquipped(AbilitySlot::Q) == SkillId::Whirlwind);
+}
+
+TEST_CASE("an ability whose preferred slot is taken goes to the next open one")
+{
+    AbilityLoadout loadout;
+    CHECK(loadout.TryEquip(SkillId::Whirlwind, AbilitySlot::E));
+    CHECK(loadout.TryEquipInOpenSlot(SkillId::Shockwave));
+    CHECK(loadout.GetEquipped(AbilitySlot::SecondaryAttack) == SkillId::Shockwave);
 }
 
 TEST_CASE("combos are not slotted, and nothing takes the primary attack slot")
 {
     AbilityLoadout loadout;
-    CHECK_FALSE(loadout.TryEquipInFirstOpenSlot(SkillId::TwoHitCombo));
+    CHECK_FALSE(loadout.TryEquipInOpenSlot(SkillId::TwoHitCombo));
     CHECK_FALSE(loadout.TryEquip(SkillId::Sprint, AbilitySlot::PrimaryAttack));
 }
 

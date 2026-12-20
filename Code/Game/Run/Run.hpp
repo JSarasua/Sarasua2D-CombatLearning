@@ -41,11 +41,14 @@ public:
 private:
     void TickLearning(float seconds);
     void ApplyContactDamage();
+    bool IsPlayerSurrounded() const;
     void CollectDeadMobs();
     void TryDropWeapon(const Mob& mob);
     void CollectPickups();
 
     static constexpr float WEAPON_DROP_CHANCE = 0.03f;
+    static constexpr float SURROUNDED_RADIUS = 110.f;
+    static constexpr int SURROUNDED_MOB_COUNT = 4;
 
     RandomNumberGenerator m_rng;
     Player m_player;

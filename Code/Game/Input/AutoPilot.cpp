@@ -54,6 +54,8 @@ PlayerCommand AutoPilot::TakeCommandForTick(const Run& run, float tickSeconds)
         }
     }
 
+    UseSlottedAbilities(run, tickSeconds, command);
+
     if (m_secondsSinceWeaponSwap >= SECONDS_BETWEEN_WEAPON_SWAPS &&
         player.GetWeapons().GetCount() > 1)
     {
@@ -77,6 +79,39 @@ Vec2 AutoPilot::GetAwayFromCrowd(const Run& run)
         away += fromMob / distance * (1.f - distance / CROWD_AVOID_DISTANCE);
     }
     return away.GetClampedLength(1.f);
+}
+
+//-----------------------------------------------------------------------------------------
+void AutoPilot::UseSlottedAbilities(const Run& run, float tickSeconds, PlayerCommand& command)
+{
+    const AbilityLoadout& loadout = run.GetPlayer().GetLoadout();
+    for (AbilitySlot slot : {AbilitySlot::SecondaryAttack, AbilitySlot::Q, AbilitySlot::E,
+                             AbilitySlot::R})
+    {
+        const std::optional<SkillId> skill = loadout.GetEquipped(slot);
+        if (!skill) continue;
+
+        ButtonState& button = command.GetSlotButton(slot);
+        if (SkillDefinition::Get(*skill).m_chargeSeconds <= 0.f)
+        {
+            button.isDown = true;
+            button.wasPressed = true;
+            continue;
+        }
+
+        // Charge abilities: hold, then let go once fully charged.
+        m_secondsCharging += tickSeconds;
+        if (m_secondsCharging >= SECONDS_PER_CHARGE)
+        {
+            button.wasReleased = true;
+            m_secondsCharging = 0.f;
+        }
+        else
+        {
+            button.isDown = true;
+            button.wasPressed = m_secondsCharging <= tickSeconds;
+        }
+    }
 }
 
 //-----------------------------------------------------------------------------------------

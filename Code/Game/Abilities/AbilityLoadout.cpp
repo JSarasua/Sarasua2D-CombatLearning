@@ -9,8 +9,15 @@ bool AbilityLoadout::TryEquip(SkillId skill, AbilitySlot slot)
 }
 
 //-----------------------------------------------------------------------------------------
-bool AbilityLoadout::TryEquipInFirstOpenSlot(SkillId skill)
+bool AbilityLoadout::TryEquipInOpenSlot(SkillId skill)
 {
+    const AbilitySlot preferredSlot = SkillDefinition::Get(skill).m_preferredSlot;
+    if (preferredSlot != AbilitySlot::Count && !GetEquipped(preferredSlot) &&
+        TryEquip(skill, preferredSlot))
+    {
+        return true;
+    }
+
     for (int index = 0; index < ABILITY_SLOT_COUNT; ++index)
     {
         if (m_equipped[index]) continue;

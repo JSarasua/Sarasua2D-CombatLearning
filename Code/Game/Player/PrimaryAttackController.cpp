@@ -1,6 +1,5 @@
 #include "Game/Player/PrimaryAttackController.hpp"
 
-#include "Engine/Math/MathUtils.hpp"
 #include "Game/Combat/CombatSystem.hpp"
 #include "Game/Learning/ActionRecorder.hpp"
 #include "Game/Learning/SkillBook.hpp"
@@ -17,25 +16,27 @@ void PrimaryAttackController::Tick(const ButtonState& button, float seconds,
 
     if (button.wasPressed) OnPressed(context);
     if (button.isDown && !button.wasPressed) OnHeld(seconds, context);
-    if (button.wasReleased) OnReleased(context);
+    if (!button.isDown) m_heldSeconds = 0.f;
 
     if (m_hasBufferedClick && m_cooldownSeconds <= 0.f)
     {
         m_hasBufferedClick = false;
-        PerformBasicAttack(context, true);
+        PerformBasicAttack(context);
     }
-}
-
-//-----------------------------------------------------------------------------------------
-float PrimaryAttackController::GetHeavyChargeFraction() const
-{
-    return m_isChargingHeavy ? ClampZeroToOne(m_heldSeconds / HEAVY_CHARGE_SECONDS) : 0.f;
 }
 
 //-----------------------------------------------------------------------------------------
 int PrimaryAttackController::GetComboStep() const
 {
     return m_comboStep;
+}
+
+//-----------------------------------------------------------------------------------------
+Rgba8 PrimaryAttackController::GetComboStepColor(int comboStep)
+{
+    if (comboStep == 1) return Rgba8::FromHex(0xFFD54AFF);
+    if (comboStep == 2) return Rgba8::FromHex(0xFF5A3CFF);
+    return Rgba8::WHITE;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -51,7 +52,7 @@ void PrimaryAttackController::OnPressed(const AttackContext& context)
 
     if (m_cooldownSeconds <= 0.f)
     {
-        PerformBasicAttack(context, true);
+        PerformBasicAttack(context);
     }
     else
     {
@@ -63,69 +64,27 @@ void PrimaryAttackController::OnPressed(const AttackContext& context)
 void PrimaryAttackController::OnHeld(float seconds, const AttackContext& context)
 {
     m_heldSeconds += seconds;
-    const bool isHolding = m_heldSeconds > HOLD_STARTS_AFTER_SECONDS;
-    if (isHolding) context.m_recorder.Record(ActionKind::AttackHeldSeconds, seconds);
+    if (m_heldSeconds <= HOLD_STARTS_AFTER_SECONDS) return;
 
-    m_isChargingHeavy = isHolding && context.m_skills.Knows(SkillId::HeavyAttack);
-    if (m_isChargingHeavy) return;
-
-    if (isHolding && m_cooldownSeconds <= 0.f)
-    {
-        PerformBasicAttack(context, false);
-    }
+    context.m_recorder.Record(ActionKind::AttackHeldSeconds, seconds);
+    if (m_cooldownSeconds <= 0.f) PerformBasicAttack(context);
 }
 
 //-----------------------------------------------------------------------------------------
-void PrimaryAttackController::OnReleased(const AttackContext& context)
-{
-    if (m_isChargingHeavy && m_heldSeconds >= HEAVY_CHARGE_SECONDS)
-    {
-        PerformHeavyAttack(context);
-    }
-    m_isChargingHeavy = false;
-    m_heldSeconds = 0.f;
-}
-
-//-----------------------------------------------------------------------------------------
-void PrimaryAttackController::PerformBasicAttack(const AttackContext& context,
-                                                 bool canChainCombo)
+void PrimaryAttackController::PerformBasicAttack(const AttackContext& context)
 {
     const WeaponDefinition& weapon = WeaponDefinition::Get(context.m_weapon);
 
     AttackModifiers modifiers;
     modifiers.damageMultiplier = context.m_mastery.GetDamageMultiplier(context.m_weapon);
-    if (canChainCombo)
-    {
-        ApplyNextComboStep(context, modifiers);
-    }
-    else
-    {
-        m_comboStep = 0;
-    }
+    ApplyNextComboStep(context, modifiers);
 
     context.m_combat.PerformAttack(weapon, context.m_origin, context.m_aimDirection, modifiers);
     context.m_mastery.RecordBasicAttack(context.m_weapon);
+    if (context.m_isMoving) context.m_recorder.Record(ActionKind::AttacksWhileMoving);
+
     m_cooldownSeconds = weapon.m_secondsBetweenAttacks;
     m_secondsSinceLastAttack = 0.f;
-}
-
-//-----------------------------------------------------------------------------------------
-void PrimaryAttackController::PerformHeavyAttack(const AttackContext& context)
-{
-    const WeaponDefinition& weapon = WeaponDefinition::Get(context.m_weapon);
-
-    AttackModifiers modifiers;
-    modifiers.damageMultiplier = context.m_mastery.GetDamageMultiplier(context.m_weapon) * 2.6f *
-                                 context.m_skills.GetPowerMultiplier(SkillId::HeavyAttack);
-    modifiers.reachMultiplier = 1.35f;
-    modifiers.knockbackMultiplier = 2.5f;
-    modifiers.extraProjectiles = weapon.m_attackStyle == AttackStyle::Projectile ? 2 : 0;
-
-    context.m_combat.PerformAttack(weapon, context.m_origin, context.m_aimDirection, modifiers);
-    context.m_skills.RecordUse(SkillId::HeavyAttack);
-    m_cooldownSeconds = weapon.m_secondsBetweenAttacks;
-    m_secondsSinceLastAttack = 0.f;
-    m_comboStep = 0;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -144,8 +103,10 @@ void PrimaryAttackController::ApplyNextComboStep(const AttackContext& context,
 
     if (step == 1)
     {
-        modifiers.damageMultiplier *= 1.35f * context.m_skills.GetPowerMultiplier(SkillId::TwoHitCombo);
+        modifiers.damageMultiplier *=
+            1.35f * context.m_skills.GetPowerMultiplier(SkillId::TwoHitCombo);
         modifiers.reachMultiplier *= 1.15f;
+        modifiers.color = GetComboStepColor(step);
         context.m_skills.RecordUse(SkillId::TwoHitCombo);
     }
     else if (step == 2)
@@ -154,6 +115,7 @@ void PrimaryAttackController::ApplyNextComboStep(const AttackContext& context,
             1.9f * context.m_skills.GetPowerMultiplier(SkillId::ThreeHitCombo);
         modifiers.reachMultiplier *= 1.3f;
         modifiers.knockbackMultiplier *= 2.f;
+        modifiers.color = GetComboStepColor(step);
         context.m_skills.RecordUse(SkillId::ThreeHitCombo);
     }
 }

@@ -38,6 +38,8 @@ void Projectile::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts)
         }
 
         mob.TakeDamage(m_launch.m_damage, m_launch.m_direction, m_launch.m_knockback);
+        impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mob.GetBody().radius),
+                                m_launch.m_damage, m_launch.m_color);
         m_hitMobIds.push_back(mob.GetId());
         if (m_remainingPierces-- <= 0)
         {
@@ -86,6 +88,8 @@ void Projectile::Explode(MobSwarm& swarm, ImpactEffects& impacts)
     {
         if (mob.IsDead() || !blast.Overlaps(mob.GetBody())) continue;
         mob.TakeDamage(m_launch.m_damage, mob.GetPosition() - m_position, m_launch.m_knockback);
+        impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mob.GetBody().radius),
+                                m_launch.m_damage, m_launch.m_color);
     }
     impacts.AddBurst(blast, m_launch.m_color);
     m_isSpent = true;

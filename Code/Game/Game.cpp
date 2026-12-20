@@ -1,5 +1,6 @@
 #include "Game/Game.hpp"
 
+#include <cstdio>
 #include <random>
 
 #include "Engine/Core/Engine.hpp"
@@ -162,6 +163,11 @@ void Game::TickRun(float deltaSeconds)
     for (const String& announcement : m_run->TakeAnnouncements())
     {
         m_announcements.Add(announcement);
+        if (m_autoPilot)
+        {
+            std::printf("[CombatLearning] %s  %s\n",
+                        Hud::FormatClock(m_run->GetElapsedSeconds()).c_str(), announcement.c_str());
+        }
     }
     m_camera.Follow(m_run->GetPlayer().GetPosition());
 

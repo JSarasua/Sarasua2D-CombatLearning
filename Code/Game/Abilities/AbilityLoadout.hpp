@@ -16,7 +16,8 @@ class AbilityLoadout
 {
 public:
     bool TryEquip(SkillId skill, AbilitySlot slot);
-    bool TryEquipInFirstOpenSlot(SkillId skill);
+    // The skill's preferred slot if it is open, otherwise the first open slot that fits.
+    bool TryEquipInOpenSlot(SkillId skill);
 
     std::optional<SkillId> GetEquipped(AbilitySlot slot) const;
     bool IsEquippedIn(SkillId skill, AbilitySlot slot) const;

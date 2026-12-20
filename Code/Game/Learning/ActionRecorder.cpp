@@ -42,6 +42,9 @@ const char* ActionRecorder::GetActionName(ActionKind kind)
     case ActionKind::AttackClicks: return "Attack clicks";
     case ActionKind::RapidAttackClicks: return "Rapid clicks";
     case ActionKind::AttackHeldSeconds: return "Attack held (s)";
+    case ActionKind::AttacksWhileMoving: return "Attacks on the move";
+    case ActionKind::SurroundedSeconds: return "Surrounded (s)";
+    case ActionKind::DamageTaken: return "Damage taken";
     case ActionKind::WeaponSwaps: return "Weapon swaps";
     case ActionKind::Count: break;
     }

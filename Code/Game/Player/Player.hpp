@@ -4,6 +4,7 @@
 
 #include "Engine/Math/Disc2.hpp"
 #include "Game/Abilities/AbilityLoadout.hpp"
+#include "Game/Abilities/SlottedAbilityController.hpp"
 #include "Game/Learning/ActionRecorder.hpp"
 #include "Game/Learning/SkillBook.hpp"
 #include "Game/Learning/WeaponMastery.hpp"
@@ -25,6 +26,7 @@ public:
 
     void Tick(const PlayerCommand& command, float seconds, CombatSystem& combat);
     std::vector<SkillId> TryLearnSkills(RandomNumberGenerator& rng);
+    void NoteSurrounded(float seconds);
 
     void TakeContactDamage(float damage);
     void PickUpWeapon(WeaponKind weapon);
@@ -42,6 +44,7 @@ public:
     const WeaponMastery& GetMastery() const;
     const AbilityLoadout& GetLoadout() const;
     const PrimaryAttackController& GetPrimaryAttack() const;
+    const SlottedAbilityController& GetSlottedAbilities() const;
 
     void Render() const;
 
@@ -71,4 +74,5 @@ private:
     WeaponMastery m_mastery;
     AbilityLoadout m_loadout;
     PrimaryAttackController m_primaryAttack;
+    SlottedAbilityController m_slottedAbilities;
 };

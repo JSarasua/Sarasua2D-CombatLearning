@@ -5,6 +5,7 @@
 #include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Renderer/Renderer.hpp"
+#include "Game/Combat/ImpactEffects.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
 
 //-----------------------------------------------------------------------------------------
@@ -21,11 +22,11 @@ MeleeSwing::MeleeSwing(const Vec2& origin, const Vec2& aimDirection, float reach
 }
 
 //-----------------------------------------------------------------------------------------
-void MeleeSwing::Update(float seconds, MobSwarm& swarm)
+void MeleeSwing::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts)
 {
     if (!m_hasHit)
     {
-        HitEverythingInArc(swarm);
+        HitEverythingInArc(swarm, impacts);
         m_hasHit = true;
     }
     m_remainingSeconds -= seconds;
@@ -56,7 +57,7 @@ void MeleeSwing::Render() const
 }
 
 //-----------------------------------------------------------------------------------------
-void MeleeSwing::HitEverythingInArc(MobSwarm& swarm) const
+void MeleeSwing::HitEverythingInArc(MobSwarm& swarm, ImpactEffects& impacts) const
 {
     for (Mob& mob : swarm.GetMobs())
     {
@@ -73,5 +74,6 @@ void MeleeSwing::HitEverythingInArc(MobSwarm& swarm) const
         if (offAimRadians > m_arcRadians * 0.5f + edgeAllowanceRadians) continue;
 
         mob.TakeDamage(m_damage, toMob, m_knockback);
+        impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mobRadius), m_damage, m_color);
     }
 }

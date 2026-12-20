@@ -2,6 +2,7 @@
 
 #include <optional>
 
+#include "Game/Abilities/AbilitySlot.hpp"
 #include "Game/Learning/ActionKind.hpp"
 
 enum class SkillId : int
@@ -10,6 +11,9 @@ enum class SkillId : int
     TwoHitCombo,
     ThreeHitCombo,
     HeavyAttack,
+    Whirlwind,
+    Shockwave,
+    SecondWind,
     Count
 };
 
@@ -41,4 +45,9 @@ struct SkillDefinition
     ActionKind m_learnedFrom = ActionKind::MovingSeconds;
     float m_habitScoreToLearn = 0.f;
     std::optional<SkillId> m_prerequisite;
+
+    // Slotted abilities only.
+    AbilitySlot m_preferredSlot = AbilitySlot::Count;
+    float m_cooldownSeconds = 0.f;
+    float m_chargeSeconds = 0.f;  // 0 fires on press; otherwise hold, then release
 };

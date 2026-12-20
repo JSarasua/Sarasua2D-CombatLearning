@@ -1,5 +1,6 @@
 #include "Game/Combat/CombatSystem.hpp"
 
+#include "Engine/Math/MathUtils.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
 
@@ -9,13 +10,29 @@ void CombatSystem::PerformAttack(const WeaponDefinition& weapon, const Vec2& ori
 {
     if (weapon.m_attackStyle == AttackStyle::Projectile)
     {
-        LaunchProjectiles(weapon, origin, aimDirection, modifiers);
+        if (modifiers.ringProjectileCount > 0)
+        {
+            LaunchProjectileRing(weapon, origin, modifiers);
+        }
+        else
+        {
+            LaunchProjectileFan(weapon, origin, aimDirection, modifiers);
+        }
         return;
     }
 
     m_swings.emplace_back(origin, aimDirection, weapon.m_reach * modifiers.reachMultiplier,
-                          weapon.m_arcRadians, weapon.m_damage * modifiers.damageMultiplier,
-                          weapon.m_knockback * modifiers.knockbackMultiplier, weapon.m_color);
+                          modifiers.arcRadians.value_or(weapon.m_arcRadians),
+                          weapon.m_damage * modifiers.damageMultiplier,
+                          weapon.m_knockback * modifiers.knockbackMultiplier,
+                          modifiers.color.value_or(weapon.m_color));
+}
+
+//-----------------------------------------------------------------------------------------
+void CombatSystem::PerformBurst(const Vec2& origin, float radius, float damage, float knockback,
+                                const Rgba8& color)
+{
+    m_swings.emplace_back(origin, Vec2::RIGHT, radius, TWO_PI, damage, knockback, color);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -23,7 +40,7 @@ void CombatSystem::Update(float seconds, MobSwarm& swarm)
 {
     for (MeleeSwing& swing : m_swings)
     {
-        swing.Update(seconds, swarm);
+        swing.Update(seconds, swarm, m_impacts);
     }
     for (Projectile& projectile : m_projectiles)
     {
@@ -42,17 +59,17 @@ void CombatSystem::Render() const
     {
         swing.Render();
     }
-    m_impacts.Render();
     for (const Projectile& projectile : m_projectiles)
     {
         projectile.Render();
     }
+    m_impacts.Render();
 }
 
 //-----------------------------------------------------------------------------------------
-void CombatSystem::LaunchProjectiles(const WeaponDefinition& weapon, const Vec2& origin,
-                                     const Vec2& aimDirection,
-                                     const AttackModifiers& modifiers)
+void CombatSystem::LaunchProjectileFan(const WeaponDefinition& weapon, const Vec2& origin,
+                                       const Vec2& aimDirection,
+                                       const AttackModifiers& modifiers)
 {
     const int projectileCount = 1 + modifiers.extraProjectiles;
     const float spreadRadians =
@@ -66,18 +83,36 @@ void CombatSystem::LaunchProjectiles(const WeaponDefinition& weapon, const Vec2&
                 : -spreadRadians * 0.5f +
                       spreadRadians * static_cast<float>(index) /
                           static_cast<float>(projectileCount - 1);
-
-        Projectile::Launch launch;
-        launch.m_position = origin;
-        launch.m_direction = aimDirection.GetRotatedRadians(offsetRadians);
-        launch.m_speed = weapon.m_projectileSpeed;
-        launch.m_range = weapon.m_reach * modifiers.reachMultiplier;
-        launch.m_radius = weapon.m_projectileRadius * modifiers.reachMultiplier;
-        launch.m_damage = weapon.m_damage * modifiers.damageMultiplier;
-        launch.m_knockback = weapon.m_knockback * modifiers.knockbackMultiplier;
-        launch.m_pierceCount = weapon.m_projectilePierceCount;
-        launch.m_explosionRadius = weapon.m_explosionRadius * modifiers.reachMultiplier;
-        launch.m_color = weapon.m_color;
-        m_projectiles.emplace_back(launch);
+        LaunchProjectile(weapon, origin, aimDirection.GetRotatedRadians(offsetRadians), modifiers);
     }
+}
+
+//-----------------------------------------------------------------------------------------
+void CombatSystem::LaunchProjectileRing(const WeaponDefinition& weapon, const Vec2& origin,
+                                        const AttackModifiers& modifiers)
+{
+    const float stepRadians = TWO_PI / static_cast<float>(modifiers.ringProjectileCount);
+    for (int index = 0; index < modifiers.ringProjectileCount; ++index)
+    {
+        const Vec2 direction = Vec2::MakeFromPolarRadians(stepRadians * static_cast<float>(index));
+        LaunchProjectile(weapon, origin, direction, modifiers);
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+void CombatSystem::LaunchProjectile(const WeaponDefinition& weapon, const Vec2& origin,
+                                    const Vec2& direction, const AttackModifiers& modifiers)
+{
+    Projectile::Launch launch;
+    launch.m_position = origin;
+    launch.m_direction = direction;
+    launch.m_speed = weapon.m_projectileSpeed;
+    launch.m_range = weapon.m_reach * modifiers.reachMultiplier;
+    launch.m_radius = weapon.m_projectileRadius * modifiers.reachMultiplier;
+    launch.m_damage = weapon.m_damage * modifiers.damageMultiplier;
+    launch.m_knockback = weapon.m_knockback * modifiers.knockbackMultiplier;
+    launch.m_pierceCount = weapon.m_projectilePierceCount;
+    launch.m_explosionRadius = weapon.m_explosionRadius * modifiers.reachMultiplier;
+    launch.m_color = modifiers.color.value_or(weapon.m_color);
+    m_projectiles.emplace_back(launch);
 }

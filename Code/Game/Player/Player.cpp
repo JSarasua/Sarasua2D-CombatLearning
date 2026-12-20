@@ -23,10 +23,22 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
     TickMovement(command, seconds);
     TickAim(command);
 
-    const AttackContext attackContext{m_weapons.GetHeld(), m_position, m_aimDirection,
+    const bool isMoving = command.moveDirection != Vec2::ZERO;
+    const AttackContext attackContext{m_weapons.GetHeld(), m_position, m_aimDirection, isMoving,
                                       m_recorder, m_skills, m_mastery, combat};
     m_primaryAttack.Tick(command.GetSlotButton(AbilitySlot::PrimaryAttack), seconds,
                          attackContext);
+
+    const AbilityContext abilityContext{m_weapons.GetHeld(), m_position, m_aimDirection,
+                                        m_loadout, m_skills, m_mastery, combat};
+    const AbilityResults results = m_slottedAbilities.Tick(command, seconds, abilityContext);
+    m_health = Min(MAX_HEALTH, m_health + results.m_healing);
+}
+
+//-----------------------------------------------------------------------------------------
+void Player::NoteSurrounded(float seconds)
+{
+    m_recorder.Record(ActionKind::SurroundedSeconds, seconds);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -35,7 +47,7 @@ std::vector<SkillId> Player::TryLearnSkills(RandomNumberGenerator& rng)
     const std::vector<SkillId> learned = SkillLearning::LearnFromHabits(m_recorder, m_skills, rng);
     for (SkillId skill : learned)
     {
-        m_loadout.TryEquipInFirstOpenSlot(skill);
+        m_loadout.TryEquipInOpenSlot(skill);
     }
     return learned;
 }
@@ -45,6 +57,7 @@ void Player::TakeContactDamage(float damage)
 {
     if (m_invulnerableSeconds > 0.f || IsDead()) return;
     m_health = Max(0.f, m_health - damage);
+    m_recorder.Record(ActionKind::DamageTaken, damage);
     m_invulnerableSeconds = INVULNERABLE_SECONDS_AFTER_HIT;
 }
 
@@ -127,6 +140,12 @@ const PrimaryAttackController& Player::GetPrimaryAttack() const
 }
 
 //-----------------------------------------------------------------------------------------
+const SlottedAbilityController& Player::GetSlottedAbilities() const
+{
+    return m_slottedAbilities;
+}
+
+//-----------------------------------------------------------------------------------------
 void Player::Render() const
 {
     const WeaponDefinition& weapon = WeaponDefinition::Get(m_weapons.GetHeld());
@@ -143,7 +162,7 @@ void Player::Render() const
     g_theRenderer->DrawLine(m_position, m_position + m_aimDirection * (RADIUS + 14.f),
                             weapon.m_color, 5.f);
 
-    const float charge = m_primaryAttack.GetHeavyChargeFraction();
+    const float charge = m_slottedAbilities.GetChargeFraction();
     if (charge > 0.f)
     {
         const Rgba8 chargeColor = charge >= 1.f ? Rgba8::YELLOW : weapon.m_color;

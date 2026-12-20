@@ -12,7 +12,7 @@ void HabitsPanel::Draw(const Player& player) const
 {
     constexpr float TEXT_SCALE = 1.f;
     constexpr float LINE_HEIGHT = 14.f;
-    const Rect bounds(20.f, 70.f, 540.f, 236.f);
+    const Rect bounds(20.f, 70.f, 540.f, 348.f);
     const UIStyle& style = g_theUI->GetStyle();
     g_theUI->DrawPanel(bounds, style.m_panelColor.WithAlpha(230));
 

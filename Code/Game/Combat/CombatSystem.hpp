@@ -19,12 +19,21 @@ class CombatSystem
 public:
     void PerformAttack(const WeaponDefinition& weapon, const Vec2& origin,
                        const Vec2& aimDirection, const AttackModifiers& modifiers);
+
+    // A hit in every direction that belongs to no weapon.
+    void PerformBurst(const Vec2& origin, float radius, float damage, float knockback,
+                      const Rgba8& color);
+
     void Update(float seconds, MobSwarm& swarm);
     void Render() const;
 
 private:
-    void LaunchProjectiles(const WeaponDefinition& weapon, const Vec2& origin,
-                           const Vec2& aimDirection, const AttackModifiers& modifiers);
+    void LaunchProjectileFan(const WeaponDefinition& weapon, const Vec2& origin,
+                             const Vec2& aimDirection, const AttackModifiers& modifiers);
+    void LaunchProjectileRing(const WeaponDefinition& weapon, const Vec2& origin,
+                              const AttackModifiers& modifiers);
+    void LaunchProjectile(const WeaponDefinition& weapon, const Vec2& origin,
+                          const Vec2& direction, const AttackModifiers& modifiers);
 
     static constexpr float EXTRA_PROJECTILE_SPREAD_RADIANS = 0.18f;
 
