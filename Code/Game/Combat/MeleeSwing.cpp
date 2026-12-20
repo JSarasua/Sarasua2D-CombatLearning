@@ -21,10 +21,12 @@ MeleeSwing MeleeSwing::MakeBlade(const Vec2& origin, const Vec2& aimDirection, f
 
 //-----------------------------------------------------------------------------------------
 MeleeSwing MeleeSwing::MakeBurst(const Vec2& origin, float radius, float damage, float knockback,
-                                 const Rgba8& color, float chillSeconds, AttackSource source)
+                                 const Rgba8& color, float slowFraction, float slowSeconds,
+                                 AttackSource source)
 {
     MeleeSwing burst(Shape::Burst, origin, 0.f, radius, TWO_PI, damage, knockback, color, 1.f, source);
-    burst.m_chillSeconds = chillSeconds;
+    burst.m_slowFraction = slowFraction;
+    burst.m_slowSeconds = slowSeconds;
     return burst;
 }
 
@@ -148,7 +150,7 @@ void MeleeSwing::Hit(Mob& mob, ImpactEffects& impacts, HitTally& tally)
 {
     m_hitMobIds.push_back(mob.GetId());
     mob.TakeDamage(m_damage, mob.GetPosition() - m_origin, m_knockback);
-    if (m_chillSeconds > 0.f) mob.Slow(CHILL_SLOW_FRACTION, m_chillSeconds);
+    if (m_slowSeconds > 0.f) mob.Slow(m_slowFraction, m_slowSeconds);
     tally.CountHit(m_source);
     impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mob.GetBody().radius), m_damage, m_color);
 }

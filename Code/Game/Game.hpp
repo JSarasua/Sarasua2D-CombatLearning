@@ -29,6 +29,8 @@ struct GameOptions
     GameMode m_autoPilotMode = GameMode::Survival;
     // Opens the skills screen at the start; an autopilot run keeps playing under it.
     bool m_isSkillsScreenOpen = false;
+    // Every run starts knowing every skill, for trying abilities out.
+    bool m_learnsEverything = false;
 };
 
 //-----------------------------------------------------------------------------------------

@@ -33,10 +33,37 @@ void CombatSystem::PerformAttack(const WeaponDefinition& weapon, const Vec2& ori
 
 //-----------------------------------------------------------------------------------------
 void CombatSystem::PerformBurst(const Vec2& origin, float radius, float damage, float knockback,
-                                const Rgba8& color, float chillSeconds)
+                                const Rgba8& color, float slowFraction, float slowSeconds)
 {
-    m_swings.push_back(
-        MeleeSwing::MakeBurst(origin, radius, damage, knockback, color, chillSeconds, AttackSource::Ability));
+    m_swings.push_back(MeleeSwing::MakeBurst(origin, radius, damage, knockback, color, slowFraction,
+                                             slowSeconds, AttackSource::Ability));
+}
+
+//-----------------------------------------------------------------------------------------
+void CombatSystem::CallDownBlast(const DelayedBlast::Shape& shape)
+{
+    m_delayedBlasts.emplace_back(shape);
+}
+
+//-----------------------------------------------------------------------------------------
+void CombatSystem::StartSpin(const SpinAttack::Shape& shape, const Vec2& center,
+                             const WeaponDefinition& weapon, const AttackModifiers& modifiers)
+{
+    m_spin.emplace(shape, center);
+    m_spinWeapon = &weapon;
+    m_spinModifiers = modifiers;
+}
+
+//-----------------------------------------------------------------------------------------
+void CombatSystem::StopSpin()
+{
+    if (m_spin) m_spin->Stop();
+}
+
+//-----------------------------------------------------------------------------------------
+bool CombatSystem::IsSpinning() const
+{
+    return m_spin && !m_spin->IsFinished();
 }
 
 //-----------------------------------------------------------------------------------------
@@ -52,9 +79,10 @@ void CombatSystem::RaiseWards(const WardRing::Shape& shape, const Vec2& center)
 }
 
 //-----------------------------------------------------------------------------------------
-void CombatSystem::MoveWardsTo(const Vec2& center)
+void CombatSystem::FollowPlayerTo(const Vec2& center)
 {
     if (m_wards) m_wards->FollowTo(center);
+    if (m_spin) m_spin->FollowTo(center);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -91,6 +119,8 @@ void CombatSystem::Update(float seconds, MobSwarm& swarm, const WorldMap& world)
         m_wards->Update(seconds, swarm, m_impacts, m_hitTally);
         if (m_wards->IsFinished()) m_wards.reset();
     }
+    UpdateSpin(seconds, swarm);
+    LandDelayedBlasts(seconds);
     m_impacts.Update(seconds);
 
     std::erase_if(m_swings, [](const MeleeSwing& swing) { return swing.IsFinished(); });
@@ -113,7 +143,12 @@ void CombatSystem::Render() const
     {
         wave.Render();
     }
+    for (const DelayedBlast& blast : m_delayedBlasts)
+    {
+        blast.Render();
+    }
     if (m_wards) m_wards->Render();
+    if (m_spin) m_spin->Render();
     m_impacts.Render();
 }
 
@@ -164,8 +199,36 @@ void CombatSystem::LaunchProjectile(const WeaponDefinition& weapon, const Vec2& 
     launch.m_damage = weapon.m_damage * modifiers.damageMultiplier;
     launch.m_knockback = weapon.m_knockback * modifiers.knockbackMultiplier;
     launch.m_pierceCount = weapon.m_projectilePierceCount + modifiers.extraPierce;
+    launch.m_bounceCount = modifiers.bounces;
     launch.m_explosionRadius = weapon.m_explosionRadius * modifiers.reachMultiplier;
     launch.m_color = modifiers.color.value_or(weapon.m_color);
     launch.m_source = source;
     m_projectiles.emplace_back(launch);
+}
+
+//-----------------------------------------------------------------------------------------
+void CombatSystem::UpdateSpin(float seconds, MobSwarm& swarm)
+{
+    if (!m_spin) return;
+    m_spin->Update(seconds, swarm, m_impacts, m_hitTally);
+    while (const std::optional<Vec2> direction = m_spin->TakeVolleyDirection())
+    {
+        LaunchProjectile(*m_spinWeapon, m_spin->GetCenter(), *direction, m_spinModifiers, AttackSource::Ability);
+    }
+    if (m_spin->IsFinished()) m_spin.reset();
+}
+
+//-----------------------------------------------------------------------------------------
+void CombatSystem::LandDelayedBlasts(float seconds)
+{
+    for (DelayedBlast& blast : m_delayedBlasts)
+    {
+        blast.Update(seconds);
+        if (!blast.HasLanded()) continue;
+        const DelayedBlast::Shape& shape = blast.GetShape();
+        m_swings.push_back(MeleeSwing::MakeBurst(shape.m_target, shape.m_radius, shape.m_damage,
+                                                 shape.m_knockback, shape.m_color, shape.m_slowFraction,
+                                                 shape.m_slowSeconds, AttackSource::Ability));
+    }
+    std::erase_if(m_delayedBlasts, [](const DelayedBlast& blast) { return blast.HasLanded(); });
 }

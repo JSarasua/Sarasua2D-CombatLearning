@@ -21,6 +21,8 @@ struct AttackModifiers
     float projectileSpeedMultiplier = 1.f;
     int extraProjectiles = 0;
     int extraPierce = 0;
+    // After a hit, a shot can turn toward the nearest enemy it has not hit yet.
+    int bounces = 0;
 
     // A full circle of projectiles instead of a fan aimed one way.
     int ringProjectileCount = 0;

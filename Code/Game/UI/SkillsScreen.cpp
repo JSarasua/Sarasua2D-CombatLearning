@@ -10,6 +10,7 @@
 #include "Engine/Renderer/Renderer.hpp"
 #include "Engine/UI/UISystem.hpp"
 #include "Engine/Window/Window.hpp"
+#include "Game/Combat/SpinAttack.hpp"
 #include "Game/Learning/ActionRecorder.hpp"
 #include "Game/Learning/SkillLearning.hpp"
 #include "Game/Player/Player.hpp"
@@ -393,6 +394,22 @@ String SkillsScreen::DescribeEffect(const SkillDefinition& skill)
                               skill.m_effectRadius, skill.m_effectSeconds);
         break;
     case SkillEffect::Heal: text = String::Format("Heals %.0f", skill.m_effectAmount); break;
+    case SkillEffect::CallMeteor:
+        text = String::Format("x%.1f weapon damage in a %.0f radius where you aim, after %.1fs",
+                              skill.m_effectAmount, skill.m_effectRadius, skill.m_effectSeconds);
+        break;
+    case SkillEffect::LeapSlam:
+        text = String::Format("Leap up to %.0f, x%.1f weapon damage in a %.0f radius, stuns", skill.m_effectRange,
+                              skill.m_effectAmount, skill.m_effectRadius);
+        break;
+    case SkillEffect::BladeRush:
+        text = String::Format("Dash %.0f, x%.1f weapon damage to all you pass, can't be hit",
+                              skill.m_effectRange, skill.m_effectAmount);
+        break;
+    case SkillEffect::Whirlwind:
+        text = String::Format("Up to %.0fs; x%.1f weapon damage to each enemy within reach, every %.1fs",
+                              skill.m_effectSeconds, skill.m_effectAmount, SpinAttack::REHIT_SECONDS);
+        break;
     case SkillEffect::Dash:
         text = String::Format("x%.1f speed for %.2fs", skill.m_effectAmount, skill.m_effectSeconds);
         break;

@@ -20,6 +20,7 @@ struct AbilityContext
     WeaponKind m_weapon;
     Vec2 m_origin;
     Vec2 m_aimDirection;
+    Vec2 m_aimPoint;
     Vec2 m_moveDirection;
     float m_walkSpeed;
     const AbilityLoadout& m_loadout;
@@ -40,9 +41,9 @@ struct AbilityResults
 
 //-----------------------------------------------------------------------------------------
 // Fires whatever is equipped on right click, Q, E, R and shift: on press, or, for an ability
-// with a charge time, on release once charged. Each ability has its own cooldown, which
-// shortens as the ability levels up. A dash or roll is a burst of movement the player reads
-// back while it lasts.
+// with a charge time, the moment the charge is full. A spin lasts while its button is held.
+// Each ability has its own cooldown, which shortens as the ability levels up. A dash, roll,
+// leap or rush is a burst of movement the player reads back while it lasts.
 //-----------------------------------------------------------------------------------------
 class SlottedAbilityController
 {
@@ -58,7 +59,9 @@ public:
 
     bool IsMovementBurstActive() const;
     Vec2 GetMovementBurstVelocity() const;
-    bool IsRolling() const;
+    // Rolling, leaping or rushing: nothing can hurt the player.
+    bool IsUntouchable() const;
+    bool IsSpinning() const;
 
 private:
     struct MovementBurst
@@ -72,6 +75,15 @@ private:
                   const AbilityContext& context, AbilityResults& results);
     void Activate(SkillId skill, const AbilityContext& context, AbilityResults& results);
     void StartMovementBurst(const SkillDefinition& skill, const AbilityContext& context);
+    void StartMovementBurst(SkillEffect effect, const Vec2& velocity, float seconds);
+    void TickSpin(AbilitySlot slot, SkillId skill, const ButtonState& button, const AbilityContext& context);
+    void StartSpin(const SkillDefinition& skill, AbilitySlot slot, const AbilityContext& context);
+    void StartCooldown(const SkillDefinition& skill, const SkillBook& skills);
+    void LeapAndSlam(const SkillDefinition& skill, const AbilityContext& context);
+    void RushThrough(const SkillDefinition& skill, const AbilityContext& context);
+    // Where an ability aimed at a spot lands: the aim point, but no further than its range.
+    static Vec2 GetTargetInRange(const SkillDefinition& skill, const AbilityContext& context);
+    static void CallDownMeteor(const SkillDefinition& skill, const AbilityContext& context);
 
     static void PerformWeaponAttack(const SkillDefinition& skill, const AbilityContext& context);
     static void LaunchWave(const SkillDefinition& skill, const AbilityContext& context);
@@ -87,4 +99,5 @@ private:
     SkillId m_chargingSkill = SkillId::Dash;
     float m_chargedSeconds = 0.f;
     std::optional<MovementBurst> m_movementBurst;
+    std::optional<AbilitySlot> m_spinningSlot;
 };

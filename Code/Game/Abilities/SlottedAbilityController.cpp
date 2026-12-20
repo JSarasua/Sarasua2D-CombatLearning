@@ -70,9 +70,17 @@ Vec2 SlottedAbilityController::GetMovementBurstVelocity() const
 }
 
 //-----------------------------------------------------------------------------------------
-bool SlottedAbilityController::IsRolling() const
+bool SlottedAbilityController::IsUntouchable() const
 {
-    return m_movementBurst && m_movementBurst->m_effect == SkillEffect::Roll;
+    if (!m_movementBurst) return false;
+    const SkillEffect effect = m_movementBurst->m_effect;
+    return effect == SkillEffect::Roll || effect == SkillEffect::LeapSlam || effect == SkillEffect::BladeRush;
+}
+
+//-----------------------------------------------------------------------------------------
+bool SlottedAbilityController::IsSpinning() const
+{
+    return m_spinningSlot.has_value();
 }
 
 //-----------------------------------------------------------------------------------------
@@ -90,6 +98,12 @@ void SlottedAbilityController::TickSlot(AbilitySlot slot, const ButtonState& but
     const SkillDefinition& definition = SkillDefinition::Get(*skill);
     const bool isReady = m_cooldownSeconds[static_cast<int>(*skill)] <= 0.f;
 
+    if (definition.m_effect == SkillEffect::Whirlwind)
+    {
+        if (button.wasPressed && isReady && !m_spinningSlot) StartSpin(definition, slot, context);
+        TickSpin(slot, *skill, button, context);
+        return;
+    }
     if (definition.m_chargeSeconds <= 0.f)
     {
         if (button.wasPressed && isReady) Activate(*skill, context, results);
@@ -109,10 +123,12 @@ void SlottedAbilityController::TickSlot(AbilitySlot slot, const ButtonState& but
         m_chargingSlot.reset();
         return;
     }
+    // A full charge fires at once; letting go early wastes it.
     if (button.isDown) m_chargedSeconds += seconds;
-    if (button.wasReleased || !button.isDown)
+    const bool isFullyCharged = m_chargedSeconds >= definition.m_chargeSeconds;
+    if (isFullyCharged) Activate(*skill, context, results);
+    if (isFullyCharged || button.wasReleased || !button.isDown)
     {
-        if (m_chargedSeconds >= definition.m_chargeSeconds) Activate(*skill, context, results);
         m_chargingSlot.reset();
         m_chargedSeconds = 0.f;
     }
@@ -139,6 +155,17 @@ void SlottedAbilityController::Activate(SkillId skill, const AbilityContext& con
     case SkillEffect::FrostNova:
         CastFrostNova(definition, context);
         break;
+    case SkillEffect::CallMeteor:
+        CallDownMeteor(definition, context);
+        break;
+    case SkillEffect::LeapSlam:
+        LeapAndSlam(definition, context);
+        break;
+    case SkillEffect::BladeRush:
+        RushThrough(definition, context);
+        break;
+    case SkillEffect::Whirlwind:
+        return;
     case SkillEffect::Heal:
         results.m_healing += definition.m_effectAmount * power;
         break;
@@ -163,10 +190,55 @@ void SlottedAbilityController::Activate(SkillId skill, const AbilityContext& con
         if (context.m_skills.Knows(SkillId::Strength)) context.m_skills.RecordUse(SkillId::Strength);
     }
 
-    const int index = static_cast<int>(skill);
-    m_fullCooldownSeconds[index] = GetCooldownSeconds(definition, context.m_skills);
-    m_cooldownSeconds[index] = m_fullCooldownSeconds[index];
+    StartCooldown(definition, context.m_skills);
     context.m_skills.RecordUse(skill);
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::StartCooldown(const SkillDefinition& skill, const SkillBook& skills)
+{
+    const int index = static_cast<int>(skill.m_id);
+    m_fullCooldownSeconds[index] = GetCooldownSeconds(skill, skills);
+    m_cooldownSeconds[index] = m_fullCooldownSeconds[index];
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::StartSpin(const SkillDefinition& skill, AbilitySlot slot,
+                                         const AbilityContext& context)
+{
+    constexpr float MELEE_REACH_MULTIPLIER = 1.1f;
+    constexpr float KNOCKBACK = 140.f;
+    constexpr float RANGED_DAMAGE_MULTIPLIER = 0.6f;
+
+    const WeaponDefinition& weapon = WeaponDefinition::Get(context.m_weapon);
+    SpinAttack::Shape shape;
+    shape.m_isRanged = weapon.m_attackStyle == AttackStyle::Projectile;
+    shape.m_radius = weapon.m_reach * MELEE_REACH_MULTIPLIER;
+    shape.m_damage = GetStrikeDamage(skill, context);
+    shape.m_knockback = KNOCKBACK;
+    shape.m_seconds = skill.m_effectSeconds;
+    shape.m_color = weapon.m_color;
+
+    AttackModifiers shots;
+    shots.damageMultiplier = skill.m_effectAmount * RANGED_DAMAGE_MULTIPLIER *
+                             context.m_mastery.GetDamageMultiplier(context.m_weapon) *
+                             context.m_skills.GetPowerMultiplier(skill.m_id);
+    context.m_combat.StartSpin(shape, context.m_origin, weapon, shots);
+    m_spinningSlot = slot;
+    context.m_skills.RecordUse(skill.m_id);
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::TickSpin(AbilitySlot slot, SkillId skill, const ButtonState& button,
+                                        const AbilityContext& context)
+{
+    if (m_spinningSlot != slot) return;
+    const bool hasRunOut = !context.m_combat.IsSpinning();
+    if (button.isDown && !hasRunOut) return;
+
+    context.m_combat.StopSpin();
+    m_spinningSlot.reset();
+    StartCooldown(SkillDefinition::Get(skill), context.m_skills);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -175,13 +247,86 @@ void SlottedAbilityController::StartMovementBurst(const SkillDefinition& skill,
 {
     const Vec2 direction = context.m_moveDirection != Vec2::ZERO ? context.m_moveDirection
                                                                  : context.m_aimDirection;
-    MovementBurst burst;
-    burst.m_effect = skill.m_effect;
-    burst.m_velocity = direction.GetNormalized() * context.m_walkSpeed * skill.m_effectAmount;
-    burst.m_secondsLeft = skill.m_effectSeconds;
-    m_movementBurst = burst;
-
+    StartMovementBurst(skill.m_effect, direction.GetNormalized() * context.m_walkSpeed * skill.m_effectAmount,
+                       skill.m_effectSeconds);
     context.m_followUp.Open(skill.m_effect, skill.m_effectSeconds);
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::StartMovementBurst(SkillEffect effect, const Vec2& velocity, float seconds)
+{
+    MovementBurst burst;
+    burst.m_effect = effect;
+    burst.m_velocity = velocity;
+    burst.m_secondsLeft = seconds;
+    m_movementBurst = burst;
+}
+
+//-----------------------------------------------------------------------------------------
+Vec2 SlottedAbilityController::GetTargetInRange(const SkillDefinition& skill, const AbilityContext& context)
+{
+    const Vec2 toAim = context.m_aimPoint - context.m_origin;
+    if (toAim.GetLength() <= skill.m_effectRange) return context.m_aimPoint;
+    return context.m_origin + toAim.GetNormalized() * skill.m_effectRange;
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::CallDownMeteor(const SkillDefinition& skill, const AbilityContext& context)
+{
+    constexpr float KNOCKBACK = 500.f;
+    DelayedBlast::Shape shape;
+    shape.m_target = GetTargetInRange(skill, context);
+    shape.m_radius = skill.m_effectRadius;
+    shape.m_damage = GetStrikeDamage(skill, context);
+    shape.m_knockback = KNOCKBACK;
+    shape.m_delaySeconds = skill.m_effectSeconds;
+    shape.m_isFallingFromAbove = true;
+    shape.m_color = Rgba8::FromHex(0xFF8A3DFF);
+    context.m_combat.CallDownBlast(shape);
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::LeapAndSlam(const SkillDefinition& skill, const AbilityContext& context)
+{
+    constexpr float KNOCKBACK = 260.f;
+    constexpr float STUN_SECONDS = 1.f;
+
+    const Vec2 landing = GetTargetInRange(skill, context);
+    StartMovementBurst(SkillEffect::LeapSlam, (landing - context.m_origin) / skill.m_effectSeconds,
+                       skill.m_effectSeconds);
+
+    DelayedBlast::Shape shape;
+    shape.m_target = landing;
+    shape.m_radius = skill.m_effectRadius;
+    shape.m_damage = GetStrikeDamage(skill, context);
+    shape.m_knockback = KNOCKBACK;
+    shape.m_delaySeconds = skill.m_effectSeconds;
+    shape.m_slowFraction = 1.f;
+    shape.m_slowSeconds = STUN_SECONDS;
+    shape.m_color = WeaponDefinition::Get(context.m_weapon).m_color;
+    context.m_combat.CallDownBlast(shape);
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::RushThrough(const SkillDefinition& skill, const AbilityContext& context)
+{
+    constexpr float OVERSHOOT = 40.f;
+    constexpr float KNOCKBACK = 120.f;
+
+    const float speed = skill.m_effectRange / skill.m_effectSeconds;
+    StartMovementBurst(SkillEffect::BladeRush, context.m_aimDirection * speed, skill.m_effectSeconds);
+
+    TravellingWave::Launch cut;
+    cut.m_origin = context.m_origin;
+    cut.m_direction = context.m_aimDirection;
+    cut.m_startWidth = skill.m_effectWidth;
+    cut.m_endWidth = skill.m_effectWidth;
+    cut.m_speed = speed;
+    cut.m_range = skill.m_effectRange + OVERSHOOT;
+    cut.m_damage = GetStrikeDamage(skill, context);
+    cut.m_knockback = KNOCKBACK;
+    cut.m_color = WeaponDefinition::Get(context.m_weapon).m_color;
+    context.m_combat.LaunchWave(cut);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -255,8 +400,9 @@ void SlottedAbilityController::RaiseWards(const SkillDefinition& skill, const Ab
 void SlottedAbilityController::CastFrostNova(const SkillDefinition& skill, const AbilityContext& context)
 {
     constexpr float KNOCKBACK = 250.f;
+    constexpr float FROST_SLOW_FRACTION = 0.55f;
     context.m_combat.PerformBurst(context.m_origin, skill.m_effectRadius, GetStrikeDamage(skill, context),
-                                  KNOCKBACK, Rgba8::FromHex(0x9FE8FFFF), skill.m_effectSeconds);
+                                  KNOCKBACK, Rgba8::FromHex(0x9FE8FFFF), FROST_SLOW_FRACTION, skill.m_effectSeconds);
 }
 
 //-----------------------------------------------------------------------------------------

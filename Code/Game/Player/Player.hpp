@@ -29,6 +29,8 @@ public:
 
     void Tick(const PlayerCommand& command, float seconds, CombatSystem& combat);
     std::vector<SkillId> TryLearnSkills(RandomNumberGenerator& rng);
+    // For trying things out: every skill at once, each equipped where it fits.
+    void LearnEverything();
     void NoteSurrounded(float seconds);
     void NoteCloseCall(float seconds);
     void RecordAction(ActionKind kind, float amount);
@@ -48,7 +50,7 @@ public:
     float GetHealth() const;
     float GetMaxHealth() const;
     bool IsDead() const;
-    bool IsRolling() const;
+    bool IsUntouchable() const;
 
     const WeaponInventory& GetWeapons() const;
     const ActionRecorder& GetRecorder() const;
@@ -74,6 +76,7 @@ private:
     static constexpr float RADIUS = 16.f;
     static constexpr float MAX_HEALTH = 100.f;
     static constexpr float WALK_SPEED = 220.f;
+    static constexpr float SPINNING_WALK_FRACTION = 0.7f;
     static constexpr float INVULNERABLE_SECONDS_AFTER_HIT = 0.6f;
 
     Vec2 m_position;

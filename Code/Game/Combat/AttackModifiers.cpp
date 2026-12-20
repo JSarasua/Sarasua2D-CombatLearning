@@ -13,6 +13,7 @@ AttackModifiers AttackModifiers::CombinedWith(const AttackModifiers& other) cons
     combined.projectileSpeedMultiplier *= other.projectileSpeedMultiplier;
     combined.extraProjectiles += other.extraProjectiles;
     combined.extraPierce += other.extraPierce;
+    combined.bounces += other.bounces;
     combined.ringProjectileCount = Max(combined.ringProjectileCount, other.ringProjectileCount);
     if (other.arcRadians) combined.arcRadians = other.arcRadians;
     if (other.color) combined.color = other.color;

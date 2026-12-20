@@ -35,6 +35,8 @@ set(GAME_SOURCES
         Code/Game/Combat/AttackModifiers.hpp
         Code/Game/Combat/CombatSystem.cpp
         Code/Game/Combat/CombatSystem.hpp
+        Code/Game/Combat/DelayedBlast.cpp
+        Code/Game/Combat/DelayedBlast.hpp
         Code/Game/Combat/HitTally.cpp
         Code/Game/Combat/HitTally.hpp
         Code/Game/Combat/ImpactEffects.cpp
@@ -43,6 +45,8 @@ set(GAME_SOURCES
         Code/Game/Combat/MeleeSwing.hpp
         Code/Game/Combat/Projectile.cpp
         Code/Game/Combat/Projectile.hpp
+        Code/Game/Combat/SpinAttack.cpp
+        Code/Game/Combat/SpinAttack.hpp
         Code/Game/Combat/TravellingWave.cpp
         Code/Game/Combat/TravellingWave.hpp
         Code/Game/Combat/WardRing.cpp

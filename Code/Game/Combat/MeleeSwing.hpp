@@ -25,11 +25,10 @@ public:
     static MeleeSwing MakeBlade(const Vec2& origin, const Vec2& aimDirection, float reach, float arcRadians,
                                 float damage, float knockback, const Rgba8& color, float sweepSign,
                                 AttackSource source);
-    // A burst with chillSeconds above 0 also slows what it hits by CHILL_SLOW_FRACTION.
+    // A burst also slows what it hits by slowFraction for slowSeconds; 1 stops it dead.
     static MeleeSwing MakeBurst(const Vec2& origin, float radius, float damage, float knockback,
-                                const Rgba8& color, float chillSeconds, AttackSource source);
-
-    static constexpr float CHILL_SLOW_FRACTION = 0.55f;
+                                const Rgba8& color, float slowFraction, float slowSeconds,
+                                AttackSource source);
 
     void Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally);
     bool IsFinished() const;
@@ -73,7 +72,8 @@ private:
     Rgba8 m_color;
     float m_sweepSign = 1.f;
     AttackSource m_source = AttackSource::BasicAttack;
-    float m_chillSeconds = 0.f;
+    float m_slowFraction = 0.f;
+    float m_slowSeconds = 0.f;
     float m_sweepSeconds = 0.f;
     float m_elapsedSeconds = 0.f;
     std::vector<int> m_hitMobIds;

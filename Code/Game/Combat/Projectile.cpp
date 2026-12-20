@@ -15,6 +15,7 @@ Projectile::Projectile(const Launch& launch)
     , m_position(launch.m_position)
     , m_remainingRange(launch.m_range)
     , m_remainingPierces(launch.m_pierceCount)
+    , m_remainingBounces(launch.m_bounceCount)
 {
 }
 
@@ -52,6 +53,7 @@ void Projectile::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, 
                                 m_launch.m_damage, m_launch.m_color);
         tally.CountHit(m_launch.m_source);
         m_hitMobIds.push_back(mob.GetId());
+        if (m_remainingBounces > 0 && TryBounce(swarm)) return;
         if (m_remainingPierces-- <= 0)
         {
             m_isSpent = true;
@@ -89,6 +91,28 @@ void Projectile::Render() const
 bool Projectile::HasAlreadyHit(int mobId) const
 {
     return std::find(m_hitMobIds.begin(), m_hitMobIds.end(), mobId) != m_hitMobIds.end();
+}
+
+//-----------------------------------------------------------------------------------------
+bool Projectile::TryBounce(const MobSwarm& swarm)
+{
+    const Mob* nearest = nullptr;
+    float nearestDistance = BOUNCE_RANGE;
+    for (const Mob& mob : swarm.GetMobs())
+    {
+        if (mob.IsDead() || HasAlreadyHit(mob.GetId())) continue;
+        const float distance = mob.GetPosition().GetDistanceTo(m_position);
+        if (distance >= nearestDistance) continue;
+        nearest = &mob;
+        nearestDistance = distance;
+    }
+    if (!nearest) return false;
+
+    --m_remainingBounces;
+    m_launch.m_direction = (nearest->GetPosition() - m_position).GetNormalized();
+    m_launch.m_damage *= DAMAGE_GAIN_PER_BOUNCE;
+    m_remainingRange = BOUNCE_RANGE;
+    return true;
 }
 
 //-----------------------------------------------------------------------------------------

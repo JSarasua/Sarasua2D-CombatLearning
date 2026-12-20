@@ -1,11 +1,15 @@
 #include <doctest/doctest.h>
 
+#include "Game/Combat/DelayedBlast.hpp"
 #include "Game/Combat/HitTally.hpp"
 #include "Game/Combat/ImpactEffects.hpp"
+#include "Game/Combat/Projectile.hpp"
+#include "Game/Combat/SpinAttack.hpp"
 #include "Game/Combat/TravellingWave.hpp"
 #include "Game/Combat/WardRing.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
 #include "Game/Player/ArcaneShield.hpp"
+#include "Game/World/WorldMap.hpp"
 
 //-----------------------------------------------------------------------------------------
 static TravellingWave::Launch MakeWaveToTheRight()
@@ -122,4 +126,82 @@ TEST_CASE("a slowed mob walks slower until the slow wears off")
 
     mob.Idle(1.f);
     CHECK_FALSE(mob.IsSlowed());
+}
+
+TEST_CASE("a bouncing shot turns to the nearest enemy it has not hit, harder each time")
+{
+    MobSwarm mobs;
+    mobs.Spawn(MobKind::Shambler, Vec2(60.f, 0.f), MobAlertness::Idle);
+    mobs.Spawn(MobKind::Shambler, Vec2(60.f, 200.f), MobAlertness::Idle);
+    mobs.Spawn(MobKind::Shambler, Vec2(260.f, 200.f), MobAlertness::Idle);
+    ImpactEffects impacts;
+    HitTally tally;
+    const WorldMap world;
+
+    Projectile::Launch launch;
+    launch.m_direction = Vec2(1.f, 0.f);
+    launch.m_speed = 600.f;
+    launch.m_range = 400.f;
+    launch.m_radius = 6.f;
+    launch.m_damage = 1.f;
+    launch.m_bounceCount = 5;
+    Projectile arrow(launch);
+    for (int frame = 0; frame < 240 && !arrow.IsSpent(); ++frame)
+    {
+        arrow.Update(1.f / 60.f, mobs, impacts, tally, world);
+    }
+
+    CHECK(tally.GetHits(AttackSource::BasicAttack) == 3);
+}
+
+TEST_CASE("a blade spin strikes each mob in reach again and again until it is stopped")
+{
+    MobSwarm mobs;
+    mobs.Spawn(MobKind::Brute, Vec2(50.f, 0.f), MobAlertness::Idle);
+    ImpactEffects impacts;
+    HitTally tally;
+
+    SpinAttack::Shape shape;
+    shape.m_radius = 100.f;
+    shape.m_damage = 1.f;
+    shape.m_seconds = 3.f;
+    SpinAttack spin(shape, Vec2::ZERO);
+    for (int frame = 0; frame < 60; ++frame)
+    {
+        spin.Update(1.f / 60.f, mobs, impacts, tally);
+    }
+    CHECK(tally.GetHits(AttackSource::Ability) >= 3);
+
+    spin.Stop();
+    CHECK(spin.IsFinished());
+}
+
+TEST_CASE("a ranged spin hands out one shot direction per volley")
+{
+    MobSwarm mobs;
+    ImpactEffects impacts;
+    HitTally tally;
+    SpinAttack::Shape shape;
+    shape.m_isRanged = true;
+    shape.m_seconds = 3.f;
+    SpinAttack spin(shape, Vec2::ZERO);
+
+    spin.Update(SpinAttack::VOLLEY_SECONDS * 3.5f, mobs, impacts, tally);
+    int shots = 0;
+    while (spin.TakeVolleyDirection())
+    {
+        ++shots;
+    }
+    CHECK(shots == 4);
+}
+
+TEST_CASE("a delayed blast lands only once its wait is over")
+{
+    DelayedBlast::Shape shape;
+    shape.m_delaySeconds = 0.5f;
+    DelayedBlast blast(shape);
+    blast.Update(0.3f);
+    CHECK_FALSE(blast.HasLanded());
+    blast.Update(0.3f);
+    CHECK(blast.HasLanded());
 }

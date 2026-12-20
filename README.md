@@ -23,11 +23,11 @@ weapon brings its loadout with it. Shift is shared.
 |---|---|
 | chaining attacks standing still, per weapon | that weapon's standing combo (Cleave, Flurry, Volley, Arcane Barrage) |
 | chaining attacks while moving, per weapon | that weapon's moving combo (Rushing Strikes, Dancing Blade, Quickdraw, Nova Step) |
-| holding left click, per weapon | that weapon's heavy attack on right click (Crushing Blow, Lunge, Piercing Shot, Meteor) |
+| holding left click, per weapon | that weapon's heavy attack on right click, which fires the moment it is charged: Leap Slam (leap to where you aim, stun), Blade Rush (dash through enemies), Ricochet Arrow (bounces between enemies), Meteor (falls where you aim) |
 | moving | Dash (`Shift`) |
 | taking damage | Roll (`Shift`, can't be hit mid-roll), and later Second Wind (`E`); with the Staff, Arcane Shield (`E`) |
 | attacking right after a dash or roll | Dash Strike / Roll Strike: the next attack changes |
-| attacking while moving | Whirlwind (`R`) |
+| attacking while moving | Whirlwind (`R`): hold to spin; bow and staff spray shots in a spiral |
 | heavy attacks | Shockwave (`Q`): a wave that rolls forward through everything in its path |
 | being surrounded with the Staff | Orbiting Wards (`E`): orbs circle you and strike what they touch |
 | letting enemies within arm's length with the Staff | Frost Nova (`Q`): a blast that slows |

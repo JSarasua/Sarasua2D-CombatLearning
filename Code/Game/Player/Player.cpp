@@ -30,7 +30,7 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
     TickAim(command);
 
     const WeaponKind weapon = m_weapons.GetHeld();
-    const AbilityContext abilityContext{weapon,           m_position, m_aimDirection,
+    const AbilityContext abilityContext{weapon,           m_position, m_aimDirection, command.aimWorldPosition,
                                         command.moveDirection, WALK_SPEED, GetLoadout(),
                                         m_recorder,       m_skills,   m_mastery,
                                         combat,           m_followUp};
@@ -39,8 +39,9 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
     if (results.m_shieldAmount > 0.f) m_shield.Raise(results.m_shieldAmount, results.m_shieldSeconds);
 
     TickMovement(command, seconds);
-    combat.MoveWardsTo(m_position);
+    combat.FollowPlayerTo(m_position);
 
+    if (m_slottedAbilities.IsSpinning()) return;
     const AttackContext attackContext{weapon,   m_position, m_aimDirection, isMoving, m_recorder,
                                       m_skills, m_mastery,  combat,         m_followUp};
     m_primaryAttack.Tick(command.GetSlotButton(AbilitySlot::PrimaryAttack), seconds,
@@ -102,9 +103,21 @@ std::vector<SkillId> Player::TryLearnSkills(RandomNumberGenerator& rng)
 }
 
 //-----------------------------------------------------------------------------------------
+void Player::LearnEverything()
+{
+    for (int index = 0; index < SKILL_COUNT; ++index)
+    {
+        const SkillId skill = static_cast<SkillId>(index);
+        if (m_skills.Knows(skill)) continue;
+        m_skills.Learn(skill);
+        m_loadouts.EquipNewlyLearned(skill);
+    }
+}
+
+//-----------------------------------------------------------------------------------------
 float Player::TakeContactDamage(float damage)
 {
-    if (m_invulnerableSeconds > 0.f || IsRolling() || IsDead()) return 0.f;
+    if (m_invulnerableSeconds > 0.f || IsUntouchable() || IsDead()) return 0.f;
     m_invulnerableSeconds = INVULNERABLE_SECONDS_AFTER_HIT;
 
     const WeaponKind weapon = m_weapons.GetHeld();
@@ -158,9 +171,9 @@ bool Player::IsDead() const
 }
 
 //-----------------------------------------------------------------------------------------
-bool Player::IsRolling() const
+bool Player::IsUntouchable() const
 {
-    return m_slottedAbilities.IsRolling();
+    return m_slottedAbilities.IsUntouchable();
 }
 
 //-----------------------------------------------------------------------------------------
@@ -218,7 +231,7 @@ void Player::Render() const
     const bool isFlashing = m_invulnerableSeconds > 0.f &&
                             static_cast<int>(m_invulnerableSeconds * 20.f) % 2 == 0;
     Rgba8 bodyColor = isFlashing ? Rgba8::WHITE : Rgba8::FromHex(0x4A9CFFFF);
-    if (IsRolling()) bodyColor = bodyColor.WithAlpha(110);
+    if (IsUntouchable()) bodyColor = bodyColor.WithAlpha(110);
 
     if (m_slottedAbilities.IsMovementBurstActive())
     {
@@ -265,9 +278,10 @@ void Player::TickMovement(const PlayerCommand& command, float seconds)
     const bool isMoving = command.moveDirection != Vec2::ZERO;
     if (isMoving) m_recorder.Record(ActionKind::MovingSeconds, seconds);
 
+    const float walkSpeed = m_slottedAbilities.IsSpinning() ? WALK_SPEED * SPINNING_WALK_FRACTION : WALK_SPEED;
     const Vec2 velocity = m_slottedAbilities.IsMovementBurstActive()
                               ? m_slottedAbilities.GetMovementBurstVelocity()
-                              : command.moveDirection * WALK_SPEED;
+                              : command.moveDirection * walkSpeed;
     m_position += velocity * seconds;
 }
 

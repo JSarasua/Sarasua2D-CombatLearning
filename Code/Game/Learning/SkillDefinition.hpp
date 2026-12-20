@@ -68,6 +68,10 @@ enum class SkillEffect
     OrbitingWards,
     ArcaneShield,
     FrostNova,       // a burst around the player that also slows
+    CallMeteor,      // a blast that falls on the aimed spot after a moment
+    LeapSlam,        // leap to the aimed spot, untouchable, and slam down, stunning
+    BladeRush,       // dash through enemies, untouchable, cutting everything on the way
+    Whirlwind,       // spin while the button is held, striking all around
     Dash,
     Roll,
     FasterLockpicking,
@@ -117,10 +121,12 @@ struct SkillDefinition
     // Healing, burst speed, lockpick speed, damage shielded, or, for an ability that strikes,
     // its damage as a multiple of the held weapon's.
     float m_effectAmount = 0.f;
-    float m_effectSeconds = 0.f;  // how long a dash, roll, ward, shield or chill lasts
+    // How long a dash, roll, leap, ward, shield or chill lasts, how long a meteor takes to
+    // fall, or the longest a spin can be held.
+    float m_effectSeconds = 0.f;
     float m_effectRadius = 0.f;   // a burst's radius, or how far from the player wards circle
-    float m_effectRange = 0.f;    // how far a wave rolls
-    float m_effectWidth = 0.f;    // how wide a wave is at the end of its roll
+    float m_effectRange = 0.f;    // how far a wave rolls, a leap or rush goes, or a meteor can be cast
+    float m_effectWidth = 0.f;    // how wide a wave is at the end of its roll, or a rush cuts
     int m_effectCount = 0;        // how many wards
 
     // The attack a WeaponAttack ability or a FollowUp makes.

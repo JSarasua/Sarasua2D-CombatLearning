@@ -147,6 +147,7 @@ void Game::StartRun(const RunChoice& choice)
 {
     const unsigned int seed = m_autoPilot ? 1u : std::random_device{}();
     m_run = std::make_unique<Run>(choice.m_mode, choice.m_weapon, seed);
+    if (m_options.m_learnsEverything) m_run->GetPlayer().LearnEverything();
     m_announcements.Clear();
     m_isPaused = false;
     m_screen = GameScreen::Playing;
