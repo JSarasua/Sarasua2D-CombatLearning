@@ -14,6 +14,7 @@
 #include "Game/Learning/ActionRecorder.hpp"
 #include "Game/Learning/SkillLearning.hpp"
 #include "Game/Player/Player.hpp"
+#include "Game/Player/RotationResources.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
@@ -405,6 +406,10 @@ String SkillsScreen::DescribeEffect(const SkillDefinition& skill)
     case SkillEffect::BladeRush:
         text = String::Format("Dash %.0f, x%.1f weapon damage to all you pass, can't be hit",
                               skill.m_effectRange, skill.m_effectAmount);
+        break;
+    case SkillEffect::BattleFury:
+        text = String::Format("For %.0fs: x%.1f damage, faster attacks, double Momentum", skill.m_effectSeconds,
+                              RotationResources::FURY_DAMAGE_MULTIPLIER);
         break;
     case SkillEffect::Whirlwind:
         text = String::Format("Up to %.0fs; x%.1f weapon damage to each enemy within reach, every %.1fs",

@@ -59,6 +59,11 @@ Opportunity, which lets you use Opportunity (`E`): a huge blow that also readies
 Strike. Battle Fury (`R`) is the big cooldown: 10 seconds of harder, faster hits and double
 Momentum. Press `C` on the menu to switch styles.
 
+Every finished run makes an anonymous play report (choices, outcome, skills learned and
+used, weapons held, who did the damage) for balancing. The desktop build saves them in a
+`PlayData` folder; the browser build sends them to the play-data server in
+`Server/PlayData` once it is set up, and players can turn that off in the Esc menu.
+
 Everything is drawn with shapes for now. No art yet.
 
 | | |

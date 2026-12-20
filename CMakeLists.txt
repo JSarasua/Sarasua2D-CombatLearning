@@ -80,6 +80,12 @@ set(GAME_SOURCES
         Code/Game/Mobs/MobSwarm.hpp
         Code/Game/Mobs/WaveDirector.cpp
         Code/Game/Mobs/WaveDirector.hpp
+        Code/Game/PlayData/JsonWriter.cpp
+        Code/Game/PlayData/JsonWriter.hpp
+        Code/Game/PlayData/PlayDataSink.cpp
+        Code/Game/PlayData/PlayDataSink.hpp
+        Code/Game/PlayData/PlayReport.cpp
+        Code/Game/PlayData/PlayReport.hpp
         Code/Game/Player/ArcaneShield.cpp
         Code/Game/Player/ArcaneShield.hpp
         Code/Game/Player/Player.cpp
@@ -96,6 +102,8 @@ set(GAME_SOURCES
         Code/Game/Run/CombatStyle.hpp
         Code/Game/Run/Run.cpp
         Code/Game/Run/Run.hpp
+        Code/Game/Run/RunStats.cpp
+        Code/Game/Run/RunStats.hpp
         Code/Game/Run/ExpeditionMap.cpp
         Code/Game/Run/ExpeditionMap.hpp
         Code/Game/Run/ExpeditionMode.cpp
@@ -152,6 +160,19 @@ source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/Code" PREFIX "" FILES ${GAME_SOUR
 target_include_directories(CombatLearningGame PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Code")
 target_link_libraries(CombatLearningGame PUBLIC Engine2D)
 
+# Play reports say which build they came from, and the browser build sends them to the
+# play-data server named here (see Server/PlayData). Empty sends nothing.
+set(PLAY_DATA_URL "" CACHE STRING "Where the browser build sends play reports; empty sends none")
+execute_process(COMMAND git rev-parse --short HEAD
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        OUTPUT_VARIABLE GAME_GIT_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if (NOT GAME_GIT_COMMIT)
+    set(GAME_GIT_COMMIT "unknown")
+endif ()
+target_compile_definitions(CombatLearningGame PRIVATE
+        GAME_VERSION="${PROJECT_VERSION}-${GAME_GIT_COMMIT}"
+        PLAY_DATA_URL="${PLAY_DATA_URL}")
+
 add_executable(CombatLearning Code/Game/Main.cpp)
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/Code" PREFIX "" FILES Code/Game/Main.cpp)
 target_link_libraries(CombatLearning PRIVATE CombatLearningGame)
@@ -178,7 +199,8 @@ set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" PROPERTY VS_STARTUP_PROJECT
 if (EMSCRIPTEN)
     set_target_properties(CombatLearning PROPERTIES OUTPUT_NAME index SUFFIX ".html")
     target_link_options(CombatLearning PRIVATE
-            "--shell-file=${CMAKE_CURRENT_SOURCE_DIR}/Web/Shell.html")
+            "--shell-file=${CMAKE_CURRENT_SOURCE_DIR}/Web/Shell.html"
+            -sFETCH=1)
     set_property(TARGET CombatLearning APPEND PROPERTY LINK_DEPENDS
             "${CMAKE_CURRENT_SOURCE_DIR}/Web/Shell.html")
     return()

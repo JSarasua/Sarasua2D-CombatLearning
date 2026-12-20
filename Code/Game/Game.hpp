@@ -5,6 +5,8 @@
 #include "Engine/Core/String.hpp"
 #include "Game/Input/AutoPilot.hpp"
 #include "Game/Input/PlayerCommandReader.hpp"
+#include "Game/PlayData/PlayDataSink.hpp"
+#include "Game/PlayData/PlayReport.hpp"
 #include "Game/Rendering/GameCamera.hpp"
 #include "Game/Run/Run.hpp"
 #include "Game/Simulation/FixedTimestep.hpp"
@@ -63,6 +65,8 @@ private:
     // Esc closes whatever menu is up; with none up, it opens the options menu.
     void HandleEscape();
     void ApplyOptionsChoice(OptionsChoice choice);
+    // Autopilot runs are tests, not play, so they are never reported.
+    void ReportRun(RunOutcome outcome);
     void TickRun(float deltaSeconds);
     bool IsRunAdvancing() const;
     void ApplyLoadoutChange(const LoadoutChange& change);
@@ -84,6 +88,7 @@ private:
     SkillsScreen m_skillsScreen;
     RunOverScreen m_runOverScreen;
     OptionsMenu m_optionsMenu;
+    PlayDataSink m_playData;
 
     bool m_isPaused = false;
     bool m_isSkillsScreenOpen = false;

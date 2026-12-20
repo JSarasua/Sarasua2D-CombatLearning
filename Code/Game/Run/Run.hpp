@@ -10,6 +10,7 @@
 #include "Game/Player/Player.hpp"
 #include "Game/Run/GameMode.hpp"
 #include "Game/Run/RunMode.hpp"
+#include "Game/Run/RunStats.hpp"
 #include "Game/Weapons/WeaponPickup.hpp"
 #include "Game/World/NavigationField.hpp"
 #include "Game/World/WorldInteractions.hpp"
@@ -34,6 +35,9 @@ public:
     float GetElapsedSeconds() const;
     int GetKillCount() const;
     GameMode GetGameMode() const;
+    WeaponKind GetStartingWeapon() const;
+    const RunStats& GetStats() const;
+    void NoteLoadoutChange();
     const RunMode& GetMode() const;
     const WorldMap& GetWorld() const;
     const WorldInteractions& GetInteractions() const;
@@ -66,6 +70,7 @@ private:
     static constexpr float SECONDS_BETWEEN_NAVIGATION_REBUILDS = 0.25f;
 
     GameMode m_gameMode;
+    WeaponKind m_startingWeapon;
     RandomNumberGenerator m_rng;
     WorldMap m_world;
     std::unique_ptr<RunMode> m_mode;
@@ -80,4 +85,5 @@ private:
     float m_elapsedSeconds = 0.f;
     float m_secondsUntilLearningCheck = 0.f;
     int m_killCount = 0;
+    RunStats m_stats;
 };

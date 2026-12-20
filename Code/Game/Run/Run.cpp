@@ -16,6 +16,7 @@
 //-----------------------------------------------------------------------------------------
 Run::Run(GameMode mode, CombatStyle style, WeaponKind startingWeapon, unsigned int seed)
     : m_gameMode(mode)
+    , m_startingWeapon(startingWeapon)
     , m_rng(seed)
     , m_mode(MakeMode(mode, m_world, m_rng))
     , m_player(startingWeapon, m_mode->GetStartPosition(), style)
@@ -49,6 +50,26 @@ void Run::Tick(const PlayerCommand& command, float seconds)
     CollectDeadMobs();
     CollectPickups();
     TickLearning(seconds);
+    m_stats.Tick(seconds, m_elapsedSeconds, m_player.GetWeapons().GetHeld(), m_killCount, m_player.GetHealth(),
+                 static_cast<int>(m_player.GetSkills().GetLearnedSkills().size()));
+}
+
+//-----------------------------------------------------------------------------------------
+WeaponKind Run::GetStartingWeapon() const
+{
+    return m_startingWeapon;
+}
+
+//-----------------------------------------------------------------------------------------
+const RunStats& Run::GetStats() const
+{
+    return m_stats;
+}
+
+//-----------------------------------------------------------------------------------------
+void Run::NoteLoadoutChange()
+{
+    m_stats.NoteLoadoutChange();
 }
 
 //-----------------------------------------------------------------------------------------
@@ -176,6 +197,7 @@ void Run::TickLearning(float seconds)
     for (SkillId skill : m_player.TryLearnSkills(m_rng))
     {
         const SkillDefinition& definition = SkillDefinition::Get(skill);
+        m_stats.NoteSkillLearned(skill, m_elapsedSeconds);
         m_announcements.push_back(
             String::Format("Learned %s: %s", definition.m_name, definition.m_description));
     }
@@ -188,7 +210,10 @@ void Run::ApplyContactDamage()
     for (Mob& mob : m_mobs.GetMobs())
     {
         if (!mob.GetBody().Overlaps(playerBody)) continue;
+        const float healthBefore = m_player.GetHealth();
         const float reflected = m_player.TakeContactDamage(mob.GetDefinition().m_contactDamage);
+        const float damageTaken = healthBefore - m_player.GetHealth();
+        if (damageTaken > 0.f) m_stats.NoteDamageTaken(mob.GetKind(), damageTaken);
         if (reflected > 0.f) mob.TakeDamage(reflected, mob.GetPosition() - playerBody.center, 300.f);
 
         Disc2 mobBody = mob.GetBody();
@@ -228,6 +253,7 @@ void Run::CollectDeadMobs()
     for (const Mob& mob : m_mobs.TakeDeadMobs())
     {
         ++m_killCount;
+        m_stats.NoteKill(mob.GetKind());
         TryDropWeapon(mob);
     }
 }

@@ -52,8 +52,11 @@ jobs:
 
       - name: Build
         working-directory: Sarasua2D-CombatLearning
+        env:
+          # Where play reports go; unset sends none. See Server/PlayData/README.md.
+          PLAY_DATA_URL: ${{ vars.PLAY_DATA_URL }}
         run: |
-          cmake --preset web
+          cmake --preset web -DPLAY_DATA_URL="$PLAY_DATA_URL"
           cmake --build --preset web
 
       - uses: actions/upload-pages-artifact@v3

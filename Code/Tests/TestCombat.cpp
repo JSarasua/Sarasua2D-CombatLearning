@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 
+#include <string>
+
 #include "Game/Combat/DelayedBlast.hpp"
 #include "Game/Combat/HitTally.hpp"
 #include "Game/Combat/ImpactEffects.hpp"
@@ -7,10 +9,15 @@
 #include "Game/Combat/SpinAttack.hpp"
 #include "Game/Combat/TravellingWave.hpp"
 #include "Game/Combat/WardRing.hpp"
+#include "Game/Input/PlayerCommand.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
+#include "Game/PlayData/JsonWriter.hpp"
+#include "Game/PlayData/PlayReport.hpp"
 #include "Game/Player/ArcaneShield.hpp"
 #include "Game/Player/Player.hpp"
 #include "Game/Player/RotationResources.hpp"
+#include "Game/Run/Run.hpp"
+#include "Game/Run/RunStats.hpp"
 #include "Game/World/WorldMap.hpp"
 
 //-----------------------------------------------------------------------------------------
@@ -257,4 +264,57 @@ TEST_CASE("a rotation player starts with the whole kit on its buttons")
     CHECK_FALSE(player.GetSlottedAbilities().IsUsable(SkillId::Finisher, player.GetRotation()));
     CHECK_FALSE(player.GetSlottedAbilities().IsUsable(SkillId::Opportunity, player.GetRotation()));
     CHECK(player.GetSlottedAbilities().IsUsable(SkillId::PowerStrike, player.GetRotation()));
+}
+
+TEST_CASE("the JSON writer separates values with commas and escapes text")
+{
+    JsonWriter json;
+    json.BeginObject();
+    json.Write("name", "say \"hi\"");
+    json.Write("count", 3);
+    json.Write("ok", true);
+    json.BeginArray("list");
+    json.BeginObject();
+    json.Write("seconds", 1.5f);
+    json.EndObject();
+    json.BeginObject();
+    json.EndObject();
+    json.EndArray();
+    json.EndObject();
+    CHECK(json.GetText() == String("{\"name\":\"say \\\"hi\\\"\",\"count\":3,\"ok\":true,\"list\":[{\"seconds\":1.50},{}]}"));
+}
+
+TEST_CASE("run stats take a snapshot every so often and remember who hit last")
+{
+    RunStats stats;
+    for (int tick = 0; tick < 70 * 60; ++tick)
+    {
+        stats.Tick(1.f / 60.f, static_cast<float>(tick) / 60.f, WeaponKind::Bow, tick / 60, 100.f, 2);
+    }
+    CHECK(stats.GetSnapshots().size() == 2);
+    CHECK(stats.GetSecondsHeld(WeaponKind::Bow) == doctest::Approx(70.f).epsilon(0.01));
+
+    stats.NoteDamageTaken(MobKind::Runner, 5.f);
+    stats.NoteDamageTaken(MobKind::Brute, 20.f);
+    CHECK(stats.GetLastAttacker() == MobKind::Brute);
+    CHECK(stats.GetDamageTakenFrom(MobKind::Brute) == 20.f);
+}
+
+TEST_CASE("a play report names the run's choices and how it ended")
+{
+    Run run(GameMode::Survival, CombatStyle::Rotation, WeaponKind::Bow, 1u);
+    PlayerCommand idle;
+    for (int tick = 0; tick < 120; ++tick)
+    {
+        run.Tick(idle, 1.f / 60.f);
+    }
+
+    const String report = PlayReport::Build(run, RunOutcome::LeftRun);
+    const std::string text = report.c_str();
+    CHECK(text.front() == '{');
+    CHECK(text.back() == '}');
+    CHECK(text.find("\"combatStyle\":\"Rotation\"") != std::string::npos);
+    CHECK(text.find("\"startingWeapon\":\"Bow\"") != std::string::npos);
+    CHECK(text.find("\"outcome\":\"left run\"") != std::string::npos);
+    CHECK(text.find("\"name\":\"Power Strike\"") != std::string::npos);
 }

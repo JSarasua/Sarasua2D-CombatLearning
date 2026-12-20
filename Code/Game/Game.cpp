@@ -68,7 +68,8 @@ void Game::UpdateInterface()
     if (m_isOptionsMenuOpen)
     {
         if (m_run && m_screen != GameScreen::ChoosingWeapon) m_hud.Draw(*m_run);
-        if (const std::optional<OptionsChoice> choice = m_optionsMenu.Show(m_screen == GameScreen::Playing))
+        if (const std::optional<OptionsChoice> choice =
+                m_optionsMenu.Show(m_screen == GameScreen::Playing, m_playData))
         {
             ApplyOptionsChoice(*choice);
         }
@@ -197,12 +198,24 @@ void Game::ApplyOptionsChoice(OptionsChoice choice)
     {
     case OptionsChoice::Resume: break;
     case OptionsChoice::ReturnToTitle:
+        if (m_screen == GameScreen::Playing) ReportRun(RunOutcome::LeftRun);
         m_run.reset();
         m_isSkillsScreenOpen = false;
         m_screen = GameScreen::ChoosingWeapon;
         break;
-    case OptionsChoice::QuitGame: g_theEngine->Quit(); break;
+    case OptionsChoice::QuitGame:
+        if (m_screen == GameScreen::Playing) ReportRun(RunOutcome::QuitGame);
+        g_theEngine->Quit();
+        break;
+    case OptionsChoice::ToggleSharing: m_playData.SetSharing(!m_playData.IsSharing()); break;
     }
+}
+
+//-----------------------------------------------------------------------------------------
+void Game::ReportRun(RunOutcome outcome)
+{
+    if (m_autoPilot || !m_run) return;
+    m_playData.Submit(PlayReport::Build(*m_run, outcome));
 }
 
 //-----------------------------------------------------------------------------------------
@@ -224,6 +237,7 @@ void Game::ApplyLoadoutChange(const LoadoutChange& change)
     {
         player.Unequip(change.m_slot);
     }
+    m_run->NoteLoadoutChange();
 }
 
 //-----------------------------------------------------------------------------------------
@@ -250,6 +264,7 @@ void Game::TickRun(float deltaSeconds)
 
     if (m_run->IsOver())
     {
+        ReportRun(m_run->WasWon() ? RunOutcome::Won : RunOutcome::Died);
         m_screen = GameScreen::RunOver;
         if (m_autoPilot) g_theEngine->Quit();
     }

@@ -5,9 +5,10 @@
 #include "Engine/Renderer/Renderer.hpp"
 #include "Engine/UI/UISystem.hpp"
 #include "Engine/Window/Window.hpp"
+#include "Game/PlayData/PlayDataSink.hpp"
 
 //-----------------------------------------------------------------------------------------
-std::optional<OptionsChoice> OptionsMenu::Show(bool isRunInProgress) const
+std::optional<OptionsChoice> OptionsMenu::Show(bool isRunInProgress, const PlayDataSink& playData) const
 {
     constexpr float TITLE_SCALE = 4.f;
     constexpr float BUTTON_WIDTH = 360.f;
@@ -37,6 +38,16 @@ std::optional<OptionsChoice> OptionsMenu::Show(bool isRunInProgress) const
         {
             choice = OptionsChoice::ReturnToTitle;
         }
+    }
+    if (PlayDataSink::CanShare())
+    {
+        y += BUTTON_HEIGHT + BUTTON_GAP;
+        const char* label = playData.IsSharing() ? "Share play stats: On" : "Share play stats: Off";
+        if (g_theUI->Button(Rect(left, y, BUTTON_WIDTH, BUTTON_HEIGHT), label)) choice = OptionsChoice::ToggleSharing;
+        g_theRenderer->DrawText(Vec2(left, y + BUTTON_HEIGHT + 4.f),
+                                "Anonymous: how runs go, to balance the game. Nothing about you.",
+                                g_theUI->GetStyle().m_dimTextColor, 1.f);
+        y += 14.f;
     }
     if (CanQuitGame())
     {
