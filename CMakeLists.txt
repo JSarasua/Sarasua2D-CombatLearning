@@ -109,6 +109,8 @@ set(GAME_SOURCES
         Code/Game/UI/Hud.hpp
         Code/Game/UI/RunOverScreen.cpp
         Code/Game/UI/RunOverScreen.hpp
+        Code/Game/UI/InteractionMarker.cpp
+        Code/Game/UI/InteractionMarker.hpp
         Code/Game/UI/SkillsScreen.cpp
         Code/Game/UI/SkillsScreen.hpp
         Code/Game/UI/StartScreen.cpp

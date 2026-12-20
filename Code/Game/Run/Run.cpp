@@ -9,6 +9,7 @@
 #include "Game/Input/PlayerCommand.hpp"
 #include "Game/Run/ExpeditionMode.hpp"
 #include "Game/Run/SurvivalMode.hpp"
+#include "Game/UI/InteractionMarker.hpp"
 #include "Game/Learning/SkillLearning.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
 
@@ -126,7 +127,7 @@ void Run::Render(const Rect& visibleWorld) const
 {
     m_mode->RenderGround();
     m_world.Render(visibleWorld);
-    RenderInteractionProgress();
+    if (const std::optional<InteractionPrompt>& prompt = m_interactions.GetPrompt()) InteractionMarker::Render(*prompt);
     for (const WeaponPickup& pickup : m_pickups)
     {
         pickup.Render(m_elapsedSeconds);
@@ -162,28 +163,6 @@ void Run::TickNavigation(float seconds)
     if (m_secondsUntilNavigationRebuild > 0.f) return;
     m_secondsUntilNavigationRebuild += SECONDS_BETWEEN_NAVIGATION_REBUILDS;
     m_navigation.Rebuild(m_world, m_player.GetPosition());
-}
-
-//-----------------------------------------------------------------------------------------
-void Run::RenderInteractionProgress() const
-{
-    const std::optional<InteractionPrompt>& prompt = m_interactions.GetPrompt();
-    if (!prompt) return;
-
-    const Rgba8 color = prompt->m_canProceed ? Rgba8::FromHex(0xE8C547FF) : Rgba8::FromHex(0xC8463CFF);
-    g_theRenderer->DrawDiscOutline(Disc2(prompt->m_worldPosition, 34.f), color.WithAlpha(90), 3.f, 32);
-    if (prompt->m_progress <= 0.f) return;
-
-    // The progress ring fills clockwise from the top.
-    const int segments = 32;
-    const int filled = static_cast<int>(segments * prompt->m_progress);
-    for (int index = 0; index < filled; ++index)
-    {
-        const float from = -TWO_PI * 0.25f + TWO_PI * index / segments;
-        const float to = -TWO_PI * 0.25f + TWO_PI * (index + 1) / segments;
-        g_theRenderer->DrawLine(prompt->m_worldPosition + Vec2::MakeFromPolarRadians(from, 34.f),
-                                prompt->m_worldPosition + Vec2::MakeFromPolarRadians(to, 34.f), color, 5.f);
-    }
 }
 
 //-----------------------------------------------------------------------------------------

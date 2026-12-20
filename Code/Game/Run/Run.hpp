@@ -52,7 +52,6 @@ private:
     void KeepPlayerOutOfObstacles();
     void TickNavigation(float seconds);
     void TickLearning(float seconds);
-    void RenderInteractionProgress() const;
     void ApplyContactDamage();
     bool IsPlayerSurrounded() const;
     void CollectDeadMobs();

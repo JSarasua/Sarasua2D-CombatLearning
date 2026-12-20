@@ -75,7 +75,7 @@ void WorldInteractions::TickLock(bool isHeld, Player& player, WorldMap& world, f
     const bool isPicked = m_progressSecondsByTarget[m_targetId] >= totalSeconds;
     if (isPicked && door.IsBarred())
     {
-        m_prompt = InteractionPrompt{"Unlocked, but barred until the swarm is beaten", doorCenter, 1.f, false};
+        m_prompt = InteractionPrompt{"Barred until the swarm is beaten", doorCenter, 1.f, false, false};
         return;
     }
 
@@ -96,7 +96,7 @@ void WorldInteractions::TickLock(bool isHeld, Player& player, WorldMap& world, f
     }
 
     m_prompt = InteractionPrompt{
-        String::Format(isHeld ? "Picking the lock... it's loud" : "Hold F: pick the lock (%.1fs)",
+        String::Format(isHeld ? "Picking... it's loud" : "Hold: pick the lock (%.1fs)",
                        totalSeconds),
         doorCenter, m_progressSecondsByTarget[m_targetId] / totalSeconds, true};
 }
@@ -115,7 +115,7 @@ void WorldInteractions::TickCrackedWall(int strengthNeeded, bool isHeld, Player&
         m_progressSecondsByTarget[m_targetId] = 0.f;
         m_prompt = InteractionPrompt{
             String::Format(isHeld ? "It won't budge. Needs Strength %d"
-                                  : "Cracked wall: needs Strength %d (hold F to try)",
+                                  : "Needs Strength %d (hold to try)",
                            strengthNeeded),
             wallCenter, 0.f, false};
         return;
@@ -131,7 +131,7 @@ void WorldInteractions::TickCrackedWall(int strengthNeeded, bool isHeld, Player&
     }
 
     m_prompt = InteractionPrompt{
-        String::Format("Hold F: break through (Strength %d)", strengthNeeded), wallCenter,
+        String::Format("Hold: break through (Strength %d)", strengthNeeded), wallCenter,
         m_progressSecondsByTarget[m_targetId] / WALL_BREAK_SECONDS, true};
 }
 

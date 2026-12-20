@@ -18,6 +18,8 @@ struct InteractionPrompt
     Vec2 m_worldPosition;
     float m_progress = 0.f;
     bool m_canProceed = true;
+    // Whether holding the key does anything here; a barred door shows no key.
+    bool m_isKeyUseful = true;
 };
 
 //-----------------------------------------------------------------------------------------

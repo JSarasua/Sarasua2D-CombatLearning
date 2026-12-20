@@ -21,7 +21,6 @@ void Hud::Draw(const Run& run) const
     DrawAbilitySlots(player);
     DrawWeapons(player);
     DrawKnownMoves(player);
-    DrawInteractionPrompt(run);
     DrawControlsHint();
 }
 
@@ -184,22 +183,6 @@ void Hud::DrawKnownMoves(const Player& player) const
         const float width = BitmapFont::GetTextDimensions(line, style.m_textScale).x;
         g_theUI->DrawLabel(Vec2(right - width, y), line);
     }
-}
-
-//-----------------------------------------------------------------------------------------
-void Hud::DrawInteractionPrompt(const Run& run) const
-{
-    const std::optional<InteractionPrompt>& prompt = run.GetInteractions().GetPrompt();
-    if (!prompt) return;
-
-    const UIStyle& style = g_theUI->GetStyle();
-    const Vec2 screenSize = g_theWindow->GetDimensions();
-    const Vec2 size = BitmapFont::GetTextDimensions(prompt->m_text, style.m_textScale);
-    const Vec2 position((screenSize.x - size.x) * 0.5f, screenSize.y - MARGIN - SLOT_HEIGHT - 50.f);
-    g_theRenderer->DrawRect(Rect(position.x - 10.f, position.y - 8.f, size.x + 20.f, size.y + 16.f),
-                            Rgba8(0, 0, 0, 160));
-    g_theUI->DrawLabel(position.GetRounded(), prompt->m_text,
-                       prompt->m_canProceed ? style.m_textColor : Rgba8::FromHex(0xE07A6AFF));
 }
 
 //-----------------------------------------------------------------------------------------
