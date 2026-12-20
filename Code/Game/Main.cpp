@@ -98,6 +98,8 @@ int main(int argc, char** argv)
     // Vsync off when frames are being counted, so a scripted run finishes in seconds rather
     // than at the monitor's pace.
     config.m_windowConfig.m_isVsyncEnabled = (options.m_frameLimit == 0);
+    // A scripted run is checked by its output and screenshot, so it stays out of the way.
+    config.m_windowConfig.m_isHidden = (options.m_frameLimit > 0);
 
     g_theEngine = new Engine(config);
     if (!g_theEngine->Start())

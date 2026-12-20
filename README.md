@@ -50,7 +50,8 @@ then holding for 40, swapping weapons when it has them, and prints how the run w
 [CombatLearning] running at 180.0s, wave 7, 338 kills, 68 HP | weapons: Bow Lv 4, ... | learned: Sprint Lv 1, ...
 ```
 
-Add `--habits` to start with the habits panel open.
+Any run given `--frames` opens a hidden window, so it never pops up over your work; the
+screenshot still comes out. Add `--habits` to start with the habits panel open.
 
 ## Building
 
