@@ -33,6 +33,15 @@ AbilityResults SlottedAbilityController::Tick(const PlayerCommand& command, floa
 }
 
 //-----------------------------------------------------------------------------------------
+void SlottedAbilityController::ShortenCooldowns(float seconds)
+{
+    for (float& cooldown : m_cooldownSeconds)
+    {
+        cooldown = Max(0.f, cooldown - seconds);
+    }
+}
+
+//-----------------------------------------------------------------------------------------
 float SlottedAbilityController::GetCooldownFraction(SkillId skill) const
 {
     const int index = static_cast<int>(skill);
@@ -121,13 +130,21 @@ void SlottedAbilityController::Activate(SkillId skill, const AbilityContext& con
     case SkillEffect::WeaponAttack:
         PerformWeaponAttack(definition, context);
         break;
-    case SkillEffect::Shockwave:
-        context.m_combat.PerformBurst(context.m_origin, definition.m_effectRadius,
-                                      definition.m_effectAmount * power, 600.f,
-                                      Rgba8::FromHex(0xB0F0FFFF));
+    case SkillEffect::TravellingWave:
+        LaunchWave(definition, context);
+        break;
+    case SkillEffect::OrbitingWards:
+        RaiseWards(definition, context);
+        break;
+    case SkillEffect::FrostNova:
+        CastFrostNova(definition, context);
         break;
     case SkillEffect::Heal:
         results.m_healing += definition.m_effectAmount * power;
+        break;
+    case SkillEffect::ArcaneShield:
+        results.m_shieldAmount = definition.m_effectAmount * power;
+        results.m_shieldSeconds = definition.m_effectSeconds;
         break;
     case SkillEffect::Dash:
     case SkillEffect::Roll:
@@ -139,10 +156,11 @@ void SlottedAbilityController::Activate(SkillId skill, const AbilityContext& con
         return;
     }
 
-    // A charged blow builds Strength once you have it.
-    if (definition.m_chargeSeconds > 0.f && context.m_skills.Knows(SkillId::Strength))
+    if (definition.m_chargeSeconds > 0.f)
     {
-        context.m_skills.RecordUse(SkillId::Strength);
+        context.m_recorder.Record(ActionKind::HeavyAttacks, 1.f, context.m_weapon);
+        // A charged blow builds Strength once you have it.
+        if (context.m_skills.Knows(SkillId::Strength)) context.m_skills.RecordUse(SkillId::Strength);
     }
 
     const int index = static_cast<int>(skill);
@@ -177,7 +195,76 @@ void SlottedAbilityController::PerformWeaponAttack(const SkillDefinition& skill,
         context.m_followUp.TakeForAttack(context.m_recorder, context.m_skills));
 
     context.m_combat.PerformAttack(WeaponDefinition::Get(context.m_weapon), context.m_origin,
-                                   context.m_aimDirection, modifiers);
+                                   context.m_aimDirection, modifiers, AttackSource::Ability);
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::LaunchWave(const SkillDefinition& skill, const AbilityContext& context)
+{
+    constexpr float START_WIDTH = 60.f;
+    constexpr float SPEED = 760.f;
+    constexpr float KNOCKBACK = 420.f;
+
+    float widthMultiplier = 1.f;
+    if (context.m_skills.Knows(SkillId::WideShockwave))
+    {
+        widthMultiplier = SkillDefinition::Get(SkillId::WideShockwave).m_effectAmount;
+    }
+
+    TravellingWave::Launch launch;
+    launch.m_origin = context.m_origin;
+    launch.m_direction = context.m_aimDirection;
+    launch.m_startWidth = START_WIDTH * widthMultiplier;
+    launch.m_endWidth = skill.m_effectWidth * widthMultiplier;
+    launch.m_speed = SPEED;
+    launch.m_range = skill.m_effectRange;
+    launch.m_damage = GetStrikeDamage(skill, context);
+    launch.m_knockback = KNOCKBACK;
+    launch.m_color = Rgba8::FromHex(0xB0F0FFFF);
+    context.m_combat.LaunchWave(launch);
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::RaiseWards(const SkillDefinition& skill, const AbilityContext& context)
+{
+    constexpr float ORB_RADIUS = 11.f;
+    constexpr float RADIANS_PER_SECOND = 3.2f;
+    constexpr float KNOCKBACK = 160.f;
+
+    WardRing::Shape shape;
+    shape.m_orbCount = skill.m_effectCount;
+    shape.m_orbitRadius = skill.m_effectRadius;
+    shape.m_orbRadius = ORB_RADIUS;
+    shape.m_radiansPerSecond = RADIANS_PER_SECOND;
+    shape.m_damage = GetStrikeDamage(skill, context);
+    shape.m_knockback = KNOCKBACK;
+    shape.m_seconds = skill.m_effectSeconds;
+    shape.m_color = Rgba8::FromHex(0xC9A7FFFF);
+    if (context.m_skills.Knows(SkillId::MoreWards))
+    {
+        shape.m_orbCount += SkillDefinition::Get(SkillId::MoreWards).m_effectCount;
+    }
+    if (context.m_skills.Knows(SkillId::SwiftWards))
+    {
+        shape.m_radiansPerSecond *= SkillDefinition::Get(SkillId::SwiftWards).m_effectAmount;
+    }
+    context.m_combat.RaiseWards(shape, context.m_origin);
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::CastFrostNova(const SkillDefinition& skill, const AbilityContext& context)
+{
+    constexpr float KNOCKBACK = 250.f;
+    context.m_combat.PerformBurst(context.m_origin, skill.m_effectRadius, GetStrikeDamage(skill, context),
+                                  KNOCKBACK, Rgba8::FromHex(0x9FE8FFFF), skill.m_effectSeconds);
+}
+
+//-----------------------------------------------------------------------------------------
+float SlottedAbilityController::GetStrikeDamage(const SkillDefinition& skill, const AbilityContext& context)
+{
+    return WeaponDefinition::Get(context.m_weapon).m_damage * skill.m_effectAmount *
+           context.m_mastery.GetDamageMultiplier(context.m_weapon) *
+           context.m_skills.GetPowerMultiplier(skill.m_id);
 }
 
 //-----------------------------------------------------------------------------------------

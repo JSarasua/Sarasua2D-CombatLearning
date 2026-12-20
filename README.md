@@ -25,18 +25,27 @@ weapon brings its loadout with it. Shift is shared.
 | chaining attacks while moving, per weapon | that weapon's moving combo (Rushing Strikes, Dancing Blade, Quickdraw, Nova Step) |
 | holding left click, per weapon | that weapon's heavy attack on right click (Crushing Blow, Lunge, Piercing Shot, Meteor) |
 | moving | Dash (`Shift`) |
-| taking damage | Roll (`Shift`, can't be hit mid-roll), and later Second Wind (`R`) |
+| taking damage | Roll (`Shift`, can't be hit mid-roll), and later Second Wind (`E`); with the Staff, Arcane Shield (`E`) |
 | attacking right after a dash or roll | Dash Strike / Roll Strike: the next attack changes |
-| attacking while moving | Whirlwind (`Q`) |
-| being surrounded | Shockwave (`E`) |
+| attacking while moving | Whirlwind (`R`) |
+| heavy attacks | Shockwave (`Q`): a wave that rolls forward through everything in its path |
+| being surrounded with the Staff | Orbiting Wards (`E`): orbs circle you and strike what they touch |
+| letting enemies within arm's length with the Staff | Frost Nova (`Q`): a blast that slows |
+| using an ability the same way over and over | a trait for that ability: More Wards, Swift Wards, Reflecting Shield, Wide Shockwave |
 | working locks | Lockpicking: locks open faster |
 | straining at cracked walls; leveled by heavy attacks and broken walls | Strength: break walls that need that much Strength |
 
 Melee attacks are swung: the blade sweeps across its arc, alternating direction, hitting
 each enemy as the edge reaches it and leaving a fading trail. Each combo hit has its own
-cone, speed and color, and most end in a spin. A combo starts with
+cone, speed and color. Combos never end in a spin: reaching all round you is the job of
+abilities, not of left click. A combo starts with
 two hits and unlocks one more each time it levels up. Follow-ups stack on top of whatever the
 attack already is, so a roll into the last hit of a combo is both. Every hit shows its damage.
+
+Each button has a job. Left click is the steady attack, right click the special one, `Q`
+reaches, `E` protects, `R` is the big one, and `Shift` moves. An ability press is worth three
+to five left-click hits, and every left-click hit that lands brings every ability 0.15 s
+closer to ready.
 
 Everything is drawn with shapes for now. No art yet.
 

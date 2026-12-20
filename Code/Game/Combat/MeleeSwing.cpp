@@ -6,27 +6,32 @@
 #include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Renderer/Renderer.hpp"
+#include "Game/Combat/HitTally.hpp"
 #include "Game/Combat/ImpactEffects.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
 
 //-----------------------------------------------------------------------------------------
 MeleeSwing MeleeSwing::MakeBlade(const Vec2& origin, const Vec2& aimDirection, float reach, float arcRadians,
-                                 float damage, float knockback, const Rgba8& color, float sweepSign)
+                                 float damage, float knockback, const Rgba8& color, float sweepSign,
+                                 AttackSource source)
 {
     return MeleeSwing(Shape::Blade, origin, aimDirection.GetAngleRadians(), reach, arcRadians, damage,
-                      knockback, color, sweepSign);
+                      knockback, color, sweepSign, source);
 }
 
 //-----------------------------------------------------------------------------------------
 MeleeSwing MeleeSwing::MakeBurst(const Vec2& origin, float radius, float damage, float knockback,
-                                 const Rgba8& color)
+                                 const Rgba8& color, float chillSeconds, AttackSource source)
 {
-    return MeleeSwing(Shape::Burst, origin, 0.f, radius, TWO_PI, damage, knockback, color, 1.f);
+    MeleeSwing burst(Shape::Burst, origin, 0.f, radius, TWO_PI, damage, knockback, color, 1.f, source);
+    burst.m_chillSeconds = chillSeconds;
+    return burst;
 }
 
 //-----------------------------------------------------------------------------------------
 MeleeSwing::MeleeSwing(Shape shape, const Vec2& origin, float aimRadians, float reach, float arcRadians,
-                       float damage, float knockback, const Rgba8& color, float sweepSign)
+                       float damage, float knockback, const Rgba8& color, float sweepSign,
+                       AttackSource source)
     : m_shape(shape)
     , m_origin(origin)
     , m_aimRadians(aimRadians)
@@ -36,6 +41,7 @@ MeleeSwing::MeleeSwing(Shape shape, const Vec2& origin, float aimRadians, float 
     , m_knockback(knockback)
     , m_color(color)
     , m_sweepSign(sweepSign)
+    , m_source(source)
     , m_sweepSeconds(shape == Shape::Burst
                          ? 0.f
                          : std::clamp(arcRadians / SWEEP_RADIANS_PER_SECOND, MIN_SWEEP_SECONDS, MAX_SWEEP_SECONDS))
@@ -43,17 +49,17 @@ MeleeSwing::MeleeSwing(Shape shape, const Vec2& origin, float aimRadians, float 
 }
 
 //-----------------------------------------------------------------------------------------
-void MeleeSwing::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts)
+void MeleeSwing::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally)
 {
     if (m_shape == Shape::Burst)
     {
-        if (m_elapsedSeconds == 0.f) HitEverythingInRange(swarm, impacts);
+        if (m_elapsedSeconds == 0.f) HitEverythingInRange(swarm, impacts, tally);
         m_elapsedSeconds += seconds;
         return;
     }
 
     m_elapsedSeconds += seconds;
-    HitMobsTheEdgeHasReached(swarm, impacts);
+    HitMobsTheEdgeHasReached(swarm, impacts, tally);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -102,7 +108,7 @@ float MeleeSwing::GetFade() const
 }
 
 //-----------------------------------------------------------------------------------------
-void MeleeSwing::HitMobsTheEdgeHasReached(MobSwarm& swarm, ImpactEffects& impacts)
+void MeleeSwing::HitMobsTheEdgeHasReached(MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally)
 {
     const float startRadians = m_aimRadians - m_sweepSign * m_arcRadians * 0.5f;
     const float sweptRadians = GetSweptRadians();
@@ -123,25 +129,27 @@ void MeleeSwing::HitMobsTheEdgeHasReached(MobSwarm& swarm, ImpactEffects& impact
 
         const bool isInArc = aroundRadians <= m_arcRadians + edgeAllowanceRadians;
         const bool hasEdgeReached = aroundRadians <= sweptRadians + edgeAllowanceRadians;
-        if (isInArc && hasEdgeReached) Hit(mob, impacts);
+        if (isInArc && hasEdgeReached) Hit(mob, impacts, tally);
     }
 }
 
 //-----------------------------------------------------------------------------------------
-void MeleeSwing::HitEverythingInRange(MobSwarm& swarm, ImpactEffects& impacts)
+void MeleeSwing::HitEverythingInRange(MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally)
 {
     for (Mob& mob : swarm.GetMobs())
     {
         const float distance = (mob.GetPosition() - m_origin).GetLength();
-        if (distance <= m_reach + mob.GetBody().radius) Hit(mob, impacts);
+        if (distance <= m_reach + mob.GetBody().radius) Hit(mob, impacts, tally);
     }
 }
 
 //-----------------------------------------------------------------------------------------
-void MeleeSwing::Hit(Mob& mob, ImpactEffects& impacts)
+void MeleeSwing::Hit(Mob& mob, ImpactEffects& impacts, HitTally& tally)
 {
     m_hitMobIds.push_back(mob.GetId());
     mob.TakeDamage(m_damage, mob.GetPosition() - m_origin, m_knockback);
+    if (m_chillSeconds > 0.f) mob.Slow(CHILL_SLOW_FRACTION, m_chillSeconds);
+    tally.CountHit(m_source);
     impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mob.GetBody().radius), m_damage, m_color);
 }
 

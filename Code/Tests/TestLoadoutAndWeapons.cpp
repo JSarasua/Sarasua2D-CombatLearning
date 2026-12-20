@@ -27,13 +27,13 @@ TEST_CASE("heavy attack lands on right click even when it is not the first open 
     CHECK(loadout.TryEquipInOpenSlot(SkillId::Whirlwind));
     CHECK(loadout.TryEquipInOpenSlot(SkillId::GreatswordHeavy));
     CHECK(loadout.GetEquipped(AbilitySlot::SecondaryAttack) == SkillId::GreatswordHeavy);
-    CHECK(loadout.GetEquipped(AbilitySlot::Q) == SkillId::Whirlwind);
+    CHECK(loadout.GetEquipped(AbilitySlot::R) == SkillId::Whirlwind);
 }
 
 TEST_CASE("an ability whose preferred slot is taken goes to the next open one")
 {
     AbilityLoadout loadout(WeaponKind::Staff);
-    CHECK(loadout.TryEquip(SkillId::Whirlwind, AbilitySlot::E));
+    CHECK(loadout.TryEquip(SkillId::Whirlwind, AbilitySlot::Q));
     CHECK(loadout.TryEquipInOpenSlot(SkillId::Shockwave));
     CHECK(loadout.GetEquipped(AbilitySlot::SecondaryAttack) == SkillId::Shockwave);
 }
@@ -50,9 +50,9 @@ TEST_CASE("each weapon keeps its own buttons, but shift is shared")
 {
     WeaponLoadouts loadouts;
     loadouts.EquipNewlyLearned(SkillId::Whirlwind);
-    loadouts.Unequip(WeaponKind::Bow, AbilitySlot::Q);
-    CHECK(loadouts.Get(WeaponKind::Greatsword).GetEquipped(AbilitySlot::Q) == SkillId::Whirlwind);
-    CHECK_FALSE(loadouts.Get(WeaponKind::Bow).GetEquipped(AbilitySlot::Q).has_value());
+    loadouts.Unequip(WeaponKind::Bow, AbilitySlot::R);
+    CHECK(loadouts.Get(WeaponKind::Greatsword).GetEquipped(AbilitySlot::R) == SkillId::Whirlwind);
+    CHECK_FALSE(loadouts.Get(WeaponKind::Bow).GetEquipped(AbilitySlot::R).has_value());
 
     CHECK(loadouts.TryEquip(WeaponKind::Bow, SkillId::Roll, AbilitySlot::Movement));
     CHECK(loadouts.Get(WeaponKind::Staff).GetEquipped(AbilitySlot::Movement) == SkillId::Roll);

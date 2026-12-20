@@ -17,7 +17,8 @@ Mob::Mob(int id, MobKind kind, const Vec2& position, MobAlertness alertness)
 //-----------------------------------------------------------------------------------------
 void Mob::WalkAlong(const Vec2& direction, float seconds)
 {
-    m_position += direction * (GetDefinition().m_speed * seconds);
+    const float slowFactor = IsSlowed() ? 1.f - m_slowFraction : 1.f;
+    m_position += direction * (GetDefinition().m_speed * slowFactor * seconds);
     Idle(seconds);
 }
 
@@ -28,6 +29,7 @@ void Mob::Idle(float seconds)
     m_knockbackVelocity *= Max(0.f, 1.f - KNOCKBACK_DRAG_PER_SECOND * seconds);
 
     m_hitFlashSeconds = Max(0.f, m_hitFlashSeconds - seconds);
+    m_slowSeconds = Max(0.f, m_slowSeconds - seconds);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -50,6 +52,20 @@ void Mob::MoveBy(const Vec2& offset)
 void Mob::StartHunting()
 {
     m_alertness = MobAlertness::Hunting;
+}
+
+//-----------------------------------------------------------------------------------------
+void Mob::Slow(float fraction, float seconds)
+{
+    if (IsSlowed() && fraction < m_slowFraction) return;
+    m_slowFraction = fraction;
+    m_slowSeconds = Max(m_slowSeconds, seconds);
+}
+
+//-----------------------------------------------------------------------------------------
+bool Mob::IsSlowed() const
+{
+    return m_slowSeconds > 0.f;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -98,7 +114,9 @@ bool Mob::IsDead() const
 void Mob::Render() const
 {
     const MobDefinition& definition = GetDefinition();
-    const Rgba8 color = m_hitFlashSeconds > 0.f ? Rgba8::WHITE : definition.m_color;
+    Rgba8 color = definition.m_color;
+    if (IsSlowed()) color = Rgba8::Lerp(color, Rgba8::FromHex(0x9FE8FFFF), 0.55f);
+    if (m_hitFlashSeconds > 0.f) color = Rgba8::WHITE;
     g_theRenderer->DrawDisc(GetBody(), color, 16);
     g_theRenderer->DrawDiscOutline(GetBody(), definition.m_color.GetShaded(0.5f), 2.f, 16);
 }

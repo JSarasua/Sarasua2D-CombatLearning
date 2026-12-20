@@ -9,11 +9,13 @@
 #include "Game/Learning/ActionRecorder.hpp"
 #include "Game/Learning/SkillBook.hpp"
 #include "Game/Learning/WeaponMastery.hpp"
+#include "Game/Player/ArcaneShield.hpp"
 #include "Game/Player/PrimaryAttackController.hpp"
 #include "Game/Weapons/WeaponInventory.hpp"
 
 struct PlayerCommand;
 class CombatSystem;
+class HitTally;
 class RandomNumberGenerator;
 
 //-----------------------------------------------------------------------------------------
@@ -28,6 +30,7 @@ public:
     void Tick(const PlayerCommand& command, float seconds, CombatSystem& combat);
     std::vector<SkillId> TryLearnSkills(RandomNumberGenerator& rng);
     void NoteSurrounded(float seconds);
+    void NoteCloseCall(float seconds);
     void RecordAction(ActionKind kind, float amount);
     void RecordSkillUse(SkillId skill);
     void PlaceAt(const Vec2& position);
@@ -36,7 +39,8 @@ public:
     bool TryEquip(SkillId skill, AbilitySlot slot);
     void Unequip(AbilitySlot slot);
 
-    void TakeContactDamage(float damage);
+    // Returns the damage a reflecting shield sends back at whatever hit it.
+    float TakeContactDamage(float damage);
     void PickUpWeapon(WeaponKind weapon);
 
     const Vec2& GetPosition() const;
@@ -62,6 +66,10 @@ private:
     void TickWeaponSwap(const PlayerCommand& command);
     void TickMovement(const PlayerCommand& command, float seconds);
     void TickAim(const PlayerCommand& command);
+    void LearnFromHits(const HitTally& tally, bool areWardsUp, bool isMoving, float seconds);
+
+    // How much sooner every ability is ready for each basic attack that lands.
+    static constexpr float COOLDOWN_SECONDS_PER_BASIC_HIT = 0.15f;
 
     static constexpr float RADIUS = 16.f;
     static constexpr float MAX_HEALTH = 100.f;
@@ -81,4 +89,5 @@ private:
     FollowUpWindow m_followUp;
     PrimaryAttackController m_primaryAttack;
     SlottedAbilityController m_slottedAbilities;
+    ArcaneShield m_shield;
 };

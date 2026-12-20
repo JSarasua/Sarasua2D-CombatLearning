@@ -4,6 +4,7 @@
 
 #include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Renderer/Renderer.hpp"
+#include "Game/Combat/HitTally.hpp"
 #include "Game/Combat/ImpactEffects.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
 #include "Game/World/WorldMap.hpp"
@@ -18,7 +19,7 @@ Projectile::Projectile(const Launch& launch)
 }
 
 //-----------------------------------------------------------------------------------------
-void Projectile::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts,
+void Projectile::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally,
                         const WorldMap& world)
 {
     if (m_isSpent) return;
@@ -30,7 +31,7 @@ void Projectile::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts,
     const Disc2 body(m_position, m_launch.m_radius);
     if (world.BlocksShot(body))
     {
-        if (m_launch.m_explosionRadius > 0.f) Explode(swarm, impacts);
+        if (m_launch.m_explosionRadius > 0.f) Explode(swarm, impacts, tally);
         m_isSpent = true;
         return;
     }
@@ -42,13 +43,14 @@ void Projectile::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts,
 
         if (m_launch.m_explosionRadius > 0.f)
         {
-            Explode(swarm, impacts);
+            Explode(swarm, impacts, tally);
             return;
         }
 
         mob.TakeDamage(m_launch.m_damage, m_launch.m_direction, m_launch.m_knockback);
         impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mob.GetBody().radius),
                                 m_launch.m_damage, m_launch.m_color);
+        tally.CountHit(m_launch.m_source);
         m_hitMobIds.push_back(mob.GetId());
         if (m_remainingPierces-- <= 0)
         {
@@ -61,7 +63,7 @@ void Projectile::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts,
     {
         if (m_launch.m_explosionRadius > 0.f)
         {
-            Explode(swarm, impacts);
+            Explode(swarm, impacts, tally);
         }
         m_isSpent = true;
     }
@@ -90,7 +92,7 @@ bool Projectile::HasAlreadyHit(int mobId) const
 }
 
 //-----------------------------------------------------------------------------------------
-void Projectile::Explode(MobSwarm& swarm, ImpactEffects& impacts)
+void Projectile::Explode(MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally)
 {
     const Disc2 blast(m_position, m_launch.m_explosionRadius);
     for (Mob& mob : swarm.GetMobs())
@@ -99,6 +101,7 @@ void Projectile::Explode(MobSwarm& swarm, ImpactEffects& impacts)
         mob.TakeDamage(m_launch.m_damage, mob.GetPosition() - m_position, m_launch.m_knockback);
         impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mob.GetBody().radius),
                                 m_launch.m_damage, m_launch.m_color);
+        tally.CountHit(m_launch.m_source);
     }
     impacts.AddBurst(blast, m_launch.m_color);
     m_isSpent = true;

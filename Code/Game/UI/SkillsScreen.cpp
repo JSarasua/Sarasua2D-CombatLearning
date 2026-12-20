@@ -333,6 +333,7 @@ String SkillsScreen::DescribeKind(const SkillDefinition& skill)
         return skill.m_comboStance == ComboStance::Standing ? "Combo, still" : "Combo, moving";
     case SkillKind::FollowUp: return "Follow-up";
     case SkillKind::Passive: return "Passive";
+    case SkillKind::Trait: return "Trait";
     }
     return "";
 }
@@ -376,9 +377,20 @@ String SkillsScreen::DescribeEffect(const SkillDefinition& skill)
     switch (skill.m_effect)
     {
     case SkillEffect::WeaponAttack: text = DescribeAttack(skill.m_attack); break;
-    case SkillEffect::Shockwave:
-        text = String::Format("%.0f damage in a %.0f radius, pushes away", skill.m_effectAmount,
-                              skill.m_effectRadius);
+    case SkillEffect::TravellingWave:
+        text = String::Format("x%.1f weapon damage to all in a line %.0f long, %.0f wide at the end",
+                              skill.m_effectAmount, skill.m_effectRange, skill.m_effectWidth);
+        break;
+    case SkillEffect::OrbitingWards:
+        text = String::Format("%d orbs for %.0fs, x%.1f weapon damage per touch", skill.m_effectCount,
+                              skill.m_effectSeconds, skill.m_effectAmount);
+        break;
+    case SkillEffect::ArcaneShield:
+        text = String::Format("Soaks up %.0f damage for %.0fs", skill.m_effectAmount, skill.m_effectSeconds);
+        break;
+    case SkillEffect::FrostNova:
+        text = String::Format("x%.1f weapon damage in a %.0f radius, slows for %.0fs", skill.m_effectAmount,
+                              skill.m_effectRadius, skill.m_effectSeconds);
         break;
     case SkillEffect::Heal: text = String::Format("Heals %.0f", skill.m_effectAmount); break;
     case SkillEffect::Dash:

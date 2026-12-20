@@ -54,12 +54,14 @@ private:
     void TickLearning(float seconds);
     void ApplyContactDamage();
     bool IsPlayerSurrounded() const;
+    bool IsEnemyAtArmsLength() const;
     void CollectDeadMobs();
     void TryDropWeapon(const Mob& mob);
     void CollectPickups();
 
     static constexpr float WEAPON_DROP_CHANCE = 0.03f;
     static constexpr float SURROUNDED_RADIUS = 110.f;
+    static constexpr float ARMS_LENGTH = 55.f;
     static constexpr int SURROUNDED_MOB_COUNT = 4;
     static constexpr float SECONDS_BETWEEN_NAVIGATION_REBUILDS = 0.25f;
 

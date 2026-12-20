@@ -20,6 +20,12 @@ enum class ActionKind : int
     WeaponSwaps,
     LockpickingSeconds,
     ForcingSeconds,
+    HeavyAttacks,
+    CloseCallSeconds,
+    WardHits,
+    MovingWithWardsSeconds,
+    HitsWhileShielded,
+    CrowdedWaves,
     Count
 };
 

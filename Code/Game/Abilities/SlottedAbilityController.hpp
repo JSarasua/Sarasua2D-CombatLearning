@@ -34,6 +34,8 @@ struct AbilityContext
 struct AbilityResults
 {
     float m_healing = 0.f;
+    float m_shieldAmount = 0.f;
+    float m_shieldSeconds = 0.f;
 };
 
 //-----------------------------------------------------------------------------------------
@@ -46,6 +48,9 @@ class SlottedAbilityController
 {
 public:
     AbilityResults Tick(const PlayerCommand& command, float seconds, const AbilityContext& context);
+
+    // Basic attacks that land buy back time on every ability.
+    void ShortenCooldowns(float seconds);
 
     // 1 the moment it is used, falling to 0 when it is ready again.
     float GetCooldownFraction(SkillId skill) const;
@@ -69,6 +74,11 @@ private:
     void StartMovementBurst(const SkillDefinition& skill, const AbilityContext& context);
 
     static void PerformWeaponAttack(const SkillDefinition& skill, const AbilityContext& context);
+    static void LaunchWave(const SkillDefinition& skill, const AbilityContext& context);
+    static void RaiseWards(const SkillDefinition& skill, const AbilityContext& context);
+    static void CastFrostNova(const SkillDefinition& skill, const AbilityContext& context);
+    // The held weapon's damage, as mastery has grown it, times the skill's level.
+    static float GetStrikeDamage(const SkillDefinition& skill, const AbilityContext& context);
     static float GetCooldownSeconds(const SkillDefinition& skill, const SkillBook& skills);
 
     std::array<float, SKILL_COUNT> m_cooldownSeconds = {};

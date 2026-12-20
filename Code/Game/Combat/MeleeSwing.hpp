@@ -4,7 +4,9 @@
 
 #include "Engine/Core/Rgba8.hpp"
 #include "Engine/Math/Vec2.hpp"
+#include "Game/Combat/AttackSource.hpp"
 
+class HitTally;
 class ImpactEffects;
 class MobSwarm;
 
@@ -21,11 +23,15 @@ public:
     // sweepSign +1 sweeps counter-clockwise, -1 clockwise; alternating them reads as
     // swinging back and forth.
     static MeleeSwing MakeBlade(const Vec2& origin, const Vec2& aimDirection, float reach, float arcRadians,
-                                float damage, float knockback, const Rgba8& color, float sweepSign);
+                                float damage, float knockback, const Rgba8& color, float sweepSign,
+                                AttackSource source);
+    // A burst with chillSeconds above 0 also slows what it hits by CHILL_SLOW_FRACTION.
     static MeleeSwing MakeBurst(const Vec2& origin, float radius, float damage, float knockback,
-                                const Rgba8& color);
+                                const Rgba8& color, float chillSeconds, AttackSource source);
 
-    void Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts);
+    static constexpr float CHILL_SLOW_FRACTION = 0.55f;
+
+    void Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally);
     bool IsFinished() const;
     void Render() const;
 
@@ -37,15 +43,15 @@ private:
     };
 
     MeleeSwing(Shape shape, const Vec2& origin, float aimRadians, float reach, float arcRadians,
-               float damage, float knockback, const Rgba8& color, float sweepSign);
+               float damage, float knockback, const Rgba8& color, float sweepSign, AttackSource source);
 
     float GetSweptRadians() const;
     float GetBladeRadians() const;
     bool HasFinishedSweeping() const;
     float GetFade() const;
-    void HitMobsTheEdgeHasReached(MobSwarm& swarm, ImpactEffects& impacts);
-    void HitEverythingInRange(MobSwarm& swarm, ImpactEffects& impacts);
-    void Hit(class Mob& mob, ImpactEffects& impacts);
+    void HitMobsTheEdgeHasReached(MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally);
+    void HitEverythingInRange(MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally);
+    void Hit(class Mob& mob, ImpactEffects& impacts, HitTally& tally);
     void RenderBladeTrail() const;
     void RenderBlade() const;
     void RenderBurst() const;
@@ -66,6 +72,8 @@ private:
     float m_knockback = 0.f;
     Rgba8 m_color;
     float m_sweepSign = 1.f;
+    AttackSource m_source = AttackSource::BasicAttack;
+    float m_chillSeconds = 0.f;
     float m_sweepSeconds = 0.f;
     float m_elapsedSeconds = 0.f;
     std::vector<int> m_hitMobIds;

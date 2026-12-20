@@ -4,7 +4,9 @@
 
 #include "Engine/Core/Rgba8.hpp"
 #include "Engine/Math/Disc2.hpp"
+#include "Game/Combat/AttackSource.hpp"
 
+class HitTally;
 class MobSwarm;
 class ImpactEffects;
 class WorldMap;
@@ -24,17 +26,19 @@ public:
         int m_pierceCount = 0;
         float m_explosionRadius = 0.f;
         Rgba8 m_color;
+        AttackSource m_source = AttackSource::BasicAttack;
     };
 
     explicit Projectile(const Launch& launch);
 
-    void Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, const WorldMap& world);
+    void Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally,
+                const WorldMap& world);
     bool IsSpent() const;
     void Render() const;
 
 private:
     bool HasAlreadyHit(int mobId) const;
-    void Explode(MobSwarm& swarm, ImpactEffects& impacts);
+    void Explode(MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally);
 
     Launch m_launch;
     Vec2 m_position;

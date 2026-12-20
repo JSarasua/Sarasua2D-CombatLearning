@@ -3,6 +3,7 @@
 #include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Renderer/Renderer.hpp"
+#include "Game/Combat/CombatSystem.hpp"
 #include "Game/Input/PlayerCommand.hpp"
 #include "Game/Learning/SkillLearning.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
@@ -20,6 +21,10 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
     m_invulnerableSeconds = Max(0.f, m_invulnerableSeconds - seconds);
     m_recorder.Update(seconds);
     m_followUp.Tick(seconds);
+    m_shield.Tick(seconds);
+
+    const bool isMoving = command.moveDirection != Vec2::ZERO;
+    LearnFromHits(combat.TakeHitTally(), combat.AreWardsUp(), isMoving, seconds);
 
     TickWeaponSwap(command);
     TickAim(command);
@@ -31,10 +36,11 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
                                         combat,           m_followUp};
     const AbilityResults results = m_slottedAbilities.Tick(command, seconds, abilityContext);
     m_health = Min(MAX_HEALTH, m_health + results.m_healing);
+    if (results.m_shieldAmount > 0.f) m_shield.Raise(results.m_shieldAmount, results.m_shieldSeconds);
 
     TickMovement(command, seconds);
+    combat.MoveWardsTo(m_position);
 
-    const bool isMoving = command.moveDirection != Vec2::ZERO;
     const AttackContext attackContext{weapon,   m_position, m_aimDirection, isMoving, m_recorder,
                                       m_skills, m_mastery,  combat,         m_followUp};
     m_primaryAttack.Tick(command.GetSlotButton(AbilitySlot::PrimaryAttack), seconds,
@@ -75,7 +81,13 @@ void Player::Unequip(AbilitySlot slot)
 //-----------------------------------------------------------------------------------------
 void Player::NoteSurrounded(float seconds)
 {
-    m_recorder.Record(ActionKind::SurroundedSeconds, seconds);
+    m_recorder.Record(ActionKind::SurroundedSeconds, seconds, m_weapons.GetHeld());
+}
+
+//-----------------------------------------------------------------------------------------
+void Player::NoteCloseCall(float seconds)
+{
+    m_recorder.Record(ActionKind::CloseCallSeconds, seconds, m_weapons.GetHeld());
 }
 
 //-----------------------------------------------------------------------------------------
@@ -90,12 +102,23 @@ std::vector<SkillId> Player::TryLearnSkills(RandomNumberGenerator& rng)
 }
 
 //-----------------------------------------------------------------------------------------
-void Player::TakeContactDamage(float damage)
+float Player::TakeContactDamage(float damage)
 {
-    if (m_invulnerableSeconds > 0.f || IsRolling() || IsDead()) return;
-    m_health = Max(0.f, m_health - damage);
-    m_recorder.Record(ActionKind::DamageTaken, damage);
+    if (m_invulnerableSeconds > 0.f || IsRolling() || IsDead()) return 0.f;
     m_invulnerableSeconds = INVULNERABLE_SECONDS_AFTER_HIT;
+
+    const WeaponKind weapon = m_weapons.GetHeld();
+    const float absorbed = m_shield.Absorb(damage);
+    const float damageTaken = damage - absorbed;
+    m_health = Max(0.f, m_health - damageTaken);
+    if (damageTaken > 0.f) m_recorder.Record(ActionKind::DamageTaken, damageTaken, weapon);
+    if (absorbed <= 0.f) return 0.f;
+
+    m_recorder.Record(ActionKind::HitsWhileShielded, 1.f, weapon);
+    if (!m_skills.Knows(SkillId::ReflectingShield)) return 0.f;
+    m_skills.RecordUse(SkillId::ReflectingShield);
+    return absorbed * SkillDefinition::Get(SkillId::ReflectingShield).m_effectAmount *
+           m_skills.GetPowerMultiplier(SkillId::ReflectingShield);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -215,6 +238,7 @@ void Player::Render() const
         }
     }
     g_theRenderer->DrawDisc(GetBody(), bodyColor);
+    m_shield.Render(GetBody());
     g_theRenderer->DrawLine(m_position, m_position + m_aimDirection * (RADIUS + 14.f),
                             weapon.m_color, 5.f);
 
@@ -245,6 +269,30 @@ void Player::TickMovement(const PlayerCommand& command, float seconds)
                               ? m_slottedAbilities.GetMovementBurstVelocity()
                               : command.moveDirection * WALK_SPEED;
     m_position += velocity * seconds;
+}
+
+//-----------------------------------------------------------------------------------------
+void Player::LearnFromHits(const HitTally& tally, bool areWardsUp, bool isMoving, float seconds)
+{
+    const WeaponKind weapon = m_weapons.GetHeld();
+    const int basicHits = tally.GetHits(AttackSource::BasicAttack);
+    if (basicHits > 0) m_slottedAbilities.ShortenCooldowns(COOLDOWN_SECONDS_PER_BASIC_HIT * basicHits);
+
+    const int wardHits = tally.GetHits(AttackSource::Wards);
+    if (wardHits > 0)
+    {
+        m_recorder.Record(ActionKind::WardHits, static_cast<float>(wardHits), weapon);
+        if (m_skills.Knows(SkillId::MoreWards)) m_skills.RecordUse(SkillId::MoreWards);
+    }
+    if (areWardsUp && isMoving)
+    {
+        m_recorder.Record(ActionKind::MovingWithWardsSeconds, seconds, weapon);
+    }
+    if (tally.GetCrowdedWaves() > 0)
+    {
+        m_recorder.Record(ActionKind::CrowdedWaves, static_cast<float>(tally.GetCrowdedWaves()), weapon);
+        if (m_skills.Knows(SkillId::WideShockwave)) m_skills.RecordUse(SkillId::WideShockwave);
+    }
 }
 
 //-----------------------------------------------------------------------------------------

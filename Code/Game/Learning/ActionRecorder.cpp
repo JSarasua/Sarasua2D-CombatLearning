@@ -58,6 +58,12 @@ const char* ActionRecorder::GetActionName(ActionKind kind)
     case ActionKind::WeaponSwaps: return "Weapon swaps";
     case ActionKind::LockpickingSeconds: return "Picking locks (s)";
     case ActionKind::ForcingSeconds: return "Forcing walls (s)";
+    case ActionKind::HeavyAttacks: return "Heavy attacks";
+    case ActionKind::CloseCallSeconds: return "Enemy at arm's length (s)";
+    case ActionKind::WardHits: return "Ward hits";
+    case ActionKind::MovingWithWardsSeconds: return "Moving with wards up (s)";
+    case ActionKind::HitsWhileShielded: return "Hits on your shield";
+    case ActionKind::CrowdedWaves: return "Shockwaves through a crowd";
     case ActionKind::Count: break;
     }
     return "?";

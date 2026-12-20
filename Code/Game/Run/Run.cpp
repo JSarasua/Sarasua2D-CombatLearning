@@ -45,6 +45,7 @@ void Run::Tick(const PlayerCommand& command, float seconds)
 
     ApplyContactDamage();
     if (IsPlayerSurrounded()) m_player.NoteSurrounded(seconds);
+    if (IsEnemyAtArmsLength()) m_player.NoteCloseCall(seconds);
     CollectDeadMobs();
     CollectPickups();
     TickLearning(seconds);
@@ -187,7 +188,8 @@ void Run::ApplyContactDamage()
     for (Mob& mob : m_mobs.GetMobs())
     {
         if (!mob.GetBody().Overlaps(playerBody)) continue;
-        m_player.TakeContactDamage(mob.GetDefinition().m_contactDamage);
+        const float reflected = m_player.TakeContactDamage(mob.GetDefinition().m_contactDamage);
+        if (reflected > 0.f) mob.TakeDamage(reflected, mob.GetPosition() - playerBody.center, 300.f);
 
         Disc2 mobBody = mob.GetBody();
         mobBody.PushOutOf(playerBody);
@@ -206,6 +208,18 @@ bool Run::IsPlayerSurrounded() const
         if (gap <= SURROUNDED_RADIUS) ++nearbyMobs;
     }
     return nearbyMobs >= SURROUNDED_MOB_COUNT;
+}
+
+//-----------------------------------------------------------------------------------------
+bool Run::IsEnemyAtArmsLength() const
+{
+    const Vec2 playerPosition = m_player.GetPosition();
+    for (const Mob& mob : m_mobs.GetMobs())
+    {
+        const float gap = mob.GetPosition().GetDistanceTo(playerPosition) - mob.GetBody().radius;
+        if (gap <= ARMS_LENGTH) return true;
+    }
+    return false;
 }
 
 //-----------------------------------------------------------------------------------------

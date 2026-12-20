@@ -20,6 +20,8 @@ public:
     void TakeDamage(float damage, const Vec2& knockbackDirection, float knockbackSpeed);
     void MoveBy(const Vec2& offset);
     void StartHunting();
+    // Walks at (1 - fraction) of its speed for a while; a stronger slow replaces a weaker one.
+    void Slow(float fraction, float seconds);
     // An idle mob only drifts with knockback and lets its hit flash fade.
     void Idle(float seconds);
 
@@ -30,6 +32,7 @@ public:
     Disc2 GetBody() const;
     bool IsDead() const;
     bool IsHunting() const;
+    bool IsSlowed() const;
 
     void Render() const;
 
@@ -44,4 +47,6 @@ private:
     Vec2 m_knockbackVelocity;
     float m_health = 0.f;
     float m_hitFlashSeconds = 0.f;
+    float m_slowFraction = 0.f;
+    float m_slowSeconds = 0.f;
 };

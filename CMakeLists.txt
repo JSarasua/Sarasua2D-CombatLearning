@@ -31,15 +31,22 @@ set(GAME_SOURCES
         Code/Game/Abilities/WeaponLoadouts.cpp
         Code/Game/Abilities/WeaponLoadouts.hpp
         Code/Game/Combat/AttackModifiers.cpp
+        Code/Game/Combat/AttackSource.hpp
         Code/Game/Combat/AttackModifiers.hpp
         Code/Game/Combat/CombatSystem.cpp
         Code/Game/Combat/CombatSystem.hpp
+        Code/Game/Combat/HitTally.cpp
+        Code/Game/Combat/HitTally.hpp
         Code/Game/Combat/ImpactEffects.cpp
         Code/Game/Combat/ImpactEffects.hpp
         Code/Game/Combat/MeleeSwing.cpp
         Code/Game/Combat/MeleeSwing.hpp
         Code/Game/Combat/Projectile.cpp
         Code/Game/Combat/Projectile.hpp
+        Code/Game/Combat/TravellingWave.cpp
+        Code/Game/Combat/TravellingWave.hpp
+        Code/Game/Combat/WardRing.cpp
+        Code/Game/Combat/WardRing.hpp
         Code/Game/Game.cpp
         Code/Game/Game.hpp
         Code/Game/Input/AutoPilot.cpp
@@ -69,6 +76,8 @@ set(GAME_SOURCES
         Code/Game/Mobs/MobSwarm.hpp
         Code/Game/Mobs/WaveDirector.cpp
         Code/Game/Mobs/WaveDirector.hpp
+        Code/Game/Player/ArcaneShield.cpp
+        Code/Game/Player/ArcaneShield.hpp
         Code/Game/Player/Player.cpp
         Code/Game/Player/Player.hpp
         Code/Game/Player/PrimaryAttackController.cpp
@@ -176,6 +185,7 @@ FetchContent_MakeAvailable(doctest)
 enable_testing()
 
 set(TEST_SOURCES
+        Code/Tests/TestCombat.cpp
         Code/Tests/TestLearning.cpp
         Code/Tests/TestWorld.cpp
         Code/Tests/TestLoadoutAndWeapons.cpp

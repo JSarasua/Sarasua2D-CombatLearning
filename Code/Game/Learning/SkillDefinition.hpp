@@ -33,6 +33,14 @@ enum class SkillId : int
     StaffHeavy,
     StaffBarrage,
     StaffNova,
+    OrbitingWards,
+    ArcaneShield,
+    FrostNova,
+
+    MoreWards,
+    SwiftWards,
+    ReflectingShield,
+    WideShockwave,
 
     Lockpicking,
     Strength,
@@ -48,14 +56,18 @@ enum class SkillKind
     Combo,           // the hits after the first in a chain of basic attacks
     FollowUp,        // changes the next attack after something else happens
     Passive,         // always on
+    Trait,           // always on; changes how m_prerequisite, an ability, works
 };
 
 enum class SkillEffect
 {
     None,
     WeaponAttack,  // an attack with the held weapon, shaped by m_attack
-    Shockwave,
+    TravellingWave,  // rolls forward from the player, hitting everything in its path
     Heal,
+    OrbitingWards,
+    ArcaneShield,
+    FrostNova,       // a burst around the player that also slows
     Dash,
     Roll,
     FasterLockpicking,
@@ -102,9 +114,14 @@ struct SkillDefinition
     SkillEffect m_effect = SkillEffect::None;
     float m_cooldownSeconds = 0.f;
     float m_chargeSeconds = 0.f;  // 0 fires on press; otherwise hold, then release
-    float m_effectAmount = 0.f;   // healing, shockwave damage, burst speed, or lockpick speed
-    float m_effectSeconds = 0.f;  // how long a dash or roll lasts
-    float m_effectRadius = 0.f;
+    // Healing, burst speed, lockpick speed, damage shielded, or, for an ability that strikes,
+    // its damage as a multiple of the held weapon's.
+    float m_effectAmount = 0.f;
+    float m_effectSeconds = 0.f;  // how long a dash, roll, ward, shield or chill lasts
+    float m_effectRadius = 0.f;   // a burst's radius, or how far from the player wards circle
+    float m_effectRange = 0.f;    // how far a wave rolls
+    float m_effectWidth = 0.f;    // how wide a wave is at the end of its roll
+    int m_effectCount = 0;        // how many wards
 
     // The attack a WeaponAttack ability or a FollowUp makes.
     AttackModifiers m_attack;

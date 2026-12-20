@@ -14,7 +14,7 @@ const WeaponDefinition& WeaponDefinition::Get(WeaponKind kind)
             .m_damage = 34.f,
             .m_secondsBetweenAttacks = 0.95f,
             .m_reach = 120.f,
-            .m_arcRadians = ConvertDegreesToRadians(150.f),
+            .m_arcRadians = ConvertDegreesToRadians(110.f),
             .m_knockback = 260.f,
             .m_color = Rgba8::FromHex(0xF29B38FF),
         },

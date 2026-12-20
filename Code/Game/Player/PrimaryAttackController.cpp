@@ -69,7 +69,8 @@ void PrimaryAttackController::PerformBasicAttack(const AttackContext& context)
                     .CombinedWith(context.m_followUp.TakeForAttack(context.m_recorder,
                                                                    context.m_skills));
 
-    context.m_combat.PerformAttack(weapon, context.m_origin, context.m_aimDirection, modifiers);
+    context.m_combat.PerformAttack(weapon, context.m_origin, context.m_aimDirection, modifiers,
+                                   AttackSource::BasicAttack);
     context.m_mastery.RecordBasicAttack(context.m_weapon);
     if (context.m_isMoving) context.m_recorder.Record(ActionKind::AttacksWhileMoving);
 
