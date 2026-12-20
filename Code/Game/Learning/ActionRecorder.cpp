@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+#include "Engine/Math/DeterministicMath.hpp"
+
 //-----------------------------------------------------------------------------------------
 void ActionRecorder::Record(ActionKind kind, float amount, std::optional<WeaponKind> weapon)
 {
@@ -18,7 +20,7 @@ void ActionRecorder::Record(ActionKind kind, float amount, std::optional<WeaponK
 //-----------------------------------------------------------------------------------------
 void ActionRecorder::Update(float seconds)
 {
-    const float remainingFraction = std::exp2(-seconds / HABIT_HALF_LIFE_SECONDS);
+    const float remainingFraction = DeterministicMath::Exp2(-seconds / HABIT_HALF_LIFE_SECONDS);
     for (PerWeaponScores& scores : m_habitScores)
     {
         for (float& score : scores)

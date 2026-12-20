@@ -59,6 +59,13 @@ Opportunity, which lets you use Opportunity (`E`): a huge blow that also readies
 Strike. Battle Fury (`R`) is the big cooldown: 10 seconds of harder, faster hits and double
 Momentum. Press `C` on the menu to switch styles.
 
+The simulation is deterministic: the same seed and inputs give the same world, bit for bit,
+on the desktop and in the browser, which lockstep multiplayer depends on.
+`CombatLearning --determinism` prints world fingerprints for every mode, style and weapon;
+run it on two builds and compare the output. Keep random rolls in separate statements, never
+two in one expression, and use `DeterministicMath` rather than `std::sin` and friends in
+anything that affects the game.
+
 Every finished run makes an anonymous play report (choices, outcome, skills learned and
 used, weapons held, who did the damage) for balancing. The desktop build saves them in a
 `PlayData` folder; the browser build sends them to the play-data server in

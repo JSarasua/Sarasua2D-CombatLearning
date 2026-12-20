@@ -126,8 +126,12 @@ set(GAME_SOURCES
         Code/Game/World/WorldInteractions.hpp
         Code/Game/World/WorldMap.cpp
         Code/Game/World/WorldMap.hpp
+        Code/Game/Simulation/DeterminismCheck.cpp
+        Code/Game/Simulation/DeterminismCheck.hpp
         Code/Game/Simulation/FixedTimestep.cpp
         Code/Game/Simulation/FixedTimestep.hpp
+        Code/Game/Simulation/WorldFingerprint.cpp
+        Code/Game/Simulation/WorldFingerprint.hpp
         Code/Game/UI/AbilitySlotStyle.cpp
         Code/Game/UI/AbilitySlotStyle.hpp
         Code/Game/UI/AnnouncementFeed.cpp
@@ -222,6 +226,7 @@ enable_testing()
 
 set(TEST_SOURCES
         Code/Tests/TestCombat.cpp
+        Code/Tests/TestDeterminism.cpp
         Code/Tests/TestLearning.cpp
         Code/Tests/TestWorld.cpp
         Code/Tests/TestLoadoutAndWeapons.cpp

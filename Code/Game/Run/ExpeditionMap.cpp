@@ -249,7 +249,9 @@ void ExpeditionMap::BuildCover(WorldMap& world, RandomNumberGenerator& rng) cons
         const Vec2 pondCenter(pondX, GetCenterY(pondX) + side * GetHalfWidth(pondX) * 0.6f);
         for (int lobe = 0; lobe < 3; ++lobe)
         {
-            const Vec2 position = pondCenter + Vec2(rng.RollInRange(-40.f, 40.f), rng.RollInRange(-20.f, 20.f));
+            const float offsetX = rng.RollInRange(-40.f, 40.f);
+            const float offsetY = rng.RollInRange(-20.f, 20.f);
+            const Vec2 position = pondCenter + Vec2(offsetX, offsetY);
             const float radius = rng.RollInRange(30.f, 42.f);
             if (IsReserved(Rect(position.x - radius, position.y - radius, radius * 2.f, radius * 2.f))) continue;
             world.AddObstacle(Obstacle::MakeRound(ObstacleKind::Water, Disc2(position, radius)));
@@ -266,7 +268,9 @@ void ExpeditionMap::BuildDecor(WorldMap& world, RandomNumberGenerator& rng) cons
     {
         const float centerY = GetCenterY(x);
         const float halfWidth = GetHalfWidth(x);
-        const Vec2 tuft(x + rng.RollInRange(-20.f, 20.f), centerY + rng.RollInRange(-halfWidth, halfWidth));
+        const float tuftX = x + rng.RollInRange(-20.f, 20.f);
+        const float tuftY = centerY + rng.RollInRange(-halfWidth, halfWidth);
+        const Vec2 tuft(tuftX, tuftY);
         world.AddDecor({GroundDecorKind::GrassTuft, tuft, rng.RollInRange(0.7f, 1.2f), Rgba8::FromHex(0x3E5A36FF)});
         if (rng.RollChance(0.25f))
         {

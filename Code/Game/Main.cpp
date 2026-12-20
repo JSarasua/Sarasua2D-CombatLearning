@@ -7,6 +7,7 @@
 #include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Renderer/Renderer.hpp"
 #include "Game/Game.hpp"
+#include "Game/Simulation/DeterminismCheck.hpp"
 #include "Game/Simulation/FixedTimestep.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
 
@@ -25,6 +26,8 @@ class LaunchOptions
 public:
     const char* m_screenshotPath = nullptr;
     int m_frameLimit = 0;  // 0 means run until the window is closed
+    bool m_isDeterminismCheck = false;
+    int m_determinismTraceTicks = 0;
     int m_windowWidth = 1280;
     int m_windowHeight = 720;
     GameOptions m_gameOptions;
@@ -74,6 +77,14 @@ LaunchOptions LaunchOptions::Parse(int argc, char** argv)
         {
             options.m_gameOptions.m_autoPilotStyle = CombatStyle::Rotation;
         }
+        else if (std::strcmp(argv[i], "--determinism-trace") == 0 && i + 1 < argc)
+        {
+            options.m_determinismTraceTicks = std::atoi(argv[++i]);
+        }
+        else if (std::strcmp(argv[i], "--determinism") == 0)
+        {
+            options.m_isDeterminismCheck = true;
+        }
         else if (std::strcmp(argv[i], "--learn-all") == 0)
         {
             options.m_gameOptions.m_learnsEverything = true;
@@ -103,7 +114,7 @@ void LaunchOptions::ExitWithUsage()
 {
     std::fprintf(stderr,
                  "usage: CombatLearning [--autoplay greatsword|shortsword|bow|staff] "
-                 "[--expedition] [--rotation] [--skills] [--learn-all] [--size <width>x<height>] [--shot <file.png>] [--frames <n>]\n");
+                 "[--expedition] [--rotation] [--skills] [--learn-all] [--determinism] [--size <width>x<height>] [--shot <file.png>] [--frames <n>]\n");
     std::exit(2);
 }
 
@@ -111,6 +122,16 @@ void LaunchOptions::ExitWithUsage()
 int main(int argc, char** argv)
 {
     const LaunchOptions options = LaunchOptions::Parse(argc, argv);
+    if (options.m_determinismTraceTicks > 0)
+    {
+        DeterminismCheck::PrintTrace(options.m_determinismTraceTicks);
+        return 0;
+    }
+    if (options.m_isDeterminismCheck)
+    {
+        DeterminismCheck::PrintAll();
+        return 0;
+    }
     const bool isAutoPiloted = options.m_gameOptions.m_autoPilotWeapon.has_value();
 
     EngineConfig config;

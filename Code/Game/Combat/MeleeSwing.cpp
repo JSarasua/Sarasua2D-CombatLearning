@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "Engine/Core/EngineCommon.hpp"
+#include "Engine/Math/DeterministicMath.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Renderer/Renderer.hpp"
 #include "Game/Combat/HitTally.hpp"
@@ -124,7 +125,7 @@ void MeleeSwing::HitMobsTheEdgeHasReached(MobSwarm& swarm, ImpactEffects& impact
         if (distance > m_reach + mobRadius) continue;
 
         // A mob whose edge pokes into the arc counts, not only one whose centre is inside.
-        const float edgeAllowanceRadians = distance > mobRadius ? std::asin(mobRadius / distance) : PI;
+        const float edgeAllowanceRadians = distance > mobRadius ? DeterministicMath::Asin(mobRadius / distance) : PI;
         // How far round from where the blade started, in the direction it sweeps.
         float aroundRadians = Wrap(m_sweepSign * (toMob.GetAngleRadians() - startRadians), 0.f, TWO_PI);
         if (aroundRadians > TWO_PI - edgeAllowanceRadians) aroundRadians -= TWO_PI;

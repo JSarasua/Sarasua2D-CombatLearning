@@ -75,7 +75,11 @@ void SurvivalMode::ScatterChunk(int chunkX, int chunkY, WorldMap& world) const
     RandomNumberGenerator rng(chunkSeed | 1u);
     const Vec2 corner(chunkX * CHUNK_SIZE, chunkY * CHUNK_SIZE);
     const auto rollPoint = [&rng, &corner]() {
-        return corner + Vec2(rng.RollInRange(0.f, CHUNK_SIZE), rng.RollInRange(0.f, CHUNK_SIZE));
+        // Each roll is its own statement: compilers may evaluate a call's arguments in any
+        // order, and two machines must draw the same numbers for the same things.
+        const float x = rng.RollInRange(0.f, CHUNK_SIZE);
+        const float y = rng.RollInRange(0.f, CHUNK_SIZE);
+        return corner + Vec2(x, y);
     };
     const auto isNearStart = [](const Vec2& point, float radius) {
         return point.GetLength() < CLEAR_RADIUS_AT_START + radius;
@@ -89,7 +93,8 @@ void SurvivalMode::ScatterChunk(int chunkX, int chunkY, WorldMap& world) const
         const int treeCount = rng.RollInRange(2, 6);
         for (int tree = 0; tree < treeCount; ++tree)
         {
-            const Vec2 position = groveCenter + rng.RollDirection() * rng.RollInRange(0.f, 90.f);
+            const Vec2 direction = rng.RollDirection();
+            const Vec2 position = groveCenter + direction * rng.RollInRange(0.f, 90.f);
             const float radius = rng.RollInRange(18.f, 28.f);
             if (isNearStart(position, radius)) continue;
             world.AddObstacle(Obstacle::MakeRound(ObstacleKind::Tree, Disc2(position, radius)));
@@ -111,7 +116,8 @@ void SurvivalMode::ScatterChunk(int chunkX, int chunkY, WorldMap& world) const
         const int lobes = rng.RollInRange(3, 5);
         for (int lobe = 0; lobe < lobes; ++lobe)
         {
-            const Vec2 position = pondCenter + rng.RollDirection() * rng.RollInRange(0.f, 55.f);
+            const Vec2 direction = rng.RollDirection();
+            const Vec2 position = pondCenter + direction * rng.RollInRange(0.f, 55.f);
             const float radius = rng.RollInRange(40.f, 65.f);
             if (isNearStart(position, radius)) continue;
             world.AddObstacle(Obstacle::MakeRound(ObstacleKind::Water, Disc2(position, radius)));

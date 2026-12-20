@@ -282,8 +282,9 @@ bool ExpeditionMode::TrySpawnAt(float routeX, MobAlertness alertness, bool mustR
 
     for (int attempt = 0; attempt < 4; ++attempt)
     {
-        const Vec2 position(x + context.m_rng.RollInRange(-60.f, 60.f),
-                            m_map.GetCenterY(x) + context.m_rng.RollInRange(-halfWidth, halfWidth) * 0.7f);
+        const float spawnX = x + context.m_rng.RollInRange(-60.f, 60.f);
+        const float spawnY = m_map.GetCenterY(x) + context.m_rng.RollInRange(-halfWidth, halfWidth) * 0.7f;
+        const Vec2 position(spawnX, spawnY);
         if (!context.m_world.IsWalkable(Disc2(position, 20.f))) continue;
         if (mustReachPlayer && !context.m_navigation.CanReachGoal(position)) continue;
         context.m_mobs.Spawn(MobDefinition::RollKind(GetDangerLevel(context), context.m_rng), position, alertness);
