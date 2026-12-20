@@ -79,6 +79,26 @@ set(GAME_SOURCES
         Code/Game/Rendering/WorldGrid.hpp
         Code/Game/Run/Run.cpp
         Code/Game/Run/Run.hpp
+        Code/Game/Run/ExpeditionMap.cpp
+        Code/Game/Run/ExpeditionMap.hpp
+        Code/Game/Run/ExpeditionMode.cpp
+        Code/Game/Run/ExpeditionMode.hpp
+        Code/Game/Run/GameMode.cpp
+        Code/Game/Run/GameMode.hpp
+        Code/Game/Run/RunMode.cpp
+        Code/Game/Run/RunMode.hpp
+        Code/Game/Run/SurvivalMode.cpp
+        Code/Game/Run/SurvivalMode.hpp
+        Code/Game/World/GroundDecor.cpp
+        Code/Game/World/GroundDecor.hpp
+        Code/Game/World/NavigationField.cpp
+        Code/Game/World/NavigationField.hpp
+        Code/Game/World/Obstacle.cpp
+        Code/Game/World/Obstacle.hpp
+        Code/Game/World/WorldInteractions.cpp
+        Code/Game/World/WorldInteractions.hpp
+        Code/Game/World/WorldMap.cpp
+        Code/Game/World/WorldMap.hpp
         Code/Game/Simulation/FixedTimestep.cpp
         Code/Game/Simulation/FixedTimestep.hpp
         Code/Game/UI/AnnouncementFeed.cpp
@@ -89,8 +109,8 @@ set(GAME_SOURCES
         Code/Game/UI/RunOverScreen.hpp
         Code/Game/UI/SkillsScreen.cpp
         Code/Game/UI/SkillsScreen.hpp
-        Code/Game/UI/WeaponSelectScreen.cpp
-        Code/Game/UI/WeaponSelectScreen.hpp
+        Code/Game/UI/StartScreen.cpp
+        Code/Game/UI/StartScreen.hpp
         Code/Game/Weapons/WeaponDefinition.cpp
         Code/Game/Weapons/WeaponDefinition.hpp
         Code/Game/Weapons/WeaponInventory.cpp
@@ -139,6 +159,7 @@ enable_testing()
 
 set(TEST_SOURCES
         Code/Tests/TestLearning.cpp
+        Code/Tests/TestWorld.cpp
         Code/Tests/TestLoadoutAndWeapons.cpp
         Code/Tests/TestsMain.cpp
 )

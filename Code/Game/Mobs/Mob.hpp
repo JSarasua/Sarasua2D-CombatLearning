@@ -8,7 +8,7 @@ class Mob
 public:
     Mob(int id, MobKind kind, const Vec2& position);
 
-    void ChaseToward(const Vec2& target, float seconds);
+    void WalkAlong(const Vec2& direction, float seconds);
     void TakeDamage(float damage, const Vec2& knockbackDirection, float knockbackSpeed);
     void MoveBy(const Vec2& offset);
 

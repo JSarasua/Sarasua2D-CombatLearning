@@ -8,8 +8,9 @@
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
-Player::Player(WeaponKind startingWeapon)
-    : m_weapons(startingWeapon)
+Player::Player(WeaponKind startingWeapon, const Vec2& startPosition)
+    : m_position(startPosition)
+    , m_weapons(startingWeapon)
 {
 }
 
@@ -38,6 +39,24 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
                                       m_skills, m_mastery,  combat,         m_followUp};
     m_primaryAttack.Tick(command.GetSlotButton(AbilitySlot::PrimaryAttack), seconds,
                          attackContext);
+}
+
+//-----------------------------------------------------------------------------------------
+void Player::RecordAction(ActionKind kind, float amount)
+{
+    m_recorder.Record(kind, amount);
+}
+
+//-----------------------------------------------------------------------------------------
+void Player::RecordSkillUse(SkillId skill)
+{
+    m_skills.RecordUse(skill);
+}
+
+//-----------------------------------------------------------------------------------------
+void Player::PlaceAt(const Vec2& position)
+{
+    m_position = position;
 }
 
 //-----------------------------------------------------------------------------------------

@@ -1,0 +1,53 @@
+#pragma once
+
+#include <optional>
+#include <vector>
+
+#include "Engine/Core/String.hpp"
+#include "Engine/Math/Vec2.hpp"
+
+struct ButtonState;
+class Player;
+class WorldMap;
+
+// What to show the player about the thing in front of them.
+struct InteractionPrompt
+{
+    String m_text;
+    Vec2 m_worldPosition;
+    float m_progress = 0.f;
+    bool m_canProceed = true;
+};
+
+//-----------------------------------------------------------------------------------------
+// Holding F next to a locked door picks its lock; next to a cracked wall, forces it. Both
+// take time, both teach the skill that makes them easier, and picking a lock is loud.
+//-----------------------------------------------------------------------------------------
+class WorldInteractions
+{
+public:
+    void Tick(const ButtonState& interactButton, Player& player, WorldMap& world, float seconds,
+              std::vector<String>& announcements);
+
+    const std::optional<InteractionPrompt>& GetPrompt() const;
+    bool IsMakingNoise() const;
+
+    static float GetLockpickSeconds(const Player& player);
+    static bool IsStrongEnough(const Player& player, int strengthNeeded);
+
+private:
+    void TickLock(bool isHeld, Player& player, WorldMap& world, float seconds,
+                  std::vector<String>& announcements);
+    void TickCrackedWall(int strengthNeeded, bool isHeld, Player& player, WorldMap& world,
+                         float seconds, std::vector<String>& announcements);
+    void Finish(WorldMap& world);
+
+    static constexpr float REACH = 34.f;
+    static constexpr float BASE_LOCKPICK_SECONDS = 7.f;
+    static constexpr float WALL_BREAK_SECONDS = 1.2f;
+
+    int m_targetId = 0;
+    float m_progressSeconds = 0.f;
+    bool m_isMakingNoise = false;
+    std::optional<InteractionPrompt> m_prompt;
+};

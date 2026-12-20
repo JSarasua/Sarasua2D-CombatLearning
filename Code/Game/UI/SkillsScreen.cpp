@@ -252,6 +252,12 @@ String SkillsScreen::DescribeEffect(const SkillDefinition& skill)
         text = String::Format("x%.1f speed for %.2fs, can't be hit", skill.m_effectAmount,
                               skill.m_effectSeconds);
         break;
+    case SkillEffect::FasterLockpicking:
+        text = String::Format("x%.0f lockpicking speed, more with each level", skill.m_effectAmount);
+        break;
+    case SkillEffect::BreakWalls:
+        text = "A cracked wall needs Strength at or above its number";
+        break;
     case SkillEffect::None:
         if (skill.m_kind == SkillKind::FollowUp) text = DescribeAttack(skill.m_attack);
         break;

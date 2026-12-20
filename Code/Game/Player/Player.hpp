@@ -23,11 +23,14 @@ class RandomNumberGenerator;
 class Player
 {
 public:
-    explicit Player(WeaponKind startingWeapon);
+    Player(WeaponKind startingWeapon, const Vec2& startPosition);
 
     void Tick(const PlayerCommand& command, float seconds, CombatSystem& combat);
     std::vector<SkillId> TryLearnSkills(RandomNumberGenerator& rng);
     void NoteSurrounded(float seconds);
+    void RecordAction(ActionKind kind, float amount);
+    void RecordSkillUse(SkillId skill);
+    void PlaceAt(const Vec2& position);
 
     // Changes the held weapon's loadout. Only a learned skill can be equipped.
     bool TryEquip(SkillId skill, AbilitySlot slot);

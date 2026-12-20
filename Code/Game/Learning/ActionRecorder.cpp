@@ -56,6 +56,8 @@ const char* ActionRecorder::GetActionName(ActionKind kind)
     case ActionKind::SurroundedSeconds: return "Surrounded (s)";
     case ActionKind::DamageTaken: return "Damage taken";
     case ActionKind::WeaponSwaps: return "Weapon swaps";
+    case ActionKind::LockpickingSeconds: return "Picking locks (s)";
+    case ActionKind::ForcingSeconds: return "Forcing walls (s)";
     case ActionKind::Count: break;
     }
     return "?";

@@ -54,19 +54,7 @@ void WaveDirector::SpawnOne(const Vec2& playerPosition, MobSwarm& swarm,
 {
     if (swarm.GetCount() >= MAX_LIVING_MOBS) return;
     const Vec2 position = playerPosition + rng.RollDirection() * SPAWN_DISTANCE;
-    swarm.Spawn(RollMobKind(rng), position);
-}
-
-//-----------------------------------------------------------------------------------------
-MobKind WaveDirector::RollMobKind(RandomNumberGenerator& rng) const
-{
-    const float bruteChance = m_waveNumber >= 5 ? Min(0.04f * (m_waveNumber - 4), 0.3f) : 0.f;
-    const float runnerChance = m_waveNumber >= 3 ? Min(0.1f * (m_waveNumber - 2), 0.4f) : 0.f;
-
-    const float roll = rng.RollZeroToOne();
-    if (roll < bruteChance) return MobKind::Brute;
-    if (roll < bruteChance + runnerChance) return MobKind::Runner;
-    return MobKind::Shambler;
+    swarm.Spawn(MobDefinition::RollKind(m_waveNumber, rng), position);
 }
 
 //-----------------------------------------------------------------------------------------

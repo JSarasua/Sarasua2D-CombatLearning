@@ -2,6 +2,9 @@
 
 #include <algorithm>
 
+#include "Game/World/NavigationField.hpp"
+#include "Game/World/WorldMap.hpp"
+
 //-----------------------------------------------------------------------------------------
 void MobSwarm::Spawn(MobKind kind, const Vec2& position)
 {
@@ -9,13 +12,21 @@ void MobSwarm::Spawn(MobKind kind, const Vec2& position)
 }
 
 //-----------------------------------------------------------------------------------------
-void MobSwarm::Update(float seconds, const Vec2& chaseTarget)
+void MobSwarm::Update(float seconds, const Vec2& chaseTarget, const NavigationField& navigation,
+                      const WorldMap& world)
 {
     for (Mob& mob : m_mobs)
     {
-        mob.ChaseToward(chaseTarget, seconds);
+        const std::optional<Vec2> pathDirection = navigation.GetDirectionToGoal(mob.GetPosition());
+        mob.WalkAlong(pathDirection.value_or((chaseTarget - mob.GetPosition()).GetNormalized()), seconds);
     }
     SeparateOverlappingMobs();
+
+    for (Mob& mob : m_mobs)
+    {
+        Disc2 body = mob.GetBody();
+        if (world.PushOut(body)) mob.MoveBy(body.center - mob.GetPosition());
+    }
 }
 
 //-----------------------------------------------------------------------------------------

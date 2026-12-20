@@ -2,6 +2,8 @@
 
 #include "Engine/Core/Rgba8.hpp"
 
+class RandomNumberGenerator;
+
 enum class MobKind : int
 {
     Shambler,
@@ -15,6 +17,9 @@ constexpr int MOB_KIND_COUNT = static_cast<int>(MobKind::Count);
 struct MobDefinition
 {
     static const MobDefinition& Get(MobKind kind);
+
+    // Runners from danger 3, brutes from danger 5, more of both as it climbs.
+    static MobKind RollKind(int dangerLevel, RandomNumberGenerator& rng);
 
     MobKind m_kind = MobKind::Shambler;
     const char* m_name = "";

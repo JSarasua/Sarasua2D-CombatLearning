@@ -1,5 +1,8 @@
 #include "Game/Mobs/MobDefinition.hpp"
 
+#include "Engine/Math/MathUtils.hpp"
+#include "Engine/Math/RandomNumberGenerator.hpp"
+
 //-----------------------------------------------------------------------------------------
 const MobDefinition& MobDefinition::Get(MobKind kind)
 {
@@ -34,4 +37,16 @@ const MobDefinition& MobDefinition::Get(MobKind kind)
         },
     };
     return DEFINITIONS[static_cast<int>(kind)];
+}
+
+//-----------------------------------------------------------------------------------------
+MobKind MobDefinition::RollKind(int dangerLevel, RandomNumberGenerator& rng)
+{
+    const float bruteChance = dangerLevel >= 5 ? Min(0.04f * (dangerLevel - 4), 0.3f) : 0.f;
+    const float runnerChance = dangerLevel >= 3 ? Min(0.1f * (dangerLevel - 2), 0.4f) : 0.f;
+
+    const float roll = rng.RollZeroToOne();
+    if (roll < bruteChance) return MobKind::Brute;
+    if (roll < bruteChance + runnerChance) return MobKind::Runner;
+    return MobKind::Shambler;
 }

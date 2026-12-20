@@ -21,6 +21,7 @@ void Hud::Draw(const Run& run) const
     DrawAbilitySlots(player);
     DrawWeapons(player);
     DrawKnownMoves(player);
+    DrawInteractionPrompt(run);
     DrawControlsHint();
 }
 
@@ -48,8 +49,8 @@ void Hud::DrawHealth(const Player& player) const
 void Hud::DrawRunStatus(const Run& run) const
 {
     const String status = String::Format(
-        "%s / %s   Wave %d   Kills %d", FormatClock(run.GetElapsedSeconds()).c_str(),
-        FormatClock(Run::RUN_LENGTH_SECONDS).c_str(), run.GetWaveNumber(), run.GetKillCount());
+        "%s   Kills %d", run.GetMode().DescribeStatus(run.GetPlayer(), run.GetElapsedSeconds()).c_str(),
+        run.GetKillCount());
     const float textScale = g_theUI->GetStyle().m_textScale;
     const Vec2 size = BitmapFont::GetTextDimensions(status, textScale);
     const float screenWidth = g_theWindow->GetDimensions().x;
@@ -158,9 +159,15 @@ void Hud::DrawKnownMoves(const Player& player) const
         lines.push_back(String::Format("%s  %d hits  %s", SkillDefinition::Get(*combo).m_name, hits,
                                        stance == ComboStance::Standing ? "standing" : "moving"));
     }
-    for (SkillId followUp : {SkillId::DashStrike, SkillId::RollStrike})
+    for (SkillId learned : {SkillId::DashStrike, SkillId::RollStrike})
     {
-        if (skills.Knows(followUp)) lines.push_back(SkillDefinition::Get(followUp).m_name);
+        if (skills.Knows(learned)) lines.push_back(SkillDefinition::Get(learned).m_name);
+    }
+    for (SkillId passive : {SkillId::Lockpicking, SkillId::Strength})
+    {
+        if (!skills.Knows(passive)) continue;
+        lines.push_back(String::Format("%s Lv %d", SkillDefinition::Get(passive).m_name,
+                                       skills.GetLevel(passive)));
     }
     if (lines.empty()) return;
 
@@ -180,11 +187,31 @@ void Hud::DrawKnownMoves(const Player& player) const
 }
 
 //-----------------------------------------------------------------------------------------
+void Hud::DrawInteractionPrompt(const Run& run) const
+{
+    const std::optional<InteractionPrompt>& prompt = run.GetInteractions().GetPrompt();
+    if (!prompt) return;
+
+    const UIStyle& style = g_theUI->GetStyle();
+    const Vec2 screenSize = g_theWindow->GetDimensions();
+    const Vec2 size = BitmapFont::GetTextDimensions(prompt->m_text, style.m_textScale);
+    const Vec2 position((screenSize.x - size.x) * 0.5f, screenSize.y - MARGIN - SLOT_HEIGHT - 50.f);
+    g_theRenderer->DrawRect(Rect(position.x - 10.f, position.y - 8.f, size.x + 20.f, size.y + 16.f),
+                            Rgba8(0, 0, 0, 160));
+    g_theUI->DrawLabel(position.GetRounded(), prompt->m_text,
+                       prompt->m_canProceed ? style.m_textColor : Rgba8::FromHex(0xE07A6AFF));
+}
+
+//-----------------------------------------------------------------------------------------
 void Hud::DrawControlsHint() const
 {
-    const char* hint = "Tab skills  P pause  Esc quit";
+    const char* lines[2] = {"F use     Tab skills", "P pause   Esc quit"};
     const Vec2 screenSize = g_theWindow->GetDimensions();
-    const Vec2 size = BitmapFont::GetTextDimensions(hint, 1.f);
-    g_theRenderer->DrawText(Vec2(screenSize.x - MARGIN - size.x, screenSize.y - MARGIN - size.y),
-                            hint, g_theUI->GetStyle().m_dimTextColor, 1.f);
+    for (int index = 0; index < 2; ++index)
+    {
+        const Vec2 size = BitmapFont::GetTextDimensions(lines[index], 1.f);
+        const float y = screenSize.y - MARGIN - size.y * (2 - index) - 4.f * (1 - index);
+        g_theRenderer->DrawText(Vec2(screenSize.x - MARGIN - size.x, y), lines[index],
+                                g_theUI->GetStyle().m_dimTextColor, 1.f);
+    }
 }

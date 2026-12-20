@@ -133,8 +133,16 @@ void SlottedAbilityController::Activate(SkillId skill, const AbilityContext& con
     case SkillEffect::Roll:
         StartMovementBurst(definition, context);
         break;
+    case SkillEffect::FasterLockpicking:
+    case SkillEffect::BreakWalls:
     case SkillEffect::None:
         return;
+    }
+
+    // A charged blow builds Strength once you have it.
+    if (definition.m_chargeSeconds > 0.f && context.m_skills.Knows(SkillId::Strength))
+    {
+        context.m_skills.RecordUse(SkillId::Strength);
     }
 
     const int index = static_cast<int>(skill);

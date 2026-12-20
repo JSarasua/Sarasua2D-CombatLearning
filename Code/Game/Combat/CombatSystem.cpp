@@ -36,7 +36,7 @@ void CombatSystem::PerformBurst(const Vec2& origin, float radius, float damage, 
 }
 
 //-----------------------------------------------------------------------------------------
-void CombatSystem::Update(float seconds, MobSwarm& swarm)
+void CombatSystem::Update(float seconds, MobSwarm& swarm, const WorldMap& world)
 {
     for (MeleeSwing& swing : m_swings)
     {
@@ -44,7 +44,7 @@ void CombatSystem::Update(float seconds, MobSwarm& swarm)
     }
     for (Projectile& projectile : m_projectiles)
     {
-        projectile.Update(seconds, swarm, m_impacts);
+        projectile.Update(seconds, swarm, m_impacts, world);
     }
     m_impacts.Update(seconds);
 

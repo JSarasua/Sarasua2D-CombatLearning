@@ -8,7 +8,8 @@ class Run;
 // Plays the game without a person, for checking a build from a script. It circles, keeps
 // away from crowds, aims at the nearest mob, stands still now and then, and changes how it
 // attacks every PHASE_SECONDS so every learning rule gets exercised: spam clicking first,
-// then holding. It dashes or rolls every few seconds and uses every ability it learns.
+// then holding. It dashes or rolls every few seconds and uses every ability it learns. In a
+// mode with a route it follows the mode's guide point and works any lock or wall it reaches.
 //-----------------------------------------------------------------------------------------
 class AutoPilot
 {
@@ -17,6 +18,7 @@ public:
 
 private:
     static Vec2 GetAwayFromCrowd(const Run& run);
+    Vec2 SteerAroundObstacles(const Run& run, const Vec2& desiredDirection);
     void UseSlottedAbilities(const Run& run, float tickSeconds, PlayerCommand& command);
     void PressPrimaryAttack(PlayerCommand& command);
     void HoldPrimaryAttack(PlayerCommand& command);
@@ -34,6 +36,7 @@ private:
     static constexpr float SECONDS_BETWEEN_MOVEMENT_ABILITIES = 2.f;
 
     float m_elapsedSeconds = 0.f;
+    float m_preferredTurnSide = 1.f;
     float m_secondsInCurrentPress = 0.f;
     float m_secondsSinceWeaponSwap = 0.f;
     float m_secondsCharging = 0.f;

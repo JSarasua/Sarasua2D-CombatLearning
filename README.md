@@ -1,8 +1,17 @@
 # CombatLearning
 
 A survivor-style prototype on [Engine2D](https://github.com/JSarasua/Sarasua2D-Engine) where
-you learn skills by doing. Pick a starting weapon, survive waves of mobs, and the game watches
-how you fight, and you learn from it. Whatever you use gets stronger.
+you learn skills by doing. Pick a mode and a starting weapon, and the game watches how you
+play, and you learn from it. Whatever you use gets stronger.
+
+Two modes, chosen on the menu (click, or `M` to switch):
+
+- **Survival**: hold out for 20 minutes against endless waves in open, wooded country.
+- **Expedition**: get from A to B down a winding forest route. Gates split it into six areas;
+  each gate has a locked door (hold `F` to pick it, which is loud and brings company) and a
+  cracked wall (hold `F` to break it, if your Strength is high enough). Side rooms behind
+  locked doors hold other weapons. Enemies trickle in from ahead and behind, a horde comes
+  halfway through each area, and everything comes at once near the exit.
 
 Skills that use a weapon belong to that weapon: holding attack with the greatsword teaches the
 greatsword's heavy attack, not the bow's. Each weapon keeps its own buttons, so scrolling to a
@@ -18,6 +27,8 @@ weapon brings its loadout with it. Shift is shared.
 | attacking right after a dash or roll | Dash Strike / Roll Strike: the next attack changes |
 | attacking while moving | Whirlwind (`Q`) |
 | being surrounded | Shockwave (`E`) |
+| working locks | Lockpicking: locks open faster |
+| straining at cracked walls; leveled by heavy attacks and broken walls | Strength: break walls that need that much Strength |
 
 Each combo hit has its own cone, speed and color, and most end in a spin. A combo starts with
 two hits and unlocks one more each time it levels up. Follow-ups stack on top of whatever the
@@ -33,6 +44,7 @@ Everything is drawn with shapes for now. No art yet.
 | switch weapon | mouse wheel |
 | movement ability | `Shift` |
 | learned abilities | right click, `Q`, `E`, `R` |
+| pick a lock / break a wall (hold) | `F` |
 | skills screen (swap abilities, browse every skill) | `Tab` |
 | pause | `P` |
 | quit | `Escape` |
@@ -52,6 +64,10 @@ The pieces, each one class in `Code/Game/`:
 | `Abilities/AbilityLoadout`, `Abilities/WeaponLoadouts` | The six slots, one set per weapon. Shift only takes movement abilities and is shared; LMB always belongs to the weapon. |
 | `Abilities/SlottedAbilityController` | Right click, Q, E, R and Shift: press or charge-and-release, cooldowns, dash and roll movement. |
 | `Abilities/FollowUpWindow` | The moment after a dash or roll when the next attack becomes a follow-up strike. |
+| `Run/RunMode`, `Run/SurvivalMode`, `Run/ExpeditionMode` | What differs between modes: the land, where and when enemies come, what counts as winning. `Run/ExpeditionMap` builds the route. |
+| `World/WorldMap`, `World/Obstacle` | Trees, rocks, ponds and walls. They block movement, and all but water block shots. |
+| `World/NavigationField` | A flow field toward the player, rebuilt four times a second, so mobs walk round obstacles. |
+| `World/WorldInteractions` | Holding `F` at a locked door or cracked wall. |
 | `Player/PrimaryAttackController` | Click, buffered click, hold-to-repeat, and combo chains: moving or standing when a chain starts picks the combo. |
 
 Press `Tab` in a run (it pauses) to swap abilities onto buttons and to see every skill in
@@ -72,7 +88,9 @@ then holding for 40, standing still now and then, dashing every few seconds, swa
 ```
 
 Any run given `--frames` opens a hidden window, so it never pops up over your work; the
-screenshot still comes out. Add `--skills` to show the skills screen over the run.
+screenshot still comes out. Add `--skills` to show the skills screen over the run, and
+`--expedition` to play the A to B mode, where the AutoPilot follows the route and picks every
+lock it reaches.
 
 ## Building
 

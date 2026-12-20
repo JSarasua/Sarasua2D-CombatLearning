@@ -52,6 +52,10 @@ LaunchOptions LaunchOptions::Parse(int argc, char** argv)
             options.m_gameOptions.m_autoPilotWeapon = FindWeaponNamed(argv[++i]);
             if (!options.m_gameOptions.m_autoPilotWeapon) ExitWithUsage();
         }
+        else if (std::strcmp(argv[i], "--expedition") == 0)
+        {
+            options.m_gameOptions.m_autoPilotMode = GameMode::Expedition;
+        }
         else if (std::strcmp(argv[i], "--skills") == 0)
         {
             options.m_gameOptions.m_isSkillsScreenOpen = true;
@@ -81,7 +85,7 @@ void LaunchOptions::ExitWithUsage()
 {
     std::fprintf(stderr,
                  "usage: CombatLearning [--autoplay greatsword|shortsword|bow|staff] "
-                 "[--skills] [--shot <file.png>] [--frames <n>]\n");
+                 "[--expedition] [--skills] [--shot <file.png>] [--frames <n>]\n");
     std::exit(2);
 }
 

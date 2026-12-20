@@ -17,7 +17,7 @@ bool RunOverScreen::Show(const Run& run) const
     const Vec2 screenSize = g_theWindow->GetDimensions();
     g_theRenderer->DrawRect(Rect(0.f, 0.f, screenSize.x, screenSize.y), Rgba8(0, 0, 0, 170));
 
-    const char* title = run.WasSurvived() ? "You survived" : "You fell";
+    const char* title = run.WasWon() ? run.GetMode().GetVictoryTitle() : "You fell";
     const Vec2 titleSize = BitmapFont::GetTextDimensions(title, TITLE_SCALE);
     float y = screenSize.y * 0.25f;
     g_theRenderer->DrawText(Vec2((screenSize.x - titleSize.x) * 0.5f, y).GetRounded(), title,
@@ -26,9 +26,9 @@ bool RunOverScreen::Show(const Run& run) const
     const float left = screenSize.x * 0.5f - 200.f;
     y += 70.f;
     g_theUI->DrawLabel(Vec2(left, y),
-                       String::Format("Time %s   Wave %d   Kills %d",
-                                      Hud::FormatClock(run.GetElapsedSeconds()).c_str(),
-                                      run.GetWaveNumber(), run.GetKillCount()));
+                       String::Format("%s   Kills %d",
+                                      run.GetMode().DescribeStatus(run.GetPlayer(), run.GetElapsedSeconds()).c_str(),
+                                      run.GetKillCount()));
 
     y += 40.f;
     g_theUI->DrawLabel(Vec2(left, y), "Learned:", g_theUI->GetStyle().m_dimTextColor);

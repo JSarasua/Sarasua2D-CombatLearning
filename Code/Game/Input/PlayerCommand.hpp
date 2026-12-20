@@ -13,6 +13,7 @@ struct PlayerCommand
     Vec2 moveDirection;
     Vec2 aimWorldPosition;
     ButtonState slotButtons[ABILITY_SLOT_COUNT];
+    ButtonState interactButton;
     int weaponScrollSteps = 0;
 
     const ButtonState& GetSlotButton(AbilitySlot slot) const

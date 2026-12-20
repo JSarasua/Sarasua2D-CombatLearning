@@ -21,12 +21,28 @@ PlayerCommand AutoPilot::TakeCommandForTick(const Run& run, float tickSeconds)
     const Vec2 tangent = outward.GetRotatedQuarterTurn();
     const float rimCorrection = (CIRCLE_RADIUS - distanceFromCenter) / CIRCLE_RADIUS;
     const Vec2 awayFromCrowd = GetAwayFromCrowd(run);
-    const bool isStandingPhase = std::fmod(m_elapsedSeconds, STANCE_CYCLE_SECONDS) < SECONDS_STANDING;
-    const bool isCrowded = awayFromCrowd.GetLength() > 0.3f;
-    if (!isStandingPhase || isCrowded)
+    const std::optional<Vec2> guidePoint = run.GetMode().GetGuidePoint(position, run.GetWorld());
+    const std::optional<InteractionPrompt>& prompt = run.GetInteractions().GetPrompt();
+    command.interactButton.isDown = prompt.has_value();
+
+    if (prompt && prompt->m_canProceed)
     {
-        command.moveDirection =
-            (tangent + outward * rimCorrection + awayFromCrowd * 2.f).GetNormalized();
+        // Stand and work the lock or wall; the attacks below keep the crowd off.
+    }
+    else if (guidePoint)
+    {
+        const Vec2 towardGuide = (*guidePoint - position).GetNormalized();
+        command.moveDirection = SteerAroundObstacles(run, (towardGuide + awayFromCrowd).GetNormalized());
+    }
+    else
+    {
+        const bool isStandingPhase = std::fmod(m_elapsedSeconds, STANCE_CYCLE_SECONDS) < SECONDS_STANDING;
+        const bool isCrowded = awayFromCrowd.GetLength() > 0.3f;
+        if (!isStandingPhase || isCrowded)
+        {
+            command.moveDirection =
+                (tangent + outward * rimCorrection + awayFromCrowd * 2.f).GetNormalized();
+        }
     }
 
     const Mob* target = run.GetMobs().FindNearest(position);
@@ -80,6 +96,33 @@ PlayerCommand AutoPilot::TakeCommandForTick(const Run& run, float tickSeconds)
     }
 
     return command;
+}
+
+//-----------------------------------------------------------------------------------------
+Vec2 AutoPilot::SteerAroundObstacles(const Run& run, const Vec2& desiredDirection)
+{
+    constexpr float LOOK_AHEAD = 40.f;
+    constexpr float TURN_STEP_RADIANS = 0.44f;
+    constexpr int TURN_STEPS = 7;
+    const Disc2 body = run.GetPlayer().GetBody();
+    const auto isOpen = [&run, &body](const Vec2& direction) {
+        return run.GetWorld().IsWalkable(Disc2(body.center + direction * LOOK_AHEAD, body.radius));
+    };
+
+    if (isOpen(desiredDirection)) return desiredDirection;
+    // Keep turning the same way it last did, so it walks round an obstacle instead of
+    // dithering in front of it.
+    for (int step = 1; step <= TURN_STEPS; ++step)
+    {
+        for (float side : {m_preferredTurnSide, -m_preferredTurnSide})
+        {
+            const Vec2 turned = desiredDirection.GetRotatedRadians(side * TURN_STEP_RADIANS * step);
+            if (!isOpen(turned)) continue;
+            m_preferredTurnSide = side;
+            return turned;
+        }
+    }
+    return desiredDirection;
 }
 
 //-----------------------------------------------------------------------------------------

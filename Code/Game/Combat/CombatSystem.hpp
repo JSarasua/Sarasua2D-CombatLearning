@@ -10,6 +10,7 @@
 
 struct WeaponDefinition;
 class MobSwarm;
+class WorldMap;
 
 //-----------------------------------------------------------------------------------------
 // Owns every attack in flight and resolves what they hit.
@@ -24,7 +25,7 @@ public:
     void PerformBurst(const Vec2& origin, float radius, float damage, float knockback,
                       const Rgba8& color);
 
-    void Update(float seconds, MobSwarm& swarm);
+    void Update(float seconds, MobSwarm& swarm, const WorldMap& world);
     void Render() const;
 
 private:

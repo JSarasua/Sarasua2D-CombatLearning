@@ -3,16 +3,24 @@
 #include <algorithm>
 #include <utility>
 
+#include "Engine/Core/EngineCommon.hpp"
+#include "Engine/Math/MathUtils.hpp"
+#include "Engine/Renderer/Renderer.hpp"
 #include "Game/Input/PlayerCommand.hpp"
+#include "Game/Run/ExpeditionMode.hpp"
+#include "Game/Run/SurvivalMode.hpp"
 #include "Game/Learning/SkillLearning.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
-Run::Run(WeaponKind startingWeapon, unsigned int seed)
-    : m_rng(seed)
-    , m_player(startingWeapon)
+Run::Run(GameMode mode, WeaponKind startingWeapon, unsigned int seed)
+    : m_gameMode(mode)
+    , m_rng(seed)
+    , m_mode(MakeMode(mode, m_world, m_rng))
+    , m_player(startingWeapon, m_mode->GetStartPosition())
     , m_secondsUntilLearningCheck(SkillLearning::SECONDS_BETWEEN_CHECKS)
 {
+    m_navigation.Rebuild(m_world, m_player.GetPosition());
 }
 
 //-----------------------------------------------------------------------------------------
@@ -22,9 +30,17 @@ void Run::Tick(const PlayerCommand& command, float seconds)
     m_elapsedSeconds += seconds;
 
     m_player.Tick(command, seconds, m_combat);
-    m_waves.Update(seconds, m_player.GetPosition(), m_mobs, m_rng);
-    m_mobs.Update(seconds, m_player.GetPosition());
-    m_combat.Update(seconds, m_mobs);
+    KeepPlayerOutOfObstacles();
+    m_interactions.Tick(command.interactButton, m_player, m_world, seconds, m_announcements);
+    TickNavigation(seconds);
+
+    RunModeContext context{m_player, m_mobs,    m_world,          m_navigation,
+                           m_interactions, m_rng, m_pickups, m_announcements,
+                           m_elapsedSeconds};
+    m_mode->Tick(seconds, context);
+
+    m_mobs.Update(seconds, m_player.GetPosition(), m_navigation, m_world);
+    m_combat.Update(seconds, m_mobs, m_world);
 
     ApplyContactDamage();
     if (IsPlayerSurrounded()) m_player.NoteSurrounded(seconds);
@@ -36,13 +52,13 @@ void Run::Tick(const PlayerCommand& command, float seconds)
 //-----------------------------------------------------------------------------------------
 bool Run::IsOver() const
 {
-    return m_player.IsDead() || WasSurvived();
+    return m_player.IsDead() || WasWon();
 }
 
 //-----------------------------------------------------------------------------------------
-bool Run::WasSurvived() const
+bool Run::WasWon() const
 {
-    return m_elapsedSeconds >= RUN_LENGTH_SECONDS;
+    return !m_player.IsDead() && m_mode->IsWon(m_player, m_elapsedSeconds);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -58,9 +74,27 @@ int Run::GetKillCount() const
 }
 
 //-----------------------------------------------------------------------------------------
-int Run::GetWaveNumber() const
+GameMode Run::GetGameMode() const
 {
-    return m_waves.GetWaveNumber();
+    return m_gameMode;
+}
+
+//-----------------------------------------------------------------------------------------
+const RunMode& Run::GetMode() const
+{
+    return *m_mode;
+}
+
+//-----------------------------------------------------------------------------------------
+const WorldMap& Run::GetWorld() const
+{
+    return m_world;
+}
+
+//-----------------------------------------------------------------------------------------
+const WorldInteractions& Run::GetInteractions() const
+{
+    return m_interactions;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -88,8 +122,11 @@ std::vector<String> Run::TakeAnnouncements()
 }
 
 //-----------------------------------------------------------------------------------------
-void Run::Render() const
+void Run::Render(const Rect& visibleWorld) const
 {
+    m_mode->RenderGround();
+    m_world.Render(visibleWorld);
+    RenderInteractionProgress();
     for (const WeaponPickup& pickup : m_pickups)
     {
         pickup.Render(m_elapsedSeconds);
@@ -97,6 +134,56 @@ void Run::Render() const
     m_mobs.Render();
     m_player.Render();
     m_combat.Render();
+}
+
+//-----------------------------------------------------------------------------------------
+std::unique_ptr<RunMode> Run::MakeMode(GameMode mode, WorldMap& world, RandomNumberGenerator& rng)
+{
+    switch (mode)
+    {
+    case GameMode::Expedition: return std::make_unique<ExpeditionMode>(world, rng);
+    case GameMode::Survival:
+    case GameMode::Count: break;
+    }
+    return std::make_unique<SurvivalMode>(rng.GetSeed());
+}
+
+//-----------------------------------------------------------------------------------------
+void Run::KeepPlayerOutOfObstacles()
+{
+    Disc2 body = m_player.GetBody();
+    if (m_world.PushOut(body)) m_player.PlaceAt(body.center);
+}
+
+//-----------------------------------------------------------------------------------------
+void Run::TickNavigation(float seconds)
+{
+    m_secondsUntilNavigationRebuild -= seconds;
+    if (m_secondsUntilNavigationRebuild > 0.f) return;
+    m_secondsUntilNavigationRebuild += SECONDS_BETWEEN_NAVIGATION_REBUILDS;
+    m_navigation.Rebuild(m_world, m_player.GetPosition());
+}
+
+//-----------------------------------------------------------------------------------------
+void Run::RenderInteractionProgress() const
+{
+    const std::optional<InteractionPrompt>& prompt = m_interactions.GetPrompt();
+    if (!prompt) return;
+
+    const Rgba8 color = prompt->m_canProceed ? Rgba8::FromHex(0xE8C547FF) : Rgba8::FromHex(0xC8463CFF);
+    g_theRenderer->DrawDiscOutline(Disc2(prompt->m_worldPosition, 34.f), color.WithAlpha(90), 3.f, 32);
+    if (prompt->m_progress <= 0.f) return;
+
+    // The progress ring fills clockwise from the top.
+    const int segments = 32;
+    const int filled = static_cast<int>(segments * prompt->m_progress);
+    for (int index = 0; index < filled; ++index)
+    {
+        const float from = -TWO_PI * 0.25f + TWO_PI * index / segments;
+        const float to = -TWO_PI * 0.25f + TWO_PI * (index + 1) / segments;
+        g_theRenderer->DrawLine(prompt->m_worldPosition + Vec2::MakeFromPolarRadians(from, 34.f),
+                                prompt->m_worldPosition + Vec2::MakeFromPolarRadians(to, 34.f), color, 5.f);
+    }
 }
 
 //-----------------------------------------------------------------------------------------

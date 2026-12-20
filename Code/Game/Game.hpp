@@ -12,7 +12,7 @@
 #include "Game/UI/Hud.hpp"
 #include "Game/UI/RunOverScreen.hpp"
 #include "Game/UI/SkillsScreen.hpp"
-#include "Game/UI/WeaponSelectScreen.hpp"
+#include "Game/UI/StartScreen.hpp"
 
 enum class GameScreen
 {
@@ -25,6 +25,7 @@ struct GameOptions
 {
     // When set, an AutoPilot plays a run with this weapon and the game quits when it ends.
     std::optional<WeaponKind> m_autoPilotWeapon;
+    GameMode m_autoPilotMode = GameMode::Survival;
     // Opens the skills screen at the start; an autopilot run keeps playing under it.
     bool m_isSkillsScreenOpen = false;
 };
@@ -52,7 +53,7 @@ public:
     String DescribeRun() const;
 
 private:
-    void StartRun(WeaponKind startingWeapon);
+    void StartRun(const RunChoice& choice);
     void HandleGlobalKeys();
     void TickRun(float deltaSeconds);
     bool IsRunAdvancing() const;
@@ -68,7 +69,7 @@ private:
     PlayerCommandReader m_commandReader;
     GameCamera m_camera;
 
-    WeaponSelectScreen m_weaponSelectScreen;
+    StartScreen m_startScreen;
     Hud m_hud;
     AnnouncementFeed m_announcements;
     SkillsScreen m_skillsScreen;

@@ -27,7 +27,7 @@ bool Game::Start()
     if (m_options.m_autoPilotWeapon)
     {
         m_autoPilot = std::make_unique<AutoPilot>();
-        StartRun(*m_options.m_autoPilotWeapon);
+        StartRun(RunChoice{m_options.m_autoPilotMode, *m_options.m_autoPilotWeapon});
     }
     return true;
 }
@@ -57,7 +57,7 @@ void Game::Render() const
 
     m_camera.BeginWorldDrawing();
     WorldGrid::Draw(m_camera.GetVisibleWorldBounds());
-    m_run->Render();
+    m_run->Render(m_camera.GetVisibleWorldBounds());
     m_camera.EndWorldDrawing();
 }
 
@@ -67,9 +67,9 @@ void Game::UpdateInterface()
     switch (m_screen)
     {
     case GameScreen::ChoosingWeapon:
-        if (const std::optional<WeaponKind> weapon = m_weaponSelectScreen.Show())
+        if (const std::optional<RunChoice> choice = m_startScreen.Show())
         {
-            StartRun(*weapon);
+            StartRun(*choice);
         }
         break;
 
@@ -123,19 +123,20 @@ String Game::DescribeRun() const
                              player.GetMastery().GetLevel(weapon));
     }
 
-    return String::Format("%s at %.1fs, wave %d, %d kills, %.0f HP | weapons: %s | learned: %s",
-                          m_run->IsOver() ? (m_run->WasSurvived() ? "survived" : "died")
-                                          : "running",
-                          m_run->GetElapsedSeconds(), m_run->GetWaveNumber(),
+    return String::Format("%s %s at %.1fs (%s), %d kills, %.0f HP | weapons: %s | learned: %s",
+                          GameModeInfo::Get(m_run->GetGameMode()).m_name,
+                          m_run->IsOver() ? (m_run->WasWon() ? "won" : "died") : "running",
+                          m_run->GetElapsedSeconds(),
+                          m_run->GetMode().DescribeStatus(player, m_run->GetElapsedSeconds()).c_str(),
                           m_run->GetKillCount(), player.GetHealth(), weapons.c_str(),
                           learned.IsEmpty() ? "nothing" : learned.c_str());
 }
 
 //-----------------------------------------------------------------------------------------
-void Game::StartRun(WeaponKind startingWeapon)
+void Game::StartRun(const RunChoice& choice)
 {
     const unsigned int seed = m_autoPilot ? 1u : std::random_device{}();
-    m_run = std::make_unique<Run>(startingWeapon, seed);
+    m_run = std::make_unique<Run>(choice.m_mode, choice.m_weapon, seed);
     m_announcements.Clear();
     m_isPaused = false;
     m_screen = GameScreen::Playing;

@@ -14,11 +14,9 @@ Mob::Mob(int id, MobKind kind, const Vec2& position)
 }
 
 //-----------------------------------------------------------------------------------------
-void Mob::ChaseToward(const Vec2& target, float seconds)
+void Mob::WalkAlong(const Vec2& direction, float seconds)
 {
-    const MobDefinition& definition = GetDefinition();
-    const Vec2 towardTarget = (target - m_position).GetNormalized();
-    m_position += towardTarget * (definition.m_speed * seconds);
+    m_position += direction * (GetDefinition().m_speed * seconds);
 
     m_position += m_knockbackVelocity * seconds;
     m_knockbackVelocity *= Max(0.f, 1.f - KNOCKBACK_DRAG_PER_SECOND * seconds);

@@ -337,6 +337,27 @@ const SkillDefinition& SkillDefinition::Get(SkillId id)
                                   .color = thirdHit}},
             .m_comboStance = ComboStance::Moving,
         },
+
+        //-- Outside combat ---------------------------------------------------------------
+        {
+            .m_id = SkillId::Lockpicking,
+            .m_name = "Lockpicking",
+            .m_description = "Pick locks faster; each lock opened makes you better at it",
+            .m_kind = SkillKind::Passive,
+            .m_learnedFrom = ActionKind::LockpickingSeconds,
+            .m_habitScoreToLearn = 8.f,
+            .m_effect = SkillEffect::FasterLockpicking,
+            .m_effectAmount = 2.f,
+        },
+        {
+            .m_id = SkillId::Strength,
+            .m_name = "Strength",
+            .m_description = "Break cracked walls; heavy blows and broken walls raise its level",
+            .m_kind = SkillKind::Passive,
+            .m_learnedFrom = ActionKind::ForcingSeconds,
+            .m_habitScoreToLearn = 4.f,
+            .m_effect = SkillEffect::BreakWalls,
+        },
     };
     return DEFINITIONS[static_cast<int>(id)];
 }

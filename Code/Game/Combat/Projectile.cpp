@@ -6,6 +6,7 @@
 #include "Engine/Renderer/Renderer.hpp"
 #include "Game/Combat/ImpactEffects.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
+#include "Game/World/WorldMap.hpp"
 
 //-----------------------------------------------------------------------------------------
 Projectile::Projectile(const Launch& launch)
@@ -17,7 +18,8 @@ Projectile::Projectile(const Launch& launch)
 }
 
 //-----------------------------------------------------------------------------------------
-void Projectile::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts)
+void Projectile::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts,
+                        const WorldMap& world)
 {
     if (m_isSpent) return;
 
@@ -26,6 +28,13 @@ void Projectile::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts)
     m_remainingRange -= travel;
 
     const Disc2 body(m_position, m_launch.m_radius);
+    if (world.BlocksShot(body))
+    {
+        if (m_launch.m_explosionRadius > 0.f) Explode(swarm, impacts);
+        m_isSpent = true;
+        return;
+    }
+
     for (Mob& mob : swarm.GetMobs())
     {
         if (mob.IsDead() || HasAlreadyHit(mob.GetId())) continue;

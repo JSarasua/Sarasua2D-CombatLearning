@@ -7,6 +7,7 @@
 
 class MobSwarm;
 class ImpactEffects;
+class WorldMap;
 
 class Projectile
 {
@@ -27,7 +28,7 @@ public:
 
     explicit Projectile(const Launch& launch);
 
-    void Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts);
+    void Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, const WorldMap& world);
     bool IsSpent() const;
     void Render() const;
 

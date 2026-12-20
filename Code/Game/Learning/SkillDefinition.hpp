@@ -34,6 +34,9 @@ enum class SkillId : int
     StaffBarrage,
     StaffNova,
 
+    Lockpicking,
+    Strength,
+
     Count
 };
 
@@ -55,6 +58,8 @@ enum class SkillEffect
     Heal,
     Dash,
     Roll,
+    FasterLockpicking,
+    BreakWalls,
 };
 
 // Which combo a chain uses is decided by whether the player is moving when it starts.
@@ -95,7 +100,7 @@ struct SkillDefinition
     SkillEffect m_effect = SkillEffect::None;
     float m_cooldownSeconds = 0.f;
     float m_chargeSeconds = 0.f;  // 0 fires on press; otherwise hold, then release
-    float m_effectAmount = 0.f;   // healing, shockwave damage, or burst speed multiplier
+    float m_effectAmount = 0.f;   // healing, shockwave damage, burst speed, or lockpick speed
     float m_effectSeconds = 0.f;  // how long a dash or roll lasts
     float m_effectRadius = 0.f;
 

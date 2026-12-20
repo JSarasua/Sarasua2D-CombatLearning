@@ -23,7 +23,6 @@ public:
 private:
     void SpawnSurge(const Vec2& playerPosition, MobSwarm& swarm, RandomNumberGenerator& rng);
     void SpawnOne(const Vec2& playerPosition, MobSwarm& swarm, RandomNumberGenerator& rng);
-    MobKind RollMobKind(RandomNumberGenerator& rng) const;
     float GetSpawnsPerSecond() const;
 
     static constexpr float SECONDS_PER_WAVE = 30.f;
