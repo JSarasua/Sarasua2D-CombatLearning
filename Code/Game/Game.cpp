@@ -27,7 +27,7 @@ bool Game::Start()
     if (m_options.m_autoPilotWeapon)
     {
         m_autoPilot = std::make_unique<AutoPilot>();
-        StartRun(RunChoice{m_options.m_autoPilotMode, *m_options.m_autoPilotWeapon});
+        StartRun(RunChoice{m_options.m_autoPilotMode, m_options.m_autoPilotStyle, *m_options.m_autoPilotWeapon});
     }
     return true;
 }
@@ -58,6 +58,7 @@ void Game::Render() const
     m_camera.BeginWorldDrawing();
     WorldGrid::Draw(m_camera.GetVisibleWorldBounds());
     m_run->Render(m_camera.GetVisibleWorldBounds());
+    if (m_screen == GameScreen::Playing) m_cooldownBars.Draw(m_run->GetPlayer());
     m_camera.EndWorldDrawing();
 }
 
@@ -146,7 +147,7 @@ String Game::DescribeRun() const
 void Game::StartRun(const RunChoice& choice)
 {
     const unsigned int seed = m_autoPilot ? 1u : std::random_device{}();
-    m_run = std::make_unique<Run>(choice.m_mode, choice.m_weapon, seed);
+    m_run = std::make_unique<Run>(choice.m_mode, choice.m_style, choice.m_weapon, seed);
     if (m_options.m_learnsEverything) m_run->GetPlayer().LearnEverything();
     m_announcements.Clear();
     m_isPaused = false;

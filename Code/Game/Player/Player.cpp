@@ -9,10 +9,22 @@
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
-Player::Player(WeaponKind startingWeapon, const Vec2& startPosition)
-    : m_position(startPosition)
+Player::Player(WeaponKind startingWeapon, const Vec2& startPosition, CombatStyle style)
+    : m_combatStyle(style)
+    , m_position(startPosition)
     , m_weapons(startingWeapon)
 {
+    if (style == CombatStyle::Rotation) LearnRotationKit();
+}
+
+//-----------------------------------------------------------------------------------------
+void Player::LearnRotationKit()
+{
+    for (SkillId skill : {SkillId::PowerStrike, SkillId::Finisher, SkillId::Opportunity, SkillId::BattleFury})
+    {
+        m_skills.Learn(skill);
+        m_loadouts.EquipNewlyLearned(skill);
+    }
 }
 
 //-----------------------------------------------------------------------------------------
@@ -22,6 +34,7 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
     m_recorder.Update(seconds);
     m_followUp.Tick(seconds);
     m_shield.Tick(seconds);
+    m_rotation.Tick(seconds);
 
     const bool isMoving = command.moveDirection != Vec2::ZERO;
     LearnFromHits(combat.TakeHitTally(), combat.AreWardsUp(), isMoving, seconds);
@@ -33,7 +46,7 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
     const AbilityContext abilityContext{weapon,           m_position, m_aimDirection, command.aimWorldPosition,
                                         command.moveDirection, WALK_SPEED, GetLoadout(),
                                         m_recorder,       m_skills,   m_mastery,
-                                        combat,           m_followUp};
+                                        combat,           m_followUp, m_rotation};
     const AbilityResults results = m_slottedAbilities.Tick(command, seconds, abilityContext);
     m_health = Min(MAX_HEALTH, m_health + results.m_healing);
     if (results.m_shieldAmount > 0.f) m_shield.Raise(results.m_shieldAmount, results.m_shieldSeconds);
@@ -43,7 +56,7 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
 
     if (m_slottedAbilities.IsSpinning()) return;
     const AttackContext attackContext{weapon,   m_position, m_aimDirection, isMoving, m_recorder,
-                                      m_skills, m_mastery,  combat,         m_followUp};
+                                      m_skills, m_mastery,  combat,         m_followUp, m_rotation};
     m_primaryAttack.Tick(command.GetSlotButton(AbilitySlot::PrimaryAttack), seconds,
                          attackContext);
 }
@@ -108,7 +121,7 @@ void Player::LearnEverything()
     for (int index = 0; index < SKILL_COUNT; ++index)
     {
         const SkillId skill = static_cast<SkillId>(index);
-        if (m_skills.Knows(skill)) continue;
+        if (m_skills.Knows(skill) || SkillDefinition::Get(skill).m_isRotationKit) continue;
         m_skills.Learn(skill);
         m_loadouts.EquipNewlyLearned(skill);
     }
@@ -225,6 +238,18 @@ const SlottedAbilityController& Player::GetSlottedAbilities() const
 }
 
 //-----------------------------------------------------------------------------------------
+const RotationResources& Player::GetRotation() const
+{
+    return m_rotation;
+}
+
+//-----------------------------------------------------------------------------------------
+CombatStyle Player::GetCombatStyle() const
+{
+    return m_combatStyle;
+}
+
+//-----------------------------------------------------------------------------------------
 void Player::Render() const
 {
     const WeaponDefinition& weapon = WeaponDefinition::Get(m_weapons.GetHeld());
@@ -290,7 +315,11 @@ void Player::LearnFromHits(const HitTally& tally, bool areWardsUp, bool isMoving
 {
     const WeaponKind weapon = m_weapons.GetHeld();
     const int basicHits = tally.GetHits(AttackSource::BasicAttack);
-    if (basicHits > 0) m_slottedAbilities.ShortenCooldowns(COOLDOWN_SECONDS_PER_BASIC_HIT * basicHits);
+    if (basicHits > 0 && m_combatStyle == CombatStyle::LearnByUse)
+    {
+        m_slottedAbilities.ShortenCooldowns(COOLDOWN_SECONDS_PER_BASIC_HIT * basicHits);
+    }
+    if (basicHits > 0 && m_combatStyle == CombatStyle::Rotation) m_rotation.OnBasicAttackLanded();
 
     const int wardHits = tally.GetHits(AttackSource::Wards);
     if (wardHits > 0)

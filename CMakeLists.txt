@@ -86,10 +86,14 @@ set(GAME_SOURCES
         Code/Game/Player/Player.hpp
         Code/Game/Player/PrimaryAttackController.cpp
         Code/Game/Player/PrimaryAttackController.hpp
+        Code/Game/Player/RotationResources.cpp
+        Code/Game/Player/RotationResources.hpp
         Code/Game/Rendering/GameCamera.cpp
         Code/Game/Rendering/GameCamera.hpp
         Code/Game/Rendering/WorldGrid.cpp
         Code/Game/Rendering/WorldGrid.hpp
+        Code/Game/Run/CombatStyle.cpp
+        Code/Game/Run/CombatStyle.hpp
         Code/Game/Run/Run.cpp
         Code/Game/Run/Run.hpp
         Code/Game/Run/ExpeditionMap.cpp
@@ -116,8 +120,12 @@ set(GAME_SOURCES
         Code/Game/World/WorldMap.hpp
         Code/Game/Simulation/FixedTimestep.cpp
         Code/Game/Simulation/FixedTimestep.hpp
+        Code/Game/UI/AbilitySlotStyle.cpp
+        Code/Game/UI/AbilitySlotStyle.hpp
         Code/Game/UI/AnnouncementFeed.cpp
         Code/Game/UI/AnnouncementFeed.hpp
+        Code/Game/UI/CooldownBars.cpp
+        Code/Game/UI/CooldownBars.hpp
         Code/Game/UI/Hud.cpp
         Code/Game/UI/Hud.hpp
         Code/Game/UI/OptionsMenu.cpp

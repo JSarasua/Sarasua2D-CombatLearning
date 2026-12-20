@@ -25,7 +25,7 @@ struct PlayerCommand;
 class Run
 {
 public:
-    Run(GameMode mode, WeaponKind startingWeapon, unsigned int seed);
+    Run(GameMode mode, CombatStyle style, WeaponKind startingWeapon, unsigned int seed);
 
     void Tick(const PlayerCommand& command, float seconds);
 

@@ -70,6 +70,10 @@ LaunchOptions LaunchOptions::Parse(int argc, char** argv)
         {
             options.m_gameOptions.m_isSkillsScreenOpen = true;
         }
+        else if (std::strcmp(argv[i], "--rotation") == 0)
+        {
+            options.m_gameOptions.m_autoPilotStyle = CombatStyle::Rotation;
+        }
         else if (std::strcmp(argv[i], "--learn-all") == 0)
         {
             options.m_gameOptions.m_learnsEverything = true;
@@ -99,7 +103,7 @@ void LaunchOptions::ExitWithUsage()
 {
     std::fprintf(stderr,
                  "usage: CombatLearning [--autoplay greatsword|shortsword|bow|staff] "
-                 "[--expedition] [--skills] [--learn-all] [--size <width>x<height>] [--shot <file.png>] [--frames <n>]\n");
+                 "[--expedition] [--rotation] [--skills] [--learn-all] [--size <width>x<height>] [--shot <file.png>] [--frames <n>]\n");
     std::exit(2);
 }
 

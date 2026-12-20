@@ -10,6 +10,7 @@
 #include "Engine/Window/Window.hpp"
 #include "Game/Learning/SkillDefinition.hpp"
 #include "Game/Run/Run.hpp"
+#include "Game/UI/AbilitySlotStyle.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
@@ -34,7 +35,9 @@ String Hud::FormatClock(float seconds)
 //-----------------------------------------------------------------------------------------
 void Hud::DrawHealth(const Player& player) const
 {
-    const Rect bar(MARGIN, MARGIN, 300.f, 24.f);
+    // Just above the ability row, so health and cooldowns are read in one place.
+    const Rect row = GetAbilityRowBounds();
+    const Rect bar(row.x, row.y - HEALTH_BAR_HEIGHT - SLOT_GAP, row.w, HEALTH_BAR_HEIGHT);
     const float fraction = ClampZeroToOne(player.GetHealth() / player.GetMaxHealth());
     g_theRenderer->DrawRect(bar, Rgba8::FromHex(0x00000090));
     g_theRenderer->DrawRect(Rect(bar.x, bar.y, bar.w * fraction, bar.h), Rgba8::FromHex(0xC8463CFF));
@@ -57,17 +60,21 @@ void Hud::DrawRunStatus(const Run& run) const
 }
 
 //-----------------------------------------------------------------------------------------
-void Hud::DrawAbilitySlots(const Player& player) const
+Rect Hud::GetAbilityRowBounds()
 {
-
     const Vec2 screenSize = g_theWindow->GetDimensions();
     const float rowWidth = SLOT_WIDTH * ABILITY_SLOT_COUNT + SLOT_GAP * (ABILITY_SLOT_COUNT - 1);
-    const float left = (screenSize.x - rowWidth) * 0.5f;
-    const float top = screenSize.y - MARGIN - SLOT_HEIGHT;
+    return Rect((screenSize.x - rowWidth) * 0.5f, screenSize.y - ROW_BOTTOM_MARGIN - SLOT_HEIGHT, rowWidth,
+                SLOT_HEIGHT);
+}
 
+//-----------------------------------------------------------------------------------------
+void Hud::DrawAbilitySlots(const Player& player) const
+{
+    const Rect row = GetAbilityRowBounds();
     for (int index = 0; index < ABILITY_SLOT_COUNT; ++index)
     {
-        const Rect bounds(left + index * (SLOT_WIDTH + SLOT_GAP), top, SLOT_WIDTH, SLOT_HEIGHT);
+        const Rect bounds(row.x + index * (SLOT_WIDTH + SLOT_GAP), row.y, SLOT_WIDTH, SLOT_HEIGHT);
         DrawAbilitySlot(bounds, static_cast<AbilitySlot>(index), player);
     }
 }
@@ -78,11 +85,11 @@ void Hud::DrawAbilitySlot(const Rect& bounds, AbilitySlot slot, const Player& pl
     const UIStyle& style = g_theUI->GetStyle();
     g_theUI->DrawPanel(bounds);
     g_theUI->DrawLabel(Vec2(bounds.x + 6.f, bounds.y + 6.f), AbilityLoadout::GetKeyLabel(slot),
-                       style.m_dimTextColor);
+                       AbilitySlotStyle::GetColor(slot));
 
     String name;
     String level;
-    Rgba8 accent = style.m_accentColor;
+    Rgba8 accent = AbilitySlotStyle::GetColor(slot);
     float cooldown = 0.f;
     if (slot == AbilitySlot::PrimaryAttack)
     {
@@ -96,6 +103,7 @@ void Hud::DrawAbilitySlot(const Rect& bounds, AbilitySlot slot, const Player& pl
         name = SkillDefinition::Get(*skill).m_name;
         level = String::Format("Lv %d", player.GetSkills().GetLevel(*skill));
         cooldown = player.GetSlottedAbilities().GetCooldownFraction(*skill);
+        if (cooldown <= 0.f && !player.GetSlottedAbilities().IsUsable(*skill, player.GetRotation())) cooldown = 1.f;
     }
 
     if (name.IsEmpty())

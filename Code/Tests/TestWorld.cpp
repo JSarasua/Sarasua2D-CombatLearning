@@ -104,7 +104,7 @@ TEST_CASE("holding F at a locked door picks it open, loudly")
 {
     WorldMap world;
     const int door = world.AddObstacle(Obstacle::MakeBox(ObstacleKind::LockedDoor, Rect(20.f, -40.f, 30.f, 80.f)));
-    Player player(WeaponKind::Greatsword, Vec2(0.f, 0.f));
+    Player player(WeaponKind::Greatsword, Vec2(0.f, 0.f), CombatStyle::LearnByUse);
     WorldInteractions interactions;
     std::vector<String> announcements;
     ButtonState held;
@@ -126,7 +126,7 @@ TEST_CASE("a cracked wall will not move without enough Strength")
 {
     WorldMap world;
     const int wall = world.AddObstacle(Obstacle::MakeCrackedWall(Rect(20.f, -40.f, 30.f, 80.f), 1));
-    Player player(WeaponKind::Greatsword, Vec2(0.f, 0.f));
+    Player player(WeaponKind::Greatsword, Vec2(0.f, 0.f), CombatStyle::LearnByUse);
     WorldInteractions interactions;
     std::vector<String> announcements;
     ButtonState held;
@@ -146,7 +146,7 @@ TEST_CASE("a barred door stays shut after its lock is picked, until it is unbarr
     WorldMap world;
     const int door = world.AddObstacle(Obstacle::MakeBox(ObstacleKind::LockedDoor, Rect(20.f, -40.f, 30.f, 80.f)));
     world.SetBarred(door, true);
-    Player player(WeaponKind::Greatsword, Vec2(0.f, 0.f));
+    Player player(WeaponKind::Greatsword, Vec2(0.f, 0.f), CombatStyle::LearnByUse);
     WorldInteractions interactions;
     std::vector<String> announcements;
     ButtonState held;

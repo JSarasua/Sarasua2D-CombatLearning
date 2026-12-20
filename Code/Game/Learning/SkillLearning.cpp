@@ -37,7 +37,7 @@ float SkillLearning::GetChanceToLearn(const SkillDefinition& skill, float habitS
 //-----------------------------------------------------------------------------------------
 bool SkillLearning::IsLearnable(const SkillDefinition& skill, const SkillBook& book)
 {
-    if (book.Knows(skill.m_id)) return false;
+    if (book.Knows(skill.m_id) || skill.m_isRotationKit) return false;
     if (skill.m_prerequisite && !book.Knows(*skill.m_prerequisite)) return false;
     return true;
 }

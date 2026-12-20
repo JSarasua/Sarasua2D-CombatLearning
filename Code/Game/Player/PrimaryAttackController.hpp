@@ -11,6 +11,7 @@
 class ActionRecorder;
 class CombatSystem;
 class FollowUpWindow;
+class RotationResources;
 class SkillBook;
 class WeaponMastery;
 
@@ -25,6 +26,7 @@ struct AttackContext
     WeaponMastery& m_mastery;
     CombatSystem& m_combat;
     FollowUpWindow& m_followUp;
+    const RotationResources& m_rotation;
 };
 
 //-----------------------------------------------------------------------------------------

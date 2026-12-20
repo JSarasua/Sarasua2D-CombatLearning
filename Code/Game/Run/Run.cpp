@@ -14,11 +14,11 @@
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
-Run::Run(GameMode mode, WeaponKind startingWeapon, unsigned int seed)
+Run::Run(GameMode mode, CombatStyle style, WeaponKind startingWeapon, unsigned int seed)
     : m_gameMode(mode)
     , m_rng(seed)
     , m_mode(MakeMode(mode, m_world, m_rng))
-    , m_player(startingWeapon, m_mode->GetStartPosition())
+    , m_player(startingWeapon, m_mode->GetStartPosition(), style)
     , m_secondsUntilLearningCheck(SkillLearning::SECONDS_BETWEEN_CHECKS)
 {
     m_navigation.Rebuild(m_world, m_player.GetPosition());

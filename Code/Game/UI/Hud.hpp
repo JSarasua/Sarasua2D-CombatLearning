@@ -26,9 +26,12 @@ private:
     void DrawWeapons(const Player& player) const;
     void DrawKnownMoves(const Player& player) const;
     void DrawControlsHint() const;
+    static Rect GetAbilityRowBounds();
 
     static constexpr float MARGIN = 20.f;
     static constexpr float SLOT_WIDTH = 120.f;
     static constexpr float SLOT_HEIGHT = 64.f;
     static constexpr float SLOT_GAP = 8.f;
+    static constexpr float ROW_BOTTOM_MARGIN = 40.f;
+    static constexpr float HEALTH_BAR_HEIGHT = 22.f;
 };

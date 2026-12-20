@@ -47,6 +47,18 @@ reaches, `E` protects, `R` is the big one, and `Shift` moves. An ability press i
 to five left-click hits, and every left-click hit that lands brings every ability 0.15 s
 closer to ready.
 
+Small bars under the player, one per key in that key's color, fill as each ability comes
+back and light up when it is ready, so you can keep your eyes on the fight.
+
+The menu also offers a **Rotation** combat style for testing a different approach, modelled
+on how MMO classes play: you start with a fixed kit instead of learning it. Landed basic
+attacks build up to 5 Momentum (the gold pips under the player). Power Strike (right click)
+is a builder to use on cooldown and gives 2 Momentum. Finisher (`Q`) spends all of it, and
+each point adds damage, so wait for 5. Each landed attack has a chance to open an
+Opportunity, which lets you use Opportunity (`E`): a huge blow that also readies Power
+Strike. Battle Fury (`R`) is the big cooldown: 10 seconds of harder, faster hits and double
+Momentum. Press `C` on the menu to switch styles.
+
 Everything is drawn with shapes for now. No art yet.
 
 | | |

@@ -9,6 +9,7 @@
 #include "Game/Run/Run.hpp"
 #include "Game/Simulation/FixedTimestep.hpp"
 #include "Game/UI/AnnouncementFeed.hpp"
+#include "Game/UI/CooldownBars.hpp"
 #include "Game/UI/Hud.hpp"
 #include "Game/UI/OptionsMenu.hpp"
 #include "Game/UI/RunOverScreen.hpp"
@@ -27,6 +28,7 @@ struct GameOptions
     // When set, an AutoPilot plays a run with this weapon and the game quits when it ends.
     std::optional<WeaponKind> m_autoPilotWeapon;
     GameMode m_autoPilotMode = GameMode::Survival;
+    CombatStyle m_autoPilotStyle = CombatStyle::LearnByUse;
     // Opens the skills screen at the start; an autopilot run keeps playing under it.
     bool m_isSkillsScreenOpen = false;
     // Every run starts knowing every skill, for trying abilities out.
@@ -77,6 +79,7 @@ private:
 
     StartScreen m_startScreen;
     Hud m_hud;
+    CooldownBars m_cooldownBars;
     AnnouncementFeed m_announcements;
     SkillsScreen m_skillsScreen;
     RunOverScreen m_runOverScreen;

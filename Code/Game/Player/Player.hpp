@@ -11,6 +11,8 @@
 #include "Game/Learning/WeaponMastery.hpp"
 #include "Game/Player/ArcaneShield.hpp"
 #include "Game/Player/PrimaryAttackController.hpp"
+#include "Game/Player/RotationResources.hpp"
+#include "Game/Run/CombatStyle.hpp"
 #include "Game/Weapons/WeaponInventory.hpp"
 
 struct PlayerCommand;
@@ -25,7 +27,7 @@ class RandomNumberGenerator;
 class Player
 {
 public:
-    Player(WeaponKind startingWeapon, const Vec2& startPosition);
+    Player(WeaponKind startingWeapon, const Vec2& startPosition, CombatStyle style);
 
     void Tick(const PlayerCommand& command, float seconds, CombatSystem& combat);
     std::vector<SkillId> TryLearnSkills(RandomNumberGenerator& rng);
@@ -61,6 +63,8 @@ public:
     const FollowUpWindow& GetFollowUp() const;
     const PrimaryAttackController& GetPrimaryAttack() const;
     const SlottedAbilityController& GetSlottedAbilities() const;
+    const RotationResources& GetRotation() const;
+    CombatStyle GetCombatStyle() const;
 
     void Render() const;
 
@@ -69,6 +73,7 @@ private:
     void TickMovement(const PlayerCommand& command, float seconds);
     void TickAim(const PlayerCommand& command);
     void LearnFromHits(const HitTally& tally, bool areWardsUp, bool isMoving, float seconds);
+    void LearnRotationKit();
 
     // How much sooner every ability is ready for each basic attack that lands.
     static constexpr float COOLDOWN_SECONDS_PER_BASIC_HIT = 0.15f;
@@ -79,6 +84,7 @@ private:
     static constexpr float SPINNING_WALK_FRACTION = 0.7f;
     static constexpr float INVULNERABLE_SECONDS_AFTER_HIT = 0.6f;
 
+    CombatStyle m_combatStyle = CombatStyle::LearnByUse;
     Vec2 m_position;
     Vec2 m_aimDirection = Vec2::RIGHT;
     float m_health = MAX_HEALTH;
@@ -93,4 +99,5 @@ private:
     PrimaryAttackController m_primaryAttack;
     SlottedAbilityController m_slottedAbilities;
     ArcaneShield m_shield;
+    RotationResources m_rotation;
 };

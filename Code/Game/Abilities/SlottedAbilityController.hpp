@@ -12,6 +12,7 @@ struct PlayerCommand;
 class ActionRecorder;
 class CombatSystem;
 class FollowUpWindow;
+class RotationResources;
 class SkillBook;
 class WeaponMastery;
 
@@ -29,6 +30,7 @@ struct AbilityContext
     WeaponMastery& m_mastery;
     CombatSystem& m_combat;
     FollowUpWindow& m_followUp;
+    RotationResources& m_rotation;
 };
 
 // What an ability did that the player has to apply to itself.
@@ -52,6 +54,10 @@ public:
 
     // Basic attacks that land buy back time on every ability.
     void ShortenCooldowns(float seconds);
+    void ResetCooldown(SkillId skill);
+
+    // Off cooldown, and the Rotation style's resources allow it.
+    bool IsUsable(SkillId skill, const RotationResources& rotation) const;
 
     // 1 the moment it is used, falling to 0 when it is ready again.
     float GetCooldownFraction(SkillId skill) const;

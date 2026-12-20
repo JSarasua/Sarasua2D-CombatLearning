@@ -45,6 +45,11 @@ enum class SkillId : int
     Lockpicking,
     Strength,
 
+    PowerStrike,
+    Finisher,
+    Opportunity,
+    BattleFury,
+
     Count
 };
 
@@ -72,6 +77,7 @@ enum class SkillEffect
     LeapSlam,        // leap to the aimed spot, untouchable, and slam down, stunning
     BladeRush,       // dash through enemies, untouchable, cutting everything on the way
     Whirlwind,       // spin while the button is held, striking all around
+    BattleFury,      // for a while, hit harder and faster and build Momentum twice as fast
     Dash,
     Roll,
     FasterLockpicking,
@@ -112,12 +118,19 @@ struct SkillDefinition
     ActionKind m_learnedFrom = ActionKind::MovingSeconds;
     float m_habitScoreToLearn = 0.f;
     std::optional<SkillId> m_prerequisite;
+    // Part of the Rotation style's fixed kit: given at the start of such a run, never learned.
+    bool m_isRotationKit = false;
 
     // Slotted abilities.
     AbilitySlot m_preferredSlot = AbilitySlot::Count;
     SkillEffect m_effect = SkillEffect::None;
     float m_cooldownSeconds = 0.f;
-    float m_chargeSeconds = 0.f;  // 0 fires on press; otherwise hold, then release
+    float m_chargeSeconds = 0.f;  // 0 fires on press; otherwise hold until charged
+    // The Rotation style's resources: Momentum gained, whether all of it is spent (and needed
+    // to use the ability at all), and whether it can only be used during an Opportunity.
+    int m_momentumGained = 0;
+    bool m_spendsMomentum = false;
+    bool m_needsOpportunity = false;
     // Healing, burst speed, lockpick speed, damage shielded, or, for an ability that strikes,
     // its damage as a multiple of the held weapon's.
     float m_effectAmount = 0.f;

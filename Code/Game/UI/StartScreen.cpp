@@ -25,10 +25,11 @@ std::optional<RunChoice> StartScreen::Show()
     g_theRenderer->DrawText(Vec2((screenSize.x - titleSize.x) * 0.5f, screenSize.y * 0.08f).GetRounded(),
                             title, Rgba8::WHITE, TITLE_SCALE);
 
-    ShowModeChoice(screenSize.y * 0.2f);
+    ShowModeChoice(screenSize.y * 0.18f);
+    ShowStyleChoice(screenSize.y * 0.34f);
 
     const float left = (screenSize.x - ROW_WIDTH) * 0.5f;
-    const float top = screenSize.y * 0.44f;
+    const float top = screenSize.y * 0.52f;
     g_theUI->DrawLabel(Vec2(left, top - 34.f), "Choose your weapon to start",
                        g_theUI->GetStyle().m_dimTextColor);
 
@@ -43,7 +44,7 @@ std::optional<RunChoice> StartScreen::Show()
         if (g_theUI->Button(button, String::Format("%d  %s", index + 1, weapon.m_name)) ||
             g_theInput->WasKeyJustPressed(numberKey))
         {
-            chosen = RunChoice{m_selectedMode, kind};
+            chosen = RunChoice{m_selectedMode, m_selectedStyle, kind};
         }
         g_theRenderer->DrawRect(Rect(button.x - 8.f, button.y, 6.f, button.h), weapon.m_color);
         g_theUI->DrawLabel(Vec2(button.GetRight() + DESCRIPTION_GAP, button.y + 18.f),
@@ -84,4 +85,35 @@ void StartScreen::ShowModeChoice(float top)
     const Vec2 hintSize = BitmapFont::GetTextDimensions(hint, 1.f);
     g_theRenderer->DrawText(Vec2((screenWidth - hintSize.x) * 0.5f, top + BUTTON_HEIGHT + 44.f).GetRounded(),
                             hint, style.m_dimTextColor, 1.f);
+}
+
+//-----------------------------------------------------------------------------------------
+void StartScreen::ShowStyleChoice(float top)
+{
+    constexpr float BUTTON_WIDTH = 300.f;
+    constexpr float BUTTON_HEIGHT = 44.f;
+    constexpr float GAP = 20.f;
+    const UIStyle& style = g_theUI->GetStyle();
+    const float screenWidth = g_theWindow->GetDimensions().x;
+    const float rowWidth = BUTTON_WIDTH * COMBAT_STYLE_COUNT + GAP * (COMBAT_STYLE_COUNT - 1);
+    const float left = (screenWidth - rowWidth) * 0.5f;
+
+    if (g_theInput->WasKeyJustPressed(KeyCode::C))
+    {
+        m_selectedStyle = static_cast<CombatStyle>((static_cast<int>(m_selectedStyle) + 1) % COMBAT_STYLE_COUNT);
+    }
+
+    for (int index = 0; index < COMBAT_STYLE_COUNT; ++index)
+    {
+        const CombatStyle combatStyle = static_cast<CombatStyle>(index);
+        const Rect button(left + index * (BUTTON_WIDTH + GAP), top, BUTTON_WIDTH, BUTTON_HEIGHT);
+        if (g_theUI->Button(button, CombatStyleInfo::Get(combatStyle).m_name)) m_selectedStyle = combatStyle;
+        if (combatStyle == m_selectedStyle) g_theRenderer->DrawRectOutline(button, style.m_accentColor, 3.f);
+    }
+
+    const String description =
+        String::Format("%s   (C to switch)", CombatStyleInfo::Get(m_selectedStyle).m_description);
+    const Vec2 size = BitmapFont::GetTextDimensions(description, 1.f);
+    g_theRenderer->DrawText(Vec2((screenWidth - size.x) * 0.5f, top + BUTTON_HEIGHT + 12.f).GetRounded(),
+                            description, style.m_dimTextColor, 1.f);
 }

@@ -6,6 +6,7 @@
 #include "Game/Learning/ActionRecorder.hpp"
 #include "Game/Learning/SkillBook.hpp"
 #include "Game/Learning/WeaponMastery.hpp"
+#include "Game/Player/RotationResources.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
@@ -64,7 +65,9 @@ void PrimaryAttackController::PerformBasicAttack(const AttackContext& context)
     const WeaponDefinition& weapon = WeaponDefinition::Get(context.m_weapon);
 
     AttackModifiers modifiers;
-    modifiers.damageMultiplier = context.m_mastery.GetDamageMultiplier(context.m_weapon);
+    modifiers.damageMultiplier = context.m_mastery.GetDamageMultiplier(context.m_weapon) *
+                                 context.m_rotation.GetDamageMultiplier();
+    modifiers.cooldownMultiplier = context.m_rotation.GetAttackCooldownMultiplier();
     modifiers = modifiers.CombinedWith(TakeNextComboStep(context))
                     .CombinedWith(context.m_followUp.TakeForAttack(context.m_recorder,
                                                                    context.m_skills));

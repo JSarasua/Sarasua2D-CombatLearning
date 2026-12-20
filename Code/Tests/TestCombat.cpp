@@ -9,6 +9,8 @@
 #include "Game/Combat/WardRing.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
 #include "Game/Player/ArcaneShield.hpp"
+#include "Game/Player/Player.hpp"
+#include "Game/Player/RotationResources.hpp"
 #include "Game/World/WorldMap.hpp"
 
 //-----------------------------------------------------------------------------------------
@@ -204,4 +206,55 @@ TEST_CASE("a delayed blast lands only once its wait is over")
     CHECK_FALSE(blast.HasLanded());
     blast.Update(0.3f);
     CHECK(blast.HasLanded());
+}
+
+TEST_CASE("landed attacks build Momentum up to the cap, and a finisher spends all of it")
+{
+    RotationResources rotation;
+    for (int hit = 0; hit < RotationResources::MAX_MOMENTUM + 3; ++hit)
+    {
+        rotation.OnBasicAttackLanded();
+    }
+    CHECK(rotation.GetMomentum() == RotationResources::MAX_MOMENTUM);
+    CHECK(rotation.SpendAllMomentum() == RotationResources::MAX_MOMENTUM);
+    CHECK(rotation.GetMomentum() == 0);
+}
+
+TEST_CASE("Fury makes attacks hit harder and faster until it runs out")
+{
+    RotationResources rotation;
+    CHECK(rotation.GetDamageMultiplier() == 1.f);
+    rotation.StartFury(2.f);
+    CHECK(rotation.GetDamageMultiplier() > 1.f);
+    CHECK(rotation.GetAttackCooldownMultiplier() < 1.f);
+    rotation.Tick(2.5f);
+    CHECK_FALSE(rotation.IsFurious());
+}
+
+TEST_CASE("an Opportunity opens now and then from landed attacks and closes after a while")
+{
+    RotationResources rotation;
+    int attacksUntilOpportunity = 0;
+    while (!rotation.HasOpportunity() && attacksUntilOpportunity < 200)
+    {
+        rotation.OnBasicAttackLanded();
+        ++attacksUntilOpportunity;
+    }
+    CHECK(rotation.HasOpportunity());
+    rotation.Tick(RotationResources::OPPORTUNITY_SECONDS + 0.1f);
+    CHECK_FALSE(rotation.HasOpportunity());
+}
+
+TEST_CASE("a rotation player starts with the whole kit on its buttons")
+{
+    Player player(WeaponKind::Bow, Vec2::ZERO, CombatStyle::Rotation);
+    const AbilityLoadout& loadout = player.GetLoadout();
+    CHECK(loadout.GetEquipped(AbilitySlot::SecondaryAttack) == SkillId::PowerStrike);
+    CHECK(loadout.GetEquipped(AbilitySlot::Q) == SkillId::Finisher);
+    CHECK(loadout.GetEquipped(AbilitySlot::E) == SkillId::Opportunity);
+    CHECK(loadout.GetEquipped(AbilitySlot::R) == SkillId::BattleFury);
+
+    CHECK_FALSE(player.GetSlottedAbilities().IsUsable(SkillId::Finisher, player.GetRotation()));
+    CHECK_FALSE(player.GetSlottedAbilities().IsUsable(SkillId::Opportunity, player.GetRotation()));
+    CHECK(player.GetSlottedAbilities().IsUsable(SkillId::PowerStrike, player.GetRotation()));
 }

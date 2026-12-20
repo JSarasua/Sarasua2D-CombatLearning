@@ -150,8 +150,13 @@ void AutoPilot::UseSlottedAbilities(const Run& run, float tickSeconds, PlayerCom
         const std::optional<SkillId> skill = loadout.GetEquipped(slot);
         if (!skill) continue;
 
+        // Like a player following the rotation: spend Momentum only once it is full.
+        const SkillDefinition& definition = SkillDefinition::Get(*skill);
+        const bool isMomentumFull = run.GetPlayer().GetRotation().GetMomentum() >= RotationResources::MAX_MOMENTUM;
+        if (definition.m_spendsMomentum && !isMomentumFull) continue;
+
         ButtonState& button = command.GetSlotButton(slot);
-        if (SkillDefinition::Get(*skill).m_chargeSeconds <= 0.f)
+        if (definition.m_chargeSeconds <= 0.f)
         {
             button.isDown = true;
             button.wasPressed = true;

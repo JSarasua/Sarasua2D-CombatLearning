@@ -7,6 +7,7 @@
 #include "Game/Learning/ActionRecorder.hpp"
 #include "Game/Learning/SkillBook.hpp"
 #include "Game/Learning/WeaponMastery.hpp"
+#include "Game/Player/RotationResources.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
@@ -39,6 +40,22 @@ void SlottedAbilityController::ShortenCooldowns(float seconds)
     {
         cooldown = Max(0.f, cooldown - seconds);
     }
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::ResetCooldown(SkillId skill)
+{
+    m_cooldownSeconds[static_cast<int>(skill)] = 0.f;
+}
+
+//-----------------------------------------------------------------------------------------
+bool SlottedAbilityController::IsUsable(SkillId skill, const RotationResources& rotation) const
+{
+    const SkillDefinition& definition = SkillDefinition::Get(skill);
+    if (m_cooldownSeconds[static_cast<int>(skill)] > 0.f) return false;
+    if (definition.m_spendsMomentum && rotation.GetMomentum() <= 0) return false;
+    if (definition.m_needsOpportunity && !rotation.HasOpportunity()) return false;
+    return true;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -96,7 +113,7 @@ void SlottedAbilityController::TickSlot(AbilitySlot slot, const ButtonState& but
     }
 
     const SkillDefinition& definition = SkillDefinition::Get(*skill);
-    const bool isReady = m_cooldownSeconds[static_cast<int>(*skill)] <= 0.f;
+    const bool isReady = IsUsable(*skill, context.m_rotation);
 
     if (definition.m_effect == SkillEffect::Whirlwind)
     {
@@ -166,6 +183,9 @@ void SlottedAbilityController::Activate(SkillId skill, const AbilityContext& con
         break;
     case SkillEffect::Whirlwind:
         return;
+    case SkillEffect::BattleFury:
+        context.m_rotation.StartFury(definition.m_effectSeconds);
+        break;
     case SkillEffect::Heal:
         results.m_healing += definition.m_effectAmount * power;
         break;
@@ -188,6 +208,13 @@ void SlottedAbilityController::Activate(SkillId skill, const AbilityContext& con
         context.m_recorder.Record(ActionKind::HeavyAttacks, 1.f, context.m_weapon);
         // A charged blow builds Strength once you have it.
         if (context.m_skills.Knows(SkillId::Strength)) context.m_skills.RecordUse(SkillId::Strength);
+    }
+
+    context.m_rotation.GainMomentum(definition.m_momentumGained);
+    if (definition.m_needsOpportunity)
+    {
+        context.m_rotation.ConsumeOpportunity();
+        ResetCooldown(SkillId::PowerStrike);
     }
 
     StartCooldown(definition, context.m_skills);
@@ -335,7 +362,14 @@ void SlottedAbilityController::PerformWeaponAttack(const SkillDefinition& skill,
 {
     AttackModifiers modifiers = skill.m_attack;
     modifiers.damageMultiplier *= context.m_mastery.GetDamageMultiplier(context.m_weapon) *
-                                  context.m_skills.GetPowerMultiplier(skill.m_id);
+                                  context.m_skills.GetPowerMultiplier(skill.m_id) *
+                                  context.m_rotation.GetDamageMultiplier();
+    if (skill.m_spendsMomentum)
+    {
+        const int momentum = context.m_rotation.SpendAllMomentum();
+        modifiers.damageMultiplier *= 1.f + skill.m_effectAmount * static_cast<float>(momentum);
+        if (momentum >= RotationResources::MAX_MOMENTUM) modifiers.arcRadians = TWO_PI * 0.75f;
+    }
     modifiers = modifiers.CombinedWith(
         context.m_followUp.TakeForAttack(context.m_recorder, context.m_skills));
 
@@ -410,7 +444,7 @@ float SlottedAbilityController::GetStrikeDamage(const SkillDefinition& skill, co
 {
     return WeaponDefinition::Get(context.m_weapon).m_damage * skill.m_effectAmount *
            context.m_mastery.GetDamageMultiplier(context.m_weapon) *
-           context.m_skills.GetPowerMultiplier(skill.m_id);
+           context.m_skills.GetPowerMultiplier(skill.m_id) * context.m_rotation.GetDamageMultiplier();
 }
 
 //-----------------------------------------------------------------------------------------
