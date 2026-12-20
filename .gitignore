@@ -12,4 +12,5 @@ out/
 
 # Fetched dependencies
 _deps/
-PlayData/
+# Play reports the desktop build saves while running from the repository root
+/PlayData/

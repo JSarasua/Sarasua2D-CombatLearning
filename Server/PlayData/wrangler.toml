@@ -1,0 +1,15 @@
+# The play-data server: a Cloudflare Worker that stores each play report in a D1 database.
+# See README.md in this folder for the one-time setup.
+name = "combatlearning-playdata"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Only pages from here may send reports.
+[vars]
+ALLOWED_ORIGIN = "https://jsarasua.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "combatlearning-playdata"
+# Filled in by `npx wrangler d1 create combatlearning-playdata`.
+database_id = "REPLACE_WITH_DATABASE_ID"
