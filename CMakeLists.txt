@@ -23,6 +23,7 @@ add_subdirectory("${ENGINE_DIR}" engine-build)
 set(GAME_SOURCES
         Code/Game/Abilities/AbilityLoadout.cpp
         Code/Game/Abilities/AbilityLoadout.hpp
+        Code/Game/Abilities/LoadoutChange.hpp
         Code/Game/Abilities/AbilitySlot.hpp
         Code/Game/Abilities/FollowUpWindow.cpp
         Code/Game/Abilities/FollowUpWindow.hpp
@@ -102,6 +103,12 @@ set(GAME_SOURCES
         Code/Game/Rendering/WorldGrid.hpp
         Code/Game/Run/CombatStyle.cpp
         Code/Game/Run/CombatStyle.hpp
+        Code/Game/Network/CommandCodec.cpp
+        Code/Game/Network/CommandCodec.hpp
+        Code/Game/Network/LockstepInputs.cpp
+        Code/Game/Network/LockstepInputs.hpp
+        Code/Game/Network/OnlineSession.cpp
+        Code/Game/Network/OnlineSession.hpp
         Code/Game/Run/Party.cpp
         Code/Game/Run/Party.hpp
         Code/Game/Run/Run.cpp
@@ -144,6 +151,8 @@ set(GAME_SOURCES
         Code/Game/UI/CooldownBars.hpp
         Code/Game/UI/Hud.cpp
         Code/Game/UI/Hud.hpp
+        Code/Game/UI/LobbyScreen.cpp
+        Code/Game/UI/LobbyScreen.hpp
         Code/Game/UI/PartyMarkers.cpp
         Code/Game/UI/PartyMarkers.hpp
         Code/Game/UI/OptionsMenu.cpp
@@ -173,6 +182,8 @@ target_link_libraries(CombatLearningGame PUBLIC Engine2D)
 # Play reports say which build they came from, and the browser build sends them to the
 # play-data server named here (see Server/PlayData). Empty sends nothing.
 set(PLAY_DATA_URL "" CACHE STRING "Where the browser build sends play reports; empty sends none")
+set(RELAY_URL "wss://combatlearning-relay.josarasua-9c5.workers.dev" CACHE STRING
+        "The multiplayer relay (Server/Relay); empty turns online play off")
 execute_process(COMMAND git rev-parse --short HEAD
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         OUTPUT_VARIABLE GAME_GIT_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
@@ -181,7 +192,8 @@ if (NOT GAME_GIT_COMMIT)
 endif ()
 target_compile_definitions(CombatLearningGame PRIVATE
         GAME_VERSION="${PROJECT_VERSION}-${GAME_GIT_COMMIT}"
-        PLAY_DATA_URL="${PLAY_DATA_URL}")
+        PLAY_DATA_URL="${PLAY_DATA_URL}"
+        RELAY_URL="${RELAY_URL}")
 
 add_executable(CombatLearning Code/Game/Main.cpp)
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/Code" PREFIX "" FILES Code/Game/Main.cpp)
@@ -234,6 +246,7 @@ set(TEST_SOURCES
         Code/Tests/TestCombat.cpp
         Code/Tests/TestDeterminism.cpp
         Code/Tests/TestLearning.cpp
+        Code/Tests/TestOnline.cpp
         Code/Tests/TestParty.cpp
         Code/Tests/TestWorld.cpp
         Code/Tests/TestLoadoutAndWeapons.cpp

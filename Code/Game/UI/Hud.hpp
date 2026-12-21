@@ -14,7 +14,8 @@ class Run;
 class Hud
 {
 public:
-    void Draw(const Run& run) const;
+    // Shows the player in this seat: the one at this keyboard.
+    void Draw(const Run& run, int localSeat = 0) const;
 
     static String FormatClock(float seconds);
 

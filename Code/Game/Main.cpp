@@ -73,6 +73,18 @@ LaunchOptions LaunchOptions::Parse(int argc, char** argv)
         {
             options.m_gameOptions.m_isSkillsScreenOpen = true;
         }
+        else if (std::strcmp(argv[i], "--host") == 0)
+        {
+            options.m_gameOptions.m_isHostingOnline = true;
+        }
+        else if (std::strcmp(argv[i], "--join") == 0 && i + 1 < argc)
+        {
+            options.m_gameOptions.m_onlineJoinCode = argv[++i];
+        }
+        else if (std::strcmp(argv[i], "--relay") == 0 && i + 1 < argc)
+        {
+            options.m_gameOptions.m_relayUrl = argv[++i];
+        }
         else if (std::strcmp(argv[i], "--bot-teammate") == 0)
         {
             options.m_gameOptions.m_autoPilotTeammate = Teammate::Bot;
@@ -118,7 +130,7 @@ void LaunchOptions::ExitWithUsage()
 {
     std::fprintf(stderr,
                  "usage: CombatLearning [--autoplay greatsword|shortsword|bow|staff] "
-                 "[--expedition] [--rotation] [--bot-teammate] [--skills] [--learn-all] [--determinism] [--size <width>x<height>] [--shot <file.png>] [--frames <n>]\n");
+                 "[--expedition] [--rotation] [--bot-teammate] [--host | --join <code>] [--relay <ws url>] [--skills] [--learn-all] [--determinism] [--size <width>x<height>] [--shot <file.png>] [--frames <n>]\n");
     std::exit(2);
 }
 

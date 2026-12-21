@@ -43,8 +43,15 @@ PlayerCommand PlayerCommandReader::TakeCommandForTick()
     m_pendingCommand.interactButton.wasPressed = false;
     m_pendingCommand.interactButton.wasReleased = false;
     m_pendingCommand.weaponScrollSteps = 0;
+    m_pendingCommand.loadoutChange.reset();
 
     return command;
+}
+
+//-----------------------------------------------------------------------------------------
+void PlayerCommandReader::QueueLoadoutChange(const LoadoutChange& change)
+{
+    m_pendingCommand.loadoutChange = change;
 }
 
 //-----------------------------------------------------------------------------------------

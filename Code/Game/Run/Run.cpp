@@ -85,6 +85,7 @@ void Run::TickPlayers(std::span<const PlayerCommand> commands, float seconds)
         PartyMember& member = m_party.GetMember(seat);
         if (!member.IsStanding()) continue;
         const PlayerCommand& command = seat < static_cast<int>(commands.size()) ? commands[seat] : idle;
+        if (command.loadoutChange) ApplyLoadoutChange(seat, *command.loadoutChange);
         member.GetPlayer().Tick(command, seconds, member.GetCombat());
     }
     m_party.KeepTogether();
@@ -129,9 +130,18 @@ const RunStats& Run::GetStats() const
 }
 
 //-----------------------------------------------------------------------------------------
-void Run::NoteLoadoutChange()
+void Run::ApplyLoadoutChange(int seat, const LoadoutChange& change)
 {
-    m_stats.NoteLoadoutChange();
+    Player& player = m_party.GetPlayer(seat);
+    if (change.m_skill)
+    {
+        player.TryEquip(*change.m_skill, change.m_slot);
+    }
+    else
+    {
+        player.Unequip(change.m_slot);
+    }
+    if (seat == 0) m_stats.NoteLoadoutChange();
 }
 
 //-----------------------------------------------------------------------------------------

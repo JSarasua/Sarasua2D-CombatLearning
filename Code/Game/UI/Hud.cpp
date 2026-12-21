@@ -14,9 +14,9 @@
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
-void Hud::Draw(const Run& run) const
+void Hud::Draw(const Run& run, int localSeat) const
 {
-    const Player& player = run.GetPlayer();
+    const Player& player = run.GetPlayer(localSeat);
     DrawHealth(player);
     DrawRunStatus(run);
     DrawAbilitySlots(player);

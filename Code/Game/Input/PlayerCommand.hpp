@@ -1,6 +1,9 @@
 #pragma once
 
+#include <optional>
+
 #include "Engine/Math/Vec2.hpp"
+#include "Game/Abilities/LoadoutChange.hpp"
 #include "Game/Abilities/AbilitySlot.hpp"
 #include "Game/Input/ButtonState.hpp"
 
@@ -15,6 +18,9 @@ struct PlayerCommand
     ButtonState slotButtons[ABILITY_SLOT_COUNT];
     ButtonState interactButton;
     int weaponScrollSteps = 0;
+    // Online, a change made on the skills screen travels with the commands so every
+    // machine makes it on the same tick.
+    std::optional<LoadoutChange> loadoutChange;
 
     const ButtonState& GetSlotButton(AbilitySlot slot) const
     {

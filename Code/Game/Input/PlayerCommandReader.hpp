@@ -15,6 +15,8 @@ class PlayerCommandReader
 public:
     void ReadFrameInput(const GameCamera& camera);
     PlayerCommand TakeCommandForTick();
+    // Sent with the next command taken.
+    void QueueLoadoutChange(const LoadoutChange& change);
 
 private:
     static bool IsSlotInputDown(AbilitySlot slot);

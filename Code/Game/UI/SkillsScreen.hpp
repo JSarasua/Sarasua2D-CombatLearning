@@ -5,17 +5,11 @@
 #include "Engine/Core/String.hpp"
 #include "Engine/Math/Rect.hpp"
 #include "Game/Abilities/AbilitySlot.hpp"
+#include "Game/Abilities/LoadoutChange.hpp"
 #include "Game/Learning/SkillDefinition.hpp"
 #include "Game/Weapons/WeaponKind.hpp"
 
 class Player;
-
-// A request to put a skill on a button of the held weapon, or to empty it.
-struct LoadoutChange
-{
-    AbilitySlot m_slot = AbilitySlot::SecondaryAttack;
-    std::optional<SkillId> m_skill;
-};
 
 //-----------------------------------------------------------------------------------------
 // The Tab screen, sized to the window so it reads at any resolution.

@@ -7,6 +7,7 @@
 #include "Engine/Renderer/Renderer.hpp"
 #include "Engine/UI/UISystem.hpp"
 #include "Engine/Window/Window.hpp"
+#include "Game/Network/OnlineSession.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
@@ -24,13 +25,26 @@ std::optional<RunChoice> StartScreen::Show()
     const Vec2 titleSize = BitmapFont::GetTextDimensions(title, TITLE_SCALE);
     g_theRenderer->DrawText(Vec2((screenSize.x - titleSize.x) * 0.5f, screenSize.y * 0.08f).GetRounded(),
                             title, Rgba8::WHITE, TITLE_SCALE);
+    if (!m_message.IsEmpty())
+    {
+        const Vec2 messageSize = BitmapFont::GetTextDimensions(m_message, 1.f);
+        g_theRenderer->DrawText(
+            Vec2((screenSize.x - messageSize.x) * 0.5f, screenSize.y * 0.08f + titleSize.y + 8.f).GetRounded(),
+            m_message, g_theUI->GetStyle().m_accentColor, 1.f);
+    }
+    if (m_isEnteringCode)
+    {
+        ShowCodeEntry();
+        return std::nullopt;
+    }
+    ShowOnlineChoice();
 
     ShowModeChoice(screenSize.y * 0.18f);
-    ShowStyleChoice(screenSize.y * 0.31f);
-    ShowTeammateChoice(screenSize.y * 0.42f);
+    ShowStyleChoice(screenSize.y * 0.33f);
+    ShowTeammateChoice(screenSize.y * 0.45f);
 
     const float left = (screenSize.x - ROW_WIDTH) * 0.5f;
-    const float top = screenSize.y * 0.56f;
+    const float top = screenSize.y * 0.585f;
     g_theUI->DrawLabel(Vec2(left, top - 34.f), "Choose your weapon to start",
                        g_theUI->GetStyle().m_dimTextColor);
 
@@ -122,7 +136,7 @@ void StartScreen::ShowStyleChoice(float top)
 //-----------------------------------------------------------------------------------------
 void StartScreen::ShowTeammateChoice(float top)
 {
-    constexpr float BUTTON_WIDTH = 220.f;
+    constexpr float BUTTON_WIDTH = 250.f;
     constexpr float BUTTON_HEIGHT = 40.f;
     constexpr float GAP = 16.f;
     const UIStyle& style = g_theUI->GetStyle();
@@ -166,4 +180,88 @@ const char* StartScreen::GetTeammateName(Teammate teammate)
     case Teammate::Count: break;
     }
     return "";
+}
+
+//-----------------------------------------------------------------------------------------
+std::optional<OnlineRequest> StartScreen::TakeOnlineRequest()
+{
+    std::optional<OnlineRequest> request = m_onlineRequest;
+    m_onlineRequest.reset();
+    return request;
+}
+
+//-----------------------------------------------------------------------------------------
+void StartScreen::SetMessage(const String& message)
+{
+    m_message = message;
+}
+
+//-----------------------------------------------------------------------------------------
+bool StartScreen::CloseCodeEntry()
+{
+    if (!m_isEnteringCode) return false;
+    m_isEnteringCode = false;
+    return true;
+}
+
+//-----------------------------------------------------------------------------------------
+void StartScreen::ShowOnlineChoice()
+{
+    constexpr float BUTTON_WIDTH = 150.f;
+    constexpr float BUTTON_HEIGHT = 36.f;
+    constexpr float MARGIN = 20.f;
+    const float screenWidth = g_theWindow->GetDimensions().x;
+    const Rect join(screenWidth - MARGIN - BUTTON_WIDTH, MARGIN, BUTTON_WIDTH, BUTTON_HEIGHT);
+    const Rect host(join.x - BUTTON_WIDTH - 10.f, MARGIN, BUTTON_WIDTH, BUTTON_HEIGHT);
+
+    if (g_theUI->Button(host, "Host online")) m_onlineRequest = OnlineRequest{true, String()};
+    if (g_theUI->Button(join, "Join online"))
+    {
+        m_isEnteringCode = true;
+        m_typedCode.Clear();
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+void StartScreen::ShowCodeEntry()
+{
+    constexpr float BOX_WIDTH = 420.f;
+    constexpr float BOX_HEIGHT = 200.f;
+    constexpr float CODE_SCALE = 4.f;
+    const UIStyle& style = g_theUI->GetStyle();
+    const Vec2 screenSize = g_theWindow->GetDimensions();
+    const Rect box((screenSize.x - BOX_WIDTH) * 0.5f, screenSize.y * 0.3f, BOX_WIDTH, BOX_HEIGHT);
+
+    for (char typed : g_theInput->GetTypedCharacters())
+    {
+        const String letter = String(std::string(1, typed)).GetUpper();
+        if (m_typedCode.GetLength() < OnlineSession::CODE_LENGTH &&
+            String(OnlineSession::CODE_LETTERS).Contains(letter))
+        {
+            m_typedCode += letter;
+        }
+    }
+    if (g_theInput->WasKeyJustPressed(KeyCode::Backspace) && !m_typedCode.IsEmpty()) m_typedCode.RemoveLast();
+
+    g_theRenderer->DrawRect(box, Rgba8(20, 24, 30, 240));
+    g_theRenderer->DrawRectOutline(box, style.m_accentColor, 2.f);
+    g_theUI->DrawLabel(Vec2(box.x + 20.f, box.y + 18.f), "Room code from the host:");
+
+    String shown = m_typedCode;
+    while (shown.GetLength() < OnlineSession::CODE_LENGTH) shown += '_';
+    const Vec2 codeSize = BitmapFont::GetTextDimensions(shown, CODE_SCALE);
+    g_theRenderer->DrawText(Vec2(box.x + (box.w - codeSize.x) * 0.5f, box.y + 60.f).GetRounded(), shown,
+                            Rgba8::WHITE, CODE_SCALE);
+
+    const bool isComplete = OnlineSession::IsValidCode(m_typedCode);
+    const Rect joinButton(box.x + 20.f, box.GetBottom() - 56.f, 180.f, 40.f);
+    const Rect cancelButton(box.GetRight() - 200.f, box.GetBottom() - 56.f, 180.f, 40.f);
+    const bool isEnterPressed =
+        g_theInput->WasKeyJustPressed(KeyCode::Enter) || g_theInput->WasKeyJustPressed(KeyCode::KeypadEnter);
+    if ((g_theUI->Button(joinButton, isComplete ? "Join (Enter)" : "Join") || isEnterPressed) && isComplete)
+    {
+        m_onlineRequest = OnlineRequest{false, m_typedCode};
+        m_isEnteringCode = false;
+    }
+    if (g_theUI->Button(cancelButton, "Cancel (Esc)")) m_isEnteringCode = false;
 }

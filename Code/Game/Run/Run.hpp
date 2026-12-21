@@ -6,6 +6,7 @@
 
 #include "Engine/Core/String.hpp"
 #include "Engine/Math/RandomNumberGenerator.hpp"
+#include "Game/Abilities/LoadoutChange.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
 #include "Game/Run/GameMode.hpp"
 #include "Game/Run/Party.hpp"
@@ -44,7 +45,9 @@ public:
     GameMode GetGameMode() const;
     WeaponKind GetStartingWeapon() const;
     const RunStats& GetStats() const;
-    void NoteLoadoutChange();
+    // Puts a skill on a button (or empties it) for the player in that seat. Ticks do this from
+    // commands; solo, the skills screen does it straight away while the run is paused.
+    void ApplyLoadoutChange(int seat, const LoadoutChange& change);
     const RunMode& GetMode() const;
     const WorldMap& GetWorld() const;
     const WorldInteractions& GetInteractions() const;

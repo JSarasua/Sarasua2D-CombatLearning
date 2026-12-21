@@ -104,6 +104,18 @@ the run ends when everyone is down.
 | pick a lock / break a wall | right bumper |
 | switch weapon | d-pad left / right |
 
+### Playing online
+
+On the title screen, **Host online** opens a room and shows its four-letter code; friends
+choose **Join online** and type it. In the lobby everyone picks a weapon and the host picks
+the mode and style, then presses Start. Up to four players.
+
+The games stay in step by sending only inputs (see `Server/Relay`): a key press reaches the
+game about 100 ms later, the same on every machine. If someone's connection stalls,
+everyone waits for them; if someone leaves, the run ends for everyone. There is no pause
+online, and the skills screen does not stop the run. If the games ever drift apart, a red
+warning says so.
+
 ## How learning works
 
 The pieces, each one class in `Code/Game/`:
