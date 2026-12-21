@@ -2,6 +2,8 @@
 
 #include "Engine/Core/String.hpp"
 
+class JsonWriter;
+class Player;
 class Run;
 
 enum class RunOutcome
@@ -20,9 +22,13 @@ enum class RunOutcome
 class PlayReport
 {
 public:
-    static constexpr int FORMAT_VERSION = 1;
+    static constexpr int FORMAT_VERSION = 2;
 
-    static String Build(const Run& run, RunOutcome outcome);
+    // About the player in this seat: the one at this keyboard. The run's totals are everyone's.
+    static String Build(const Run& run, RunOutcome outcome, int seat);
     static const char* GetOutcomeName(RunOutcome outcome);
     static const char* GetPlatformName();
+
+private:
+    static void WriteDamageBySource(const Player& player, JsonWriter& json);
 };

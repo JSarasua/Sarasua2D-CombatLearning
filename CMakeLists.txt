@@ -38,6 +38,9 @@ set(GAME_SOURCES
         Code/Game/Combat/CombatSystem.hpp
         Code/Game/Combat/DelayedBlast.cpp
         Code/Game/Combat/DelayedBlast.hpp
+        Code/Game/Combat/DamageCredit.hpp
+        Code/Game/Combat/DamageLedger.cpp
+        Code/Game/Combat/DamageLedger.hpp
         Code/Game/Combat/HitTally.cpp
         Code/Game/Combat/HitTally.hpp
         Code/Game/Combat/ImpactEffects.cpp
@@ -75,6 +78,7 @@ set(GAME_SOURCES
         Code/Game/Learning/SkillLevel.hpp
         Code/Game/Learning/WeaponMastery.cpp
         Code/Game/Learning/WeaponMastery.hpp
+        Code/Game/Mobs/DamageDealt.hpp
         Code/Game/Mobs/Mob.cpp
         Code/Game/Mobs/Mob.hpp
         Code/Game/Mobs/MobDefinition.cpp

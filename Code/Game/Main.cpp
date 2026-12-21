@@ -199,6 +199,7 @@ int main(int argc, char** argv)
     if (isAutoPiloted)
     {
         std::printf("[CombatLearning] %s\n", g_theGame->DescribeRun().c_str());
+        std::printf("[report] %s\n", g_theGame->DescribeRunAsReport().c_str());
     }
 
     g_theGame->Shutdown();

@@ -69,6 +69,8 @@ public:
     void UpdateInterface();
 
     String DescribeRun() const;
+    // The play report this run would send, for scripted runs to read.
+    String DescribeRunAsReport() const;
 
 private:
     void StartRun(const RunChoice& choice);

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Game/Combat/DamageCredit.hpp"
+
 #include <vector>
 
 #include "Engine/Core/Rgba8.hpp"
@@ -27,6 +29,7 @@ public:
         float m_knockback = 0.f;
         float m_seconds = 0.f;
         Rgba8 m_color;
+        DamageCredit m_credit;
     };
 
     WardRing(const Shape& shape, const Vec2& center);

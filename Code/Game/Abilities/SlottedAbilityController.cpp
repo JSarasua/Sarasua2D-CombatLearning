@@ -199,6 +199,7 @@ void SlottedAbilityController::Activate(SkillId skill, const AbilityContext& con
 {
     const SkillDefinition& definition = SkillDefinition::Get(skill);
     const float power = context.m_skills.GetPowerMultiplier(skill);
+    const CombatSystem::CreditScope credit(context.m_combat, DamageCredit{context.m_weapon, skill});
 
     switch (definition.m_effect)
     {
@@ -323,6 +324,7 @@ void SlottedAbilityController::StartCooldown(const SkillDefinition& skill, const
 void SlottedAbilityController::StartSpin(const SkillDefinition& skill, AbilitySlot slot,
                                          const AbilityContext& context)
 {
+    const CombatSystem::CreditScope credit(context.m_combat, DamageCredit{context.m_weapon, skill.m_id});
     constexpr float MELEE_REACH_MULTIPLIER = 1.1f;
     constexpr float KNOCKBACK = 140.f;
     constexpr float RANGED_DAMAGE_MULTIPLIER = 0.6f;

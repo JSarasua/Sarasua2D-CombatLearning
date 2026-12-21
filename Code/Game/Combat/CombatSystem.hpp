@@ -25,6 +25,21 @@ class WorldMap;
 class CombatSystem
 {
 public:
+    // While one is alive, every attack the combat system starts is credited to it; the credit
+    // before it comes back when it goes.
+    class CreditScope
+    {
+    public:
+        CreditScope(CombatSystem& combat, const DamageCredit& credit);
+        ~CreditScope();
+        CreditScope(const CreditScope&) = delete;
+        CreditScope& operator=(const CreditScope&) = delete;
+
+    private:
+        CombatSystem& m_combat;
+        DamageCredit m_previousCredit;
+    };
+
     void PerformAttack(const WeaponDefinition& weapon, const Vec2& origin,
                        const Vec2& aimDirection, const AttackModifiers& modifiers,
                        AttackSource source);
@@ -78,6 +93,8 @@ private:
     std::optional<SpinAttack> m_spin;
     const WeaponDefinition* m_spinWeapon = nullptr;
     AttackModifiers m_spinModifiers;
+    DamageCredit m_credit;
+    DamageCredit m_spinCredit;
     HitTally m_hitTally;
     ImpactEffects m_impacts;
 };

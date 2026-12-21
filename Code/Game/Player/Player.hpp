@@ -6,6 +6,7 @@
 #include "Game/Abilities/FollowUpWindow.hpp"
 #include "Game/Abilities/WeaponLoadouts.hpp"
 #include "Game/Abilities/SlottedAbilityController.hpp"
+#include "Game/Combat/DamageLedger.hpp"
 #include "Game/Learning/ActionRecorder.hpp"
 #include "Game/Learning/SkillBook.hpp"
 #include "Game/Learning/WeaponMastery.hpp"
@@ -65,6 +66,8 @@ public:
     const FollowUpWindow& GetFollowUp() const;
     const PrimaryAttackController& GetPrimaryAttack() const;
     const SlottedAbilityController& GetSlottedAbilities() const;
+    // Every hit this run, added up by skill and by each weapon's basic attack.
+    const DamageLedger& GetDamageDone() const;
     const RotationResources& GetRotation() const;
     CombatStyle GetCombatStyle() const;
 
@@ -105,4 +108,5 @@ private:
     SlottedAbilityController m_slottedAbilities;
     ArcaneShield m_shield;
     RotationResources m_rotation;
+    DamageLedger m_damageDone;
 };

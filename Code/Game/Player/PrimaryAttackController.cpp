@@ -72,6 +72,8 @@ void PrimaryAttackController::PerformBasicAttack(const AttackContext& context)
                     .CombinedWith(context.m_followUp.TakeForAttack(context.m_recorder,
                                                                    context.m_skills));
 
+    // A combo's hits after the first are the combo's; everything else is the weapon's.
+    const CombatSystem::CreditScope credit(context.m_combat, DamageCredit{context.m_weapon, m_creditedCombo});
     context.m_combat.PerformAttack(weapon, context.m_origin, context.m_aimDirection, modifiers,
                                    AttackSource::BasicAttack);
     context.m_mastery.RecordBasicAttack(context.m_weapon);
@@ -87,6 +89,7 @@ AttackModifiers PrimaryAttackController::TakeNextComboStep(const AttackContext& 
 {
     const bool isChainAlive = m_chainWeapon == context.m_weapon &&
                               m_secondsSinceLastAttack <= m_lastCooldownSeconds + COMBO_GRACE_SECONDS;
+    m_creditedCombo.reset();
     if (!isChainAlive)
     {
         StartNewChain(context);
@@ -113,6 +116,7 @@ AttackModifiers PrimaryAttackController::TakeNextComboStep(const AttackContext& 
     }
 
     m_comboStep = nextStep;
+    m_creditedCombo = combo;
     context.m_skills.RecordUse(*combo);
     AttackModifiers modifiers = SkillDefinition::Get(*combo).m_comboFollowUps[nextStep - 1];
     modifiers.damageMultiplier *= context.m_skills.GetPowerMultiplier(*combo);

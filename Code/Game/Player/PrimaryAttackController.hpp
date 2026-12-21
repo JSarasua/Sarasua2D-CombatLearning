@@ -66,6 +66,7 @@ private:
     bool m_hasBufferedClick = false;
 
     int m_comboStep = 0;
+    std::optional<SkillId> m_creditedCombo;
     ComboStance m_chainStance = ComboStance::Standing;
     std::optional<WeaponKind> m_chainWeapon;
 };

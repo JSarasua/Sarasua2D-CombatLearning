@@ -33,13 +33,15 @@ void Mob::Idle(float seconds)
 }
 
 //-----------------------------------------------------------------------------------------
-void Mob::TakeDamage(float damage, const Vec2& knockbackDirection, float knockbackSpeed)
+DamageDealt Mob::TakeDamage(float damage, const Vec2& knockbackDirection, float knockbackSpeed)
 {
+    const float healthBefore = m_health;
     m_health -= damage;
     m_hitFlashSeconds = HIT_FLASH_SECONDS;
     StartHunting();
     const float knockbackTaken = 1.f - GetDefinition().m_knockbackResistance;
     m_knockbackVelocity += knockbackDirection.GetNormalized() * (knockbackSpeed * knockbackTaken);
+    return DamageDealt{Clamp(damage, 0.f, Max(0.f, healthBefore)), healthBefore > 0.f && m_health <= 0.f};
 }
 
 //-----------------------------------------------------------------------------------------

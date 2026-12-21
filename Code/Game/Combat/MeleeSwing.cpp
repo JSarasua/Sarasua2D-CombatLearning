@@ -52,6 +52,12 @@ MeleeSwing::MeleeSwing(Shape shape, const Vec2& origin, float aimRadians, float 
 }
 
 //-----------------------------------------------------------------------------------------
+void MeleeSwing::CreditTo(const DamageCredit& credit)
+{
+    m_credit = credit;
+}
+
+//-----------------------------------------------------------------------------------------
 void MeleeSwing::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally)
 {
     if (m_shape == Shape::Burst)
@@ -150,9 +156,9 @@ void MeleeSwing::HitEverythingInRange(MobSwarm& swarm, ImpactEffects& impacts, H
 void MeleeSwing::Hit(Mob& mob, ImpactEffects& impacts, HitTally& tally)
 {
     m_hitMobIds.push_back(mob.GetId());
-    mob.TakeDamage(m_damage, mob.GetPosition() - m_origin, m_knockback);
+    const DamageDealt dealt = mob.TakeDamage(m_damage, mob.GetPosition() - m_origin, m_knockback);
     if (m_slowSeconds > 0.f) mob.Slow(m_slowFraction, m_slowSeconds);
-    tally.CountHit(m_source);
+    tally.CountHit(m_source, m_credit, dealt);
     impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mob.GetBody().radius), m_damage, m_color);
 }
 

@@ -309,7 +309,7 @@ TEST_CASE("a play report names the run's choices and how it ended")
         run.Tick(idle, 1.f / 60.f);
     }
 
-    const String report = PlayReport::Build(run, RunOutcome::LeftRun);
+    const String report = PlayReport::Build(run, RunOutcome::LeftRun, 0);
     const std::string text = report.c_str();
     CHECK(text.front() == '{');
     CHECK(text.back() == '}');

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Game/Mobs/DamageDealt.hpp"
+
 #include "Engine/Math/Disc2.hpp"
 #include "Game/Mobs/MobDefinition.hpp"
 
@@ -18,7 +20,7 @@ public:
     Mob(int id, MobKind kind, const Vec2& position, MobAlertness alertness, float healthScale = 1.f);
 
     void WalkAlong(const Vec2& direction, float seconds);
-    void TakeDamage(float damage, const Vec2& knockbackDirection, float knockbackSpeed);
+    DamageDealt TakeDamage(float damage, const Vec2& knockbackDirection, float knockbackSpeed);
     void MoveBy(const Vec2& offset);
     void StartHunting();
     // Walks at (1 - fraction) of its speed for a while; a stronger slow replaces a weaker one.

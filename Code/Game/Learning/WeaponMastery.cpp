@@ -17,11 +17,11 @@ int WeaponMastery::GetUseCount(WeaponKind weapon) const
 //-----------------------------------------------------------------------------------------
 int WeaponMastery::GetLevel(WeaponKind weapon) const
 {
-    return SkillLevel::FromUseCount(GetUseCount(weapon));
+    return SkillLevel::ForWeaponMastery().FromUseCount(GetUseCount(weapon));
 }
 
 //-----------------------------------------------------------------------------------------
 float WeaponMastery::GetDamageMultiplier(WeaponKind weapon) const
 {
-    return SkillLevel::GetPowerMultiplier(GetLevel(weapon));
+    return SkillLevel::ForWeaponMastery().GetPowerMultiplier(GetLevel(weapon));
 }

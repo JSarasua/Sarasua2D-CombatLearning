@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Game/Combat/DamageCredit.hpp"
+
 #include <optional>
 #include <vector>
 
@@ -26,6 +28,7 @@ public:
         float m_seconds = 0.f;
         bool m_isRanged = false;
         Rgba8 m_color;
+        DamageCredit m_credit;
     };
 
     SpinAttack(const Shape& shape, const Vec2& center);

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Game/Combat/DamageCredit.hpp"
+
 #include <vector>
 
 #include "Engine/Core/Rgba8.hpp"
@@ -28,6 +30,7 @@ public:
         float m_damage = 0.f;
         float m_knockback = 0.f;
         Rgba8 m_color;
+        DamageCredit m_credit;
     };
 
     explicit TravellingWave(const Launch& launch);

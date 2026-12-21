@@ -139,9 +139,16 @@ static std::optional<float> TimeBotTakesToRevive(GameMode mode, float secondsBef
         commands[1] = bot.TakeCommandForTick(run, tickSeconds);
         run.Tick(commands, tickSeconds);
     }
-    REQUIRE_FALSE(run.IsOver());
-    if (run.GetParty().GetMember(0).IsStanding()) KnockDown(run.GetPlayer(0));
+    // A hit can glance off while the player is rolling or just hurt, so keep playing until one lands.
     commands[0] = PlayerCommand();
+    for (int tick = 0; tick < 600 && run.GetParty().GetMember(0).IsStanding(); ++tick)
+    {
+        run.GetPlayer(0).TakeContactDamage(run.GetPlayer(0).GetMaxHealth() * 10.f);
+        commands[1] = bot.TakeCommandForTick(run, tickSeconds);
+        run.Tick(commands, tickSeconds);
+    }
+    REQUIRE_FALSE(run.IsOver());
+    REQUIRE_FALSE(run.GetParty().GetMember(0).IsStanding());
 
     for (float waited = 0.f; waited < 30.f && !run.IsOver(); waited += tickSeconds)
     {

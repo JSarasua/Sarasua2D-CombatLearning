@@ -119,10 +119,10 @@ void SpinAttack::StrikeMobsInReach(MobSwarm& swarm, ImpactEffects& impacts, HitT
         if (away.GetLength() > m_shape.m_radius + mob.GetBody().radius) continue;
 
         m_recentHits.push_back(RecentHit{mob.GetId(), REHIT_SECONDS});
-        mob.TakeDamage(m_shape.m_damage, away, m_shape.m_knockback);
+        const DamageDealt dealt = mob.TakeDamage(m_shape.m_damage, away, m_shape.m_knockback);
         impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mob.GetBody().radius), m_shape.m_damage,
                                 m_shape.m_color);
-        tally.CountHit(AttackSource::Ability);
+        tally.CountHit(AttackSource::Ability, m_shape.m_credit, dealt);
     }
 }
 

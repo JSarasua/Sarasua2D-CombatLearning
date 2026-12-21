@@ -326,6 +326,7 @@ void Player::TickMovement(const PlayerCommand& command, float seconds)
 //-----------------------------------------------------------------------------------------
 void Player::LearnFromHits(const HitTally& tally, bool areWardsUp, bool isMoving, float seconds)
 {
+    m_damageDone.Add(tally.GetDamage());
     const WeaponKind weapon = m_weapons.GetHeld();
     const int basicHits = tally.GetHits(AttackSource::BasicAttack);
     if (basicHits > 0 && m_combatStyle == CombatStyle::LearnByUse)
@@ -377,4 +378,10 @@ void Player::RenderCastBar() const
     const Vec2 nameSize = BitmapFont::GetTextDimensions(name, 1.f);
     g_theRenderer->DrawText(Vec2(m_position.x - nameSize.x * 0.5f, bar.y - nameSize.y - 2.f).GetRounded(), name,
                             castColor, 1.f);
+}
+
+//-----------------------------------------------------------------------------------------
+const DamageLedger& Player::GetDamageDone() const
+{
+    return m_damageDone;
 }

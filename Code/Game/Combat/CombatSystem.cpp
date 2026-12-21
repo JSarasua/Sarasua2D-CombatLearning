@@ -5,6 +5,20 @@
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
+CombatSystem::CreditScope::CreditScope(CombatSystem& combat, const DamageCredit& credit)
+    : m_combat(combat)
+    , m_previousCredit(combat.m_credit)
+{
+    m_combat.m_credit = credit;
+}
+
+//-----------------------------------------------------------------------------------------
+CombatSystem::CreditScope::~CreditScope()
+{
+    m_combat.m_credit = m_previousCredit;
+}
+
+//-----------------------------------------------------------------------------------------
 void CombatSystem::PerformAttack(const WeaponDefinition& weapon, const Vec2& origin,
                                  const Vec2& aimDirection, const AttackModifiers& modifiers,
                                  AttackSource source)
@@ -28,6 +42,7 @@ void CombatSystem::PerformAttack(const WeaponDefinition& weapon, const Vec2& ori
                                              weapon.m_knockback * modifiers.knockbackMultiplier,
                                              modifiers.color.value_or(weapon.m_color), m_nextSweepSign,
                                              source));
+    m_swings.back().CreditTo(m_credit);
     m_nextSweepSign = -m_nextSweepSign;
 }
 
@@ -37,19 +52,25 @@ void CombatSystem::PerformBurst(const Vec2& origin, float radius, float damage, 
 {
     m_swings.push_back(MeleeSwing::MakeBurst(origin, radius, damage, knockback, color, slowFraction,
                                              slowSeconds, AttackSource::Ability));
+    m_swings.back().CreditTo(m_credit);
 }
 
 //-----------------------------------------------------------------------------------------
 void CombatSystem::CallDownBlast(const DelayedBlast::Shape& shape)
 {
-    m_delayedBlasts.emplace_back(shape);
+    DelayedBlast::Shape credited = shape;
+    credited.m_credit = m_credit;
+    m_delayedBlasts.emplace_back(credited);
 }
 
 //-----------------------------------------------------------------------------------------
 void CombatSystem::StartSpin(const SpinAttack::Shape& shape, const Vec2& center,
                              const WeaponDefinition& weapon, const AttackModifiers& modifiers)
 {
-    m_spin.emplace(shape, center);
+    SpinAttack::Shape credited = shape;
+    credited.m_credit = m_credit;
+    m_spin.emplace(credited, center);
+    m_spinCredit = m_credit;
     m_spinWeapon = &weapon;
     m_spinModifiers = modifiers;
 }
@@ -69,13 +90,17 @@ bool CombatSystem::IsSpinning() const
 //-----------------------------------------------------------------------------------------
 void CombatSystem::LaunchWave(const TravellingWave::Launch& launch)
 {
-    m_waves.emplace_back(launch);
+    TravellingWave::Launch credited = launch;
+    credited.m_credit = m_credit;
+    m_waves.emplace_back(credited);
 }
 
 //-----------------------------------------------------------------------------------------
 void CombatSystem::RaiseWards(const WardRing::Shape& shape, const Vec2& center)
 {
-    m_wards.emplace(shape, center);
+    WardRing::Shape credited = shape;
+    credited.m_credit = m_credit;
+    m_wards.emplace(credited, center);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -203,6 +228,7 @@ void CombatSystem::LaunchProjectile(const WeaponDefinition& weapon, const Vec2& 
     launch.m_explosionRadius = weapon.m_explosionRadius * modifiers.reachMultiplier;
     launch.m_color = modifiers.color.value_or(weapon.m_color);
     launch.m_source = source;
+    launch.m_credit = m_credit;
     m_projectiles.emplace_back(launch);
 }
 
@@ -213,6 +239,7 @@ void CombatSystem::UpdateSpin(float seconds, MobSwarm& swarm)
     m_spin->Update(seconds, swarm, m_impacts, m_hitTally);
     while (const std::optional<Vec2> direction = m_spin->TakeVolleyDirection())
     {
+        const CreditScope spinCredit(*this, m_spinCredit);
         LaunchProjectile(*m_spinWeapon, m_spin->GetCenter(), *direction, m_spinModifiers, AttackSource::Ability);
     }
     if (m_spin->IsFinished()) m_spin.reset();
@@ -229,6 +256,7 @@ void CombatSystem::LandDelayedBlasts(float seconds)
         m_swings.push_back(MeleeSwing::MakeBurst(shape.m_target, shape.m_radius, shape.m_damage,
                                                  shape.m_knockback, shape.m_color, shape.m_slowFraction,
                                                  shape.m_slowSeconds, AttackSource::Ability));
+        m_swings.back().CreditTo(shape.m_credit);
     }
     std::erase_if(m_delayedBlasts, [](const DelayedBlast& blast) { return blast.HasLanded(); });
 }

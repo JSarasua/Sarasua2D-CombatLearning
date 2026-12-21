@@ -45,10 +45,11 @@ void WardRing::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, Hi
             if (!orb.Overlaps(mob.GetBody())) continue;
 
             m_recentHits.push_back(RecentHit{mob.GetId(), REHIT_SECONDS});
-            mob.TakeDamage(m_shape.m_damage, mob.GetPosition() - m_center, m_shape.m_knockback);
+            const DamageDealt dealt =
+                mob.TakeDamage(m_shape.m_damage, mob.GetPosition() - m_center, m_shape.m_knockback);
             impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mob.GetBody().radius),
                                     m_shape.m_damage, m_shape.m_color);
-            tally.CountHit(AttackSource::Wards);
+            tally.CountHit(AttackSource::Wards, m_shape.m_credit, dealt);
         }
     }
 }

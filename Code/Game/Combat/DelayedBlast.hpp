@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Game/Combat/DamageCredit.hpp"
+
 #include "Engine/Core/Rgba8.hpp"
 #include "Engine/Math/Vec2.hpp"
 
@@ -22,6 +24,7 @@ public:
         float m_slowSeconds = 0.f;
         bool m_isFallingFromAbove = false;
         Rgba8 m_color;
+        DamageCredit m_credit;
     };
 
     explicit DelayedBlast(const Shape& shape);

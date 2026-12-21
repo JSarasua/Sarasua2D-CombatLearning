@@ -9,9 +9,9 @@
 #endif
 
 //-----------------------------------------------------------------------------------------
-String PlayReport::Build(const Run& run, RunOutcome outcome)
+String PlayReport::Build(const Run& run, RunOutcome outcome, int seat)
 {
-    const Player& player = run.GetPlayer();
+    const Player& player = run.GetPlayer(seat);
     const RunStats& stats = run.GetStats();
     const SkillBook& skills = player.GetSkills();
 
@@ -24,6 +24,7 @@ String PlayReport::Build(const Run& run, RunOutcome outcome)
     json.Write("combatStyle", CombatStyleInfo::Get(player.GetCombatStyle()).m_name);
     json.Write("startingWeapon", WeaponDefinition::Get(run.GetStartingWeapon()).m_name);
     json.Write("players", run.GetParty().GetSize());
+    json.Write("seat", seat);
     json.Write("outcome", GetOutcomeName(outcome));
     json.Write("seconds", run.GetElapsedSeconds());
     json.Write("kills", run.GetKillCount());
@@ -73,6 +74,8 @@ String PlayReport::Build(const Run& run, RunOutcome outcome)
     }
     json.EndArray();
 
+    WriteDamageBySource(player, json);
+
     json.BeginArray("enemies");
     for (int index = 0; index < MOB_KIND_COUNT; ++index)
     {
@@ -121,4 +124,19 @@ const char* PlayReport::GetPlatformName()
 #else
     return "desktop";
 #endif
+}
+
+//-----------------------------------------------------------------------------------------
+void PlayReport::WriteDamageBySource(const Player& player, JsonWriter& json)
+{
+    json.BeginArray("damageBySource");
+    for (const DamageLedger::NamedEntry& source : player.GetDamageDone().GetSourcesByDamage())
+    {
+        json.BeginObject();
+        json.Write("name", source.m_name.c_str());
+        json.Write("damage", source.m_entry.m_damage);
+        json.Write("kills", source.m_entry.m_kills);
+        json.EndObject();
+    }
+    json.EndArray();
 }

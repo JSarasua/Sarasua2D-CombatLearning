@@ -5,6 +5,7 @@
 #include "Engine/Core/Rgba8.hpp"
 #include "Engine/Math/Disc2.hpp"
 #include "Game/Combat/AttackSource.hpp"
+#include "Game/Combat/DamageCredit.hpp"
 
 class HitTally;
 class MobSwarm;
@@ -28,6 +29,7 @@ public:
         float m_explosionRadius = 0.f;
         Rgba8 m_color;
         AttackSource m_source = AttackSource::BasicAttack;
+        DamageCredit m_credit;
     };
 
     explicit Projectile(const Launch& launch);

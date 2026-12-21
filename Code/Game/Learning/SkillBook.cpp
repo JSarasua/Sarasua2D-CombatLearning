@@ -29,13 +29,13 @@ int SkillBook::GetUseCount(SkillId id) const
 //-----------------------------------------------------------------------------------------
 int SkillBook::GetLevel(SkillId id) const
 {
-    return SkillLevel::FromUseCount(GetUseCount(id));
+    return SkillLevel::ForSkills().FromUseCount(GetUseCount(id));
 }
 
 //-----------------------------------------------------------------------------------------
 float SkillBook::GetPowerMultiplier(SkillId id) const
 {
-    return SkillLevel::GetPowerMultiplier(GetLevel(id));
+    return SkillLevel::ForSkills().GetPowerMultiplier(GetLevel(id));
 }
 
 //-----------------------------------------------------------------------------------------

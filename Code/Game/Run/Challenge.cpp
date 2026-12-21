@@ -18,7 +18,7 @@ int Challenge::ScaleCount(int soloCount) const
 //-----------------------------------------------------------------------------------------
 float Challenge::GetEnemyCountScale() const
 {
-    return 1.f + EXTRA_ENEMIES_PER_EXTRA_PLAYER * static_cast<float>(m_extraPlayers);
+    return BASE_ENEMY_COUNT * (1.f + EXTRA_ENEMIES_PER_EXTRA_PLAYER * static_cast<float>(m_extraPlayers));
 }
 
 //-----------------------------------------------------------------------------------------

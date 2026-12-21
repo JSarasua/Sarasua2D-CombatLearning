@@ -142,7 +142,7 @@ void Game::UpdateInterface()
 
     case GameScreen::RunOver:
         m_hud.Draw(*m_run, m_localSeat);
-        if (m_runOverScreen.Show(*m_run))
+        if (m_runOverScreen.Show(*m_run, m_localSeat))
         {
             m_run.reset();
             m_online.reset();
@@ -151,6 +151,14 @@ void Game::UpdateInterface()
         }
         break;
     }
+}
+
+//-----------------------------------------------------------------------------------------
+String Game::DescribeRunAsReport() const
+{
+    if (!m_run) return "{}";
+    const RunOutcome outcome = !m_run->IsOver() ? RunOutcome::LeftRun : (m_run->WasWon() ? RunOutcome::Won : RunOutcome::Died);
+    return PlayReport::Build(*m_run, outcome, m_localSeat);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -295,7 +303,7 @@ void Game::ApplyOptionsChoice(OptionsChoice choice)
 void Game::ReportRun(RunOutcome outcome)
 {
     if (m_autoPilot || !m_run) return;
-    m_playData.Submit(PlayReport::Build(*m_run, outcome));
+    m_playData.Submit(PlayReport::Build(*m_run, outcome, m_localSeat));
 }
 
 //-----------------------------------------------------------------------------------------

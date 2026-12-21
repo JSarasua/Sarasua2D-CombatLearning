@@ -5,6 +5,7 @@
 #include "Engine/Core/Rgba8.hpp"
 #include "Engine/Math/Vec2.hpp"
 #include "Game/Combat/AttackSource.hpp"
+#include "Game/Combat/DamageCredit.hpp"
 
 class HitTally;
 class ImpactEffects;
@@ -30,6 +31,7 @@ public:
                                 const Rgba8& color, float slowFraction, float slowSeconds,
                                 AttackSource source);
 
+    void CreditTo(const DamageCredit& credit);
     void Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally);
     bool IsFinished() const;
     void Render() const;
@@ -72,6 +74,7 @@ private:
     Rgba8 m_color;
     float m_sweepSign = 1.f;
     AttackSource m_source = AttackSource::BasicAttack;
+    DamageCredit m_credit;
     float m_slowFraction = 0.f;
     float m_slowSeconds = 0.f;
     float m_sweepSeconds = 0.f;

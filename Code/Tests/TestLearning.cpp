@@ -122,19 +122,32 @@ TEST_CASE("a skill already known is not learned again")
 
 TEST_CASE("level never drops as use grows, and each level costs more uses than the last")
 {
-    int previousLevel = SkillLevel::FromUseCount(0);
+    int previousLevel = SkillLevel::ForSkills().FromUseCount(0);
     CHECK(previousLevel == 1);
     for (int uses = 1; uses < 1000; ++uses)
     {
-        const int level = SkillLevel::FromUseCount(uses);
+        const int level = SkillLevel::ForSkills().FromUseCount(uses);
         CHECK(level >= previousLevel);
         previousLevel = level;
     }
     for (int level = 2; level < 10; ++level)
     {
-        const int costOfThisLevel = SkillLevel::GetUsesToReach(level) - SkillLevel::GetUsesToReach(level - 1);
-        const int costOfNextLevel = SkillLevel::GetUsesToReach(level + 1) - SkillLevel::GetUsesToReach(level);
+        const int costOfThisLevel = SkillLevel::ForSkills().GetUsesToReach(level) - SkillLevel::ForSkills().GetUsesToReach(level - 1);
+        const int costOfNextLevel = SkillLevel::ForSkills().GetUsesToReach(level + 1) - SkillLevel::ForSkills().GetUsesToReach(level);
         CHECK(costOfNextLevel > costOfThisLevel);
-        CHECK(SkillLevel::FromUseCount(SkillLevel::GetUsesToReach(level)) == level);
+        CHECK(SkillLevel::ForSkills().FromUseCount(SkillLevel::ForSkills().GetUsesToReach(level)) == level);
     }
+}
+
+TEST_CASE("a weapon's basic attack levels more slowly than a skill, and gains less per level")
+{
+    const SkillLevel& skills = SkillLevel::ForSkills();
+    const SkillLevel& mastery = SkillLevel::ForWeaponMastery();
+    for (int level = 2; level <= 6; ++level)
+    {
+        CHECK(mastery.GetUsesToReach(level) > skills.GetUsesToReach(level));
+        CHECK(mastery.GetPowerMultiplier(level) < skills.GetPowerMultiplier(level));
+    }
+    // About ten minutes of swinging a greatsword once a second.
+    CHECK(mastery.FromUseCount(600) <= 5);
 }

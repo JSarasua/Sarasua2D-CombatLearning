@@ -38,10 +38,10 @@ void TravellingWave::Update(float seconds, MobSwarm& swarm, ImpactEffects& impac
         if (!isFrontPassing || sideways > GetWidthAt(along) * 0.5f + mobRadius) continue;
 
         m_hitMobIds.push_back(mob.GetId());
-        mob.TakeDamage(m_launch.m_damage, m_launch.m_direction, m_launch.m_knockback);
+        const DamageDealt dealt = mob.TakeDamage(m_launch.m_damage, m_launch.m_direction, m_launch.m_knockback);
         impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mobRadius), m_launch.m_damage,
                                 m_launch.m_color);
-        tally.CountHit(AttackSource::Wave);
+        tally.CountHit(AttackSource::Wave, m_launch.m_credit, dealt);
     }
 
     if (!m_hasReportedCrowd && static_cast<int>(m_hitMobIds.size()) >= HitTally::CROWD_SIZE)

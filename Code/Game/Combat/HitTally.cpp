@@ -1,9 +1,16 @@
 #include "Game/Combat/HitTally.hpp"
 
 //-----------------------------------------------------------------------------------------
-void HitTally::CountHit(AttackSource source)
+void HitTally::CountHit(AttackSource source, const DamageCredit& credit, const DamageDealt& dealt)
 {
     ++m_hits[static_cast<int>(source)];
+    m_damage.Record(credit, dealt);
+}
+
+//-----------------------------------------------------------------------------------------
+const DamageLedger& HitTally::GetDamage() const
+{
+    return m_damage;
 }
 
 //-----------------------------------------------------------------------------------------
