@@ -203,6 +203,18 @@ void Game::StartRun(const RunChoice& choice)
 }
 
 //-----------------------------------------------------------------------------------------
+void Game::FollowWithCamera()
+{
+    // Online, each screen is its own player's; on a shared screen it is the party's.
+    if (m_online || m_run->GetParty().GetSize() == 1)
+    {
+        m_camera.Follow(m_run->GetPlayer(m_localSeat).GetPosition());
+        return;
+    }
+    m_camera.KeepInFollowBox(m_run->GetParty().GetAllPositions());
+}
+
+//-----------------------------------------------------------------------------------------
 std::vector<PlayerSetup> Game::MakePartySetups(const RunChoice& choice)
 {
     std::vector<PlayerSetup> setups{PlayerSetup{choice.m_weapon, choice.m_style}};
@@ -335,7 +347,7 @@ void Game::TickRun(float deltaSeconds)
                         Hud::FormatClock(m_run->GetElapsedSeconds()).c_str(), announcement.c_str());
         }
     }
-    m_camera.Follow(m_online ? m_run->GetPlayer(m_localSeat).GetPosition() : m_run->GetParty().GetCenter());
+    FollowWithCamera();
 
     if (m_run->IsOver())
     {

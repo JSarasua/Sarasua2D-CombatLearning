@@ -75,6 +75,8 @@ public:
     // The middle of everyone standing; of everyone, if nobody is.
     Vec2 GetCenter() const;
     std::vector<Vec2> GetStandingPositions() const;
+    // Downed players too, so the camera keeps them in view to be revived.
+    std::vector<Vec2> GetAllPositions() const;
     // The standing player nearest a point, or null if nobody is standing.
     const Player* FindNearestStanding(const Vec2& point) const;
     bool EveryoneHas(WeaponKind weapon) const;

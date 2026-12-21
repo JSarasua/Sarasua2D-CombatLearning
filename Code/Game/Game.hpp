@@ -88,6 +88,7 @@ private:
     // Autopilot runs are tests, not play, so they are never reported.
     void ReportRun(RunOutcome outcome);
     void TickRun(float deltaSeconds);
+    void FollowWithCamera();
     bool IsRunAdvancing() const;
     void ApplyLoadoutChange(const LoadoutChange& change);
     // One command per seat: the keyboard (or autopilot) for P1, then the teammate.

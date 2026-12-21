@@ -220,3 +220,14 @@ void Party::TickRevives(float seconds, std::vector<String>& announcements)
         announcements.push_back(String::Format("P%d is back up", downed->m_seat + 1));
     }
 }
+
+//-----------------------------------------------------------------------------------------
+std::vector<Vec2> Party::GetAllPositions() const
+{
+    std::vector<Vec2> positions;
+    for (const std::unique_ptr<PartyMember>& member : m_members)
+    {
+        positions.push_back(member->GetPlayer().GetPosition());
+    }
+    return positions;
+}
