@@ -3,6 +3,8 @@
 name = "combatlearning-playdata"
 main = "worker.js"
 compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
 
 # Only pages from here may send reports.
 [vars]
@@ -12,4 +14,4 @@ ALLOWED_ORIGIN = "https://jsarasua.github.io"
 binding = "DB"
 database_name = "combatlearning-playdata"
 # Filled in by `npx wrangler d1 create combatlearning-playdata`.
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_id = "bf1eda1e-9f37-44b2-b5ba-db94c15894a4"
