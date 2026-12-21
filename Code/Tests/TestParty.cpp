@@ -1,6 +1,11 @@
 #include <doctest/doctest.h>
 
+#include <optional>
+
+#include "Game/Input/AutoPilot.hpp"
+#include "Game/Input/PlayerCommand.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
+#include "Game/Run/Run.hpp"
 #include "Game/Run/Party.hpp"
 #include "Game/Simulation/DeterminismCheck.hpp"
 #include "Game/World/NavigationField.hpp"
@@ -112,5 +117,52 @@ TEST_CASE("a two-player run played twice is the same world at every checkpoint")
     {
         INFO("tick " << first[index].m_tick);
         REQUIRE(first[index].m_fingerprint == second[index].m_fingerprint);
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+// Two bots play a run; partway in, seat 0 goes down and lets go of the keys. Reports how long
+// the bot in seat 1 takes to get them back up.
+static std::optional<float> TimeBotTakesToRevive(GameMode mode, float secondsBeforeFalling)
+{
+    Run run(mode, {PlayerSetup{WeaponKind::Greatsword, CombatStyle::LearnByUse},
+                   PlayerSetup{WeaponKind::Bow, CombatStyle::LearnByUse}},
+            1234u);
+    AutoPilot fallingBot(0);
+    AutoPilot bot(1);
+    const float tickSeconds = 1.f / 60.f;
+    std::vector<PlayerCommand> commands(2);
+
+    for (float elapsed = 0.f; elapsed < secondsBeforeFalling && !run.IsOver(); elapsed += tickSeconds)
+    {
+        commands[0] = fallingBot.TakeCommandForTick(run, tickSeconds);
+        commands[1] = bot.TakeCommandForTick(run, tickSeconds);
+        run.Tick(commands, tickSeconds);
+    }
+    REQUIRE_FALSE(run.IsOver());
+    if (run.GetParty().GetMember(0).IsStanding()) KnockDown(run.GetPlayer(0));
+    commands[0] = PlayerCommand();
+
+    for (float waited = 0.f; waited < 30.f && !run.IsOver(); waited += tickSeconds)
+    {
+        commands[1] = bot.TakeCommandForTick(run, tickSeconds);
+        run.Tick(commands, tickSeconds);
+        if (run.GetParty().GetMember(0).IsStanding()) return waited;
+    }
+    return std::nullopt;
+}
+
+TEST_CASE("a bot teammate revives a downed player within a few seconds, early and deep into a run")
+{
+    for (GameMode mode : {GameMode::Survival, GameMode::Expedition})
+    {
+        for (float secondsBeforeFalling : {5.f, 60.f, 120.f})
+        {
+            CAPTURE(static_cast<int>(mode));
+            CAPTURE(secondsBeforeFalling);
+            const std::optional<float> secondsToRevive = TimeBotTakesToRevive(mode, secondsBeforeFalling);
+            REQUIRE(secondsToRevive.has_value());
+            CHECK(*secondsToRevive < Party::REVIVE_SECONDS + 4.f);
+        }
     }
 }

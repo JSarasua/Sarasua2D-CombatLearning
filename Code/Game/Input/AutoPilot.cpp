@@ -28,14 +28,17 @@ PlayerCommand AutoPilot::TakeCommandForTick(const Run& run, float tickSeconds)
     const float rimCorrection = (CIRCLE_RADIUS - distanceFromCenter) / CIRCLE_RADIUS;
     const Vec2 awayFromCrowd = GetAwayFromCrowd(run);
     const std::optional<Vec2> downedTeammate = FindDownedTeammate(run);
+    // Close enough to revive: stay put until they are up, since stepping away starts it over.
+    const bool isReviving =
+        downedTeammate && position.GetDistanceTo(*downedTeammate) < Party::REVIVE_RADIUS * REVIVE_STAY_FRACTION;
     const std::optional<Vec2> guidePoint =
         downedTeammate ? downedTeammate : run.GetMode().GetGuidePoint(position, run.GetWorld());
     const std::optional<InteractionPrompt>& prompt = run.GetInteractions().GetPrompt();
     command.interactButton.isDown = prompt.has_value();
 
-    if (prompt && prompt->m_canProceed)
+    if (isReviving || (prompt && prompt->m_canProceed))
     {
-        // Stand and work the lock or wall; the attacks below keep the crowd off.
+        // Stand and revive, or work the lock or wall; the attacks below keep the crowd off.
     }
     else if (guidePoint)
     {

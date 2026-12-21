@@ -32,6 +32,8 @@ private:
 
     static constexpr float PHASE_SECONDS = 40.f;
     static constexpr float CROWD_AVOID_DISTANCE = 150.f;
+    // How deep inside the revive radius the bot walks before it stops to revive.
+    static constexpr float REVIVE_STAY_FRACTION = 0.5f;
     static constexpr float CIRCLE_RADIUS = 260.f;
     static constexpr float SECONDS_BETWEEN_CLICKS = 0.25f;
     static constexpr float SECONDS_PER_HOLD = 1.2f;
