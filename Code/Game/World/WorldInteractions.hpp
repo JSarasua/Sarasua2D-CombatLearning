@@ -38,6 +38,8 @@ public:
     int GetNoisyDoorId() const;
 
     static float GetLockpickSeconds(const Player& player);
+    // Whether the player stands close enough to a door or wall to work on it.
+    static bool IsInReach(const Player& player, const WorldMap& world);
     static bool IsStrongEnough(const Player& player, int strengthNeeded);
 
 private:

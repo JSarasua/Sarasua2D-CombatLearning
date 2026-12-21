@@ -6,6 +6,7 @@
 #include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Renderer/Renderer.hpp"
+#include "Game/Input/ButtonState.hpp"
 #include "Game/Input/PlayerCommand.hpp"
 #include "Game/Run/ExpeditionMode.hpp"
 #include "Game/Run/SurvivalMode.hpp"
@@ -14,44 +15,105 @@
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
-Run::Run(GameMode mode, CombatStyle style, WeaponKind startingWeapon, unsigned int seed)
+Run::Run(GameMode mode, const std::vector<PlayerSetup>& players, unsigned int seed)
     : m_gameMode(mode)
-    , m_startingWeapon(startingWeapon)
+    , m_startingWeapon(players.front().m_weapon)
     , m_rng(seed)
     , m_mode(MakeMode(mode, m_world, m_rng))
-    , m_player(startingWeapon, m_mode->GetStartPosition(), style)
+    , m_party(players, m_mode->GetStartPosition())
     , m_secondsUntilLearningCheck(SkillLearning::SECONDS_BETWEEN_CHECKS)
 {
-    m_navigation.Rebuild(m_world, m_player.GetPosition());
+    m_navigation.Rebuild(m_world, m_party.GetStandingPositions());
+}
+
+//-----------------------------------------------------------------------------------------
+Run::Run(GameMode mode, CombatStyle style, WeaponKind startingWeapon, unsigned int seed)
+    : Run(mode, std::vector<PlayerSetup>{PlayerSetup{startingWeapon, style}}, seed)
+{
 }
 
 //-----------------------------------------------------------------------------------------
 void Run::Tick(const PlayerCommand& command, float seconds)
 {
+    Tick(std::span<const PlayerCommand>(&command, 1), seconds);
+}
+
+//-----------------------------------------------------------------------------------------
+void Run::Tick(std::span<const PlayerCommand> commands, float seconds)
+{
     if (IsOver()) return;
     m_elapsedSeconds += seconds;
 
-    m_player.Tick(command, seconds, m_combat);
-    KeepPlayerOutOfObstacles();
-    m_interactions.Tick(command.interactButton, m_player, m_world, seconds, m_announcements);
+    TickPlayers(commands, seconds);
+    TickInteractions(commands, seconds);
     TickNavigation(seconds);
 
-    RunModeContext context{m_player, m_mobs,    m_world,          m_navigation,
+    RunModeContext context{m_party, m_mobs,    m_world,          m_navigation,
                            m_interactions, m_rng, m_pickups, m_announcements,
                            m_elapsedSeconds};
     m_mode->Tick(seconds, context);
 
-    m_mobs.Update(seconds, m_player.GetPosition(), m_navigation, m_world);
-    m_combat.Update(seconds, m_mobs, m_world);
+    m_mobs.Update(seconds, m_party.GetStandingPositions(), m_navigation, m_world);
+    for (int seat = 0; seat < m_party.GetSize(); ++seat)
+    {
+        m_party.GetMember(seat).GetCombat().Update(seconds, m_mobs, m_world);
+    }
 
     ApplyContactDamage();
-    if (IsPlayerSurrounded()) m_player.NoteSurrounded(seconds);
-    if (IsEnemyAtArmsLength()) m_player.NoteCloseCall(seconds);
+    for (int seat = 0; seat < m_party.GetSize(); ++seat)
+    {
+        Player& player = m_party.GetPlayer(seat);
+        if (player.IsDead()) continue;
+        if (IsPlayerSurrounded(player)) player.NoteSurrounded(seconds);
+        if (IsEnemyAtArmsLength(player)) player.NoteCloseCall(seconds);
+    }
+    m_party.TickRevives(seconds, m_announcements);
     CollectDeadMobs();
     CollectPickups();
     TickLearning(seconds);
-    m_stats.Tick(seconds, m_elapsedSeconds, m_player.GetWeapons().GetHeld(), m_killCount, m_player.GetHealth(),
-                 static_cast<int>(m_player.GetSkills().GetLearnedSkills().size()));
+    const Player& firstPlayer = m_party.GetPlayer(0);
+    m_stats.Tick(seconds, m_elapsedSeconds, firstPlayer.GetWeapons().GetHeld(), m_killCount, firstPlayer.GetHealth(),
+                 static_cast<int>(firstPlayer.GetSkills().GetLearnedSkills().size()));
+}
+
+//-----------------------------------------------------------------------------------------
+void Run::TickPlayers(std::span<const PlayerCommand> commands, float seconds)
+{
+    const PlayerCommand idle;
+    for (int seat = 0; seat < m_party.GetSize(); ++seat)
+    {
+        PartyMember& member = m_party.GetMember(seat);
+        if (!member.IsStanding()) continue;
+        const PlayerCommand& command = seat < static_cast<int>(commands.size()) ? commands[seat] : idle;
+        member.GetPlayer().Tick(command, seconds, member.GetCombat());
+    }
+    m_party.KeepTogether();
+    for (int seat = 0; seat < m_party.GetSize(); ++seat)
+    {
+        KeepPlayerOutOfObstacles(m_party.GetPlayer(seat));
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+void Run::TickInteractions(std::span<const PlayerCommand> commands, float seconds)
+{
+    // Doors and walls are worked on by one player at a time: whoever is in reach and holding
+    // the button, or failing that whoever is in reach, so the prompt shows for them.
+    int interactingSeat = -1;
+    for (int seat = 0; seat < m_party.GetSize(); ++seat)
+    {
+        const Player& player = m_party.GetPlayer(seat);
+        if (player.IsDead() || !WorldInteractions::IsInReach(player, m_world)) continue;
+        const bool isHolding = seat < static_cast<int>(commands.size()) && commands[seat].interactButton.isDown;
+        if (interactingSeat < 0 || isHolding) interactingSeat = seat;
+        if (isHolding) break;
+    }
+    if (interactingSeat < 0) interactingSeat = 0;
+
+    const ButtonState released;
+    const ButtonState& button =
+        interactingSeat < static_cast<int>(commands.size()) ? commands[interactingSeat].interactButton : released;
+    m_interactions.Tick(button, m_party.GetPlayer(interactingSeat), m_world, seconds, m_announcements);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -75,13 +137,13 @@ void Run::NoteLoadoutChange()
 //-----------------------------------------------------------------------------------------
 bool Run::IsOver() const
 {
-    return m_player.IsDead() || WasWon();
+    return m_party.IsEveryoneDown() || WasWon();
 }
 
 //-----------------------------------------------------------------------------------------
 bool Run::WasWon() const
 {
-    return !m_player.IsDead() && m_mode->IsWon(m_player, m_elapsedSeconds);
+    return !m_party.IsEveryoneDown() && m_mode->IsWon(m_party, m_elapsedSeconds);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -121,15 +183,27 @@ const WorldInteractions& Run::GetInteractions() const
 }
 
 //-----------------------------------------------------------------------------------------
-Player& Run::GetPlayer()
+Party& Run::GetParty()
 {
-    return m_player;
+    return m_party;
 }
 
 //-----------------------------------------------------------------------------------------
-const Player& Run::GetPlayer() const
+const Party& Run::GetParty() const
 {
-    return m_player;
+    return m_party;
+}
+
+//-----------------------------------------------------------------------------------------
+Player& Run::GetPlayer(int seat)
+{
+    return m_party.GetPlayer(seat);
+}
+
+//-----------------------------------------------------------------------------------------
+const Player& Run::GetPlayer(int seat) const
+{
+    return m_party.GetPlayer(seat);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -155,8 +229,31 @@ void Run::Render(const Rect& visibleWorld) const
         pickup.Render(m_elapsedSeconds);
     }
     m_mobs.Render();
-    m_player.Render();
-    m_combat.Render();
+    RenderReviveRings();
+    for (int seat = 0; seat < m_party.GetSize(); ++seat)
+    {
+        m_party.GetPlayer(seat).Render(Party::GetColor(seat));
+        m_party.GetMember(seat).GetCombat().Render();
+    }
+}
+
+//-----------------------------------------------------------------------------------------
+void Run::RenderReviveRings() const
+{
+    for (int seat = 0; seat < m_party.GetSize(); ++seat)
+    {
+        const PartyMember& member = m_party.GetMember(seat);
+        if (member.IsStanding() || m_party.GetSize() < 2) continue;
+        const Vec2 position = member.GetPlayer().GetPosition();
+        g_theRenderer->DrawDiscOutline(Disc2(position, Party::REVIVE_RADIUS), Party::GetColor(seat).WithAlpha(70), 2.f,
+                                       48);
+        const float progress = member.GetReviveProgress();
+        if (progress > 0.f)
+        {
+            g_theRenderer->DrawDisc(Disc2(position, Party::REVIVE_RADIUS * progress),
+                                    Party::GetColor(seat).WithAlpha(60));
+        }
+    }
 }
 
 //-----------------------------------------------------------------------------------------
@@ -172,10 +269,10 @@ std::unique_ptr<RunMode> Run::MakeMode(GameMode mode, WorldMap& world, RandomNum
 }
 
 //-----------------------------------------------------------------------------------------
-void Run::KeepPlayerOutOfObstacles()
+void Run::KeepPlayerOutOfObstacles(Player& player)
 {
-    Disc2 body = m_player.GetBody();
-    if (m_world.PushOut(body)) m_player.PlaceAt(body.center);
+    Disc2 body = player.GetBody();
+    if (m_world.PushOut(body)) player.PlaceAt(body.center);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -184,7 +281,7 @@ void Run::TickNavigation(float seconds)
     m_secondsUntilNavigationRebuild -= seconds;
     if (m_secondsUntilNavigationRebuild > 0.f) return;
     m_secondsUntilNavigationRebuild += SECONDS_BETWEEN_NAVIGATION_REBUILDS;
-    m_navigation.Rebuild(m_world, m_player.GetPosition());
+    m_navigation.Rebuild(m_world, m_party.GetStandingPositions());
 }
 
 //-----------------------------------------------------------------------------------------
@@ -194,39 +291,47 @@ void Run::TickLearning(float seconds)
     if (m_secondsUntilLearningCheck > 0.f) return;
     m_secondsUntilLearningCheck += SkillLearning::SECONDS_BETWEEN_CHECKS;
 
-    for (SkillId skill : m_player.TryLearnSkills(m_rng))
+    for (int seat = 0; seat < m_party.GetSize(); ++seat)
     {
-        const SkillDefinition& definition = SkillDefinition::Get(skill);
-        m_stats.NoteSkillLearned(skill, m_elapsedSeconds);
-        m_announcements.push_back(
-            String::Format("Learned %s: %s", definition.m_name, definition.m_description));
+        for (SkillId skill : m_party.GetPlayer(seat).TryLearnSkills(m_rng))
+        {
+            const SkillDefinition& definition = SkillDefinition::Get(skill);
+            if (seat == 0) m_stats.NoteSkillLearned(skill, m_elapsedSeconds);
+            m_announcements.push_back(String::Format("%sLearned %s: %s", m_party.GetLabel(seat).c_str(),
+                                                     definition.m_name, definition.m_description));
+        }
     }
 }
 
 //-----------------------------------------------------------------------------------------
 void Run::ApplyContactDamage()
 {
-    const Disc2 playerBody = m_player.GetBody();
-    for (Mob& mob : m_mobs.GetMobs())
+    for (int seat = 0; seat < m_party.GetSize(); ++seat)
     {
-        if (!mob.GetBody().Overlaps(playerBody)) continue;
-        const float healthBefore = m_player.GetHealth();
-        const float reflected = m_player.TakeContactDamage(mob.GetDefinition().m_contactDamage);
-        const float damageTaken = healthBefore - m_player.GetHealth();
-        if (damageTaken > 0.f) m_stats.NoteDamageTaken(mob.GetKind(), damageTaken);
-        if (reflected > 0.f) mob.TakeDamage(reflected, mob.GetPosition() - playerBody.center, 300.f);
+        Player& player = m_party.GetPlayer(seat);
+        if (player.IsDead()) continue;
+        const Disc2 playerBody = player.GetBody();
+        for (Mob& mob : m_mobs.GetMobs())
+        {
+            if (!mob.GetBody().Overlaps(playerBody)) continue;
+            const float healthBefore = player.GetHealth();
+            const float reflected = player.TakeContactDamage(mob.GetDefinition().m_contactDamage);
+            const float damageTaken = healthBefore - player.GetHealth();
+            if (damageTaken > 0.f) m_stats.NoteDamageTaken(mob.GetKind(), damageTaken);
+            if (reflected > 0.f) mob.TakeDamage(reflected, mob.GetPosition() - playerBody.center, 300.f);
 
-        Disc2 mobBody = mob.GetBody();
-        mobBody.PushOutOf(playerBody);
-        mob.MoveBy(mobBody.center - mob.GetPosition());
+            Disc2 mobBody = mob.GetBody();
+            mobBody.PushOutOf(playerBody);
+            mob.MoveBy(mobBody.center - mob.GetPosition());
+        }
     }
 }
 
 //-----------------------------------------------------------------------------------------
-bool Run::IsPlayerSurrounded() const
+bool Run::IsPlayerSurrounded(const Player& player) const
 {
     int nearbyMobs = 0;
-    const Vec2 playerPosition = m_player.GetPosition();
+    const Vec2 playerPosition = player.GetPosition();
     for (const Mob& mob : m_mobs.GetMobs())
     {
         const float gap = mob.GetPosition().GetDistanceTo(playerPosition) - mob.GetBody().radius;
@@ -236,9 +341,9 @@ bool Run::IsPlayerSurrounded() const
 }
 
 //-----------------------------------------------------------------------------------------
-bool Run::IsEnemyAtArmsLength() const
+bool Run::IsEnemyAtArmsLength(const Player& player) const
 {
-    const Vec2 playerPosition = m_player.GetPosition();
+    const Vec2 playerPosition = player.GetPosition();
     for (const Mob& mob : m_mobs.GetMobs())
     {
         const float gap = mob.GetPosition().GetDistanceTo(playerPosition) - mob.GetBody().radius;
@@ -261,7 +366,7 @@ void Run::CollectDeadMobs()
 //-----------------------------------------------------------------------------------------
 void Run::TryDropWeapon(const Mob& mob)
 {
-    if (m_player.GetWeapons().HasEveryWeapon()) return;
+    if (m_party.EveryoneHasEveryWeapon()) return;
 
     const bool isGuaranteedDrop = mob.GetKind() == MobKind::Brute;
     if (!isGuaranteedDrop && !m_rng.RollChance(WEAPON_DROP_CHANCE)) return;
@@ -274,7 +379,7 @@ void Run::TryDropWeapon(const Mob& mob)
             std::find_if(m_pickups.begin(), m_pickups.end(), [weapon](const WeaponPickup& p) {
                 return p.GetKind() == weapon;
             }) != m_pickups.end();
-        if (!m_player.GetWeapons().Has(weapon) && !isAlreadyOnGround) unfound.push_back(weapon);
+        if (!m_party.EveryoneHas(weapon) && !isAlreadyOnGround) unfound.push_back(weapon);
     }
     if (unfound.empty()) return;
 
@@ -285,12 +390,17 @@ void Run::TryDropWeapon(const Mob& mob)
 //-----------------------------------------------------------------------------------------
 void Run::CollectPickups()
 {
-    const Disc2 playerBody = m_player.GetBody();
-    std::erase_if(m_pickups, [this, &playerBody](const WeaponPickup& pickup) {
-        if (!pickup.GetBody().Overlaps(playerBody)) return false;
-        m_player.PickUpWeapon(pickup.GetKind());
-        m_announcements.push_back(String::Format(
-            "Found %s: scroll to switch", WeaponDefinition::Get(pickup.GetKind()).m_name));
-        return true;
+    std::erase_if(m_pickups, [this](const WeaponPickup& pickup) {
+        for (int seat = 0; seat < m_party.GetSize(); ++seat)
+        {
+            Player& player = m_party.GetPlayer(seat);
+            if (player.IsDead() || player.GetWeapons().Has(pickup.GetKind())) continue;
+            if (!pickup.GetBody().Overlaps(player.GetBody())) continue;
+            player.PickUpWeapon(pickup.GetKind());
+            m_announcements.push_back(String::Format("%sFound %s: scroll to switch", m_party.GetLabel(seat).c_str(),
+                                                     WeaponDefinition::Get(pickup.GetKind()).m_name));
+            return true;
+        }
+        return false;
     });
 }

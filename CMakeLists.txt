@@ -53,6 +53,8 @@ set(GAME_SOURCES
         Code/Game/Combat/WardRing.hpp
         Code/Game/Game.cpp
         Code/Game/Game.hpp
+        Code/Game/Input/GamepadCommandReader.cpp
+        Code/Game/Input/GamepadCommandReader.hpp
         Code/Game/Input/AutoPilot.cpp
         Code/Game/Input/AutoPilot.hpp
         Code/Game/Input/ButtonState.hpp
@@ -100,6 +102,8 @@ set(GAME_SOURCES
         Code/Game/Rendering/WorldGrid.hpp
         Code/Game/Run/CombatStyle.cpp
         Code/Game/Run/CombatStyle.hpp
+        Code/Game/Run/Party.cpp
+        Code/Game/Run/Party.hpp
         Code/Game/Run/Run.cpp
         Code/Game/Run/Run.hpp
         Code/Game/Run/RunStats.cpp
@@ -140,6 +144,8 @@ set(GAME_SOURCES
         Code/Game/UI/CooldownBars.hpp
         Code/Game/UI/Hud.cpp
         Code/Game/UI/Hud.hpp
+        Code/Game/UI/PartyMarkers.cpp
+        Code/Game/UI/PartyMarkers.hpp
         Code/Game/UI/OptionsMenu.cpp
         Code/Game/UI/OptionsMenu.hpp
         Code/Game/UI/RunOverScreen.cpp
@@ -228,6 +234,7 @@ set(TEST_SOURCES
         Code/Tests/TestCombat.cpp
         Code/Tests/TestDeterminism.cpp
         Code/Tests/TestLearning.cpp
+        Code/Tests/TestParty.cpp
         Code/Tests/TestWorld.cpp
         Code/Tests/TestLoadoutAndWeapons.cpp
         Code/Tests/TestsMain.cpp

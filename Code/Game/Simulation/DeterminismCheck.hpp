@@ -14,7 +14,7 @@
 //
 //   CombatLearning --determinism
 //
-// prints the list for both modes, both combat styles and every weapon.
+// prints the list for one and two players, both modes, both styles and every weapon.
 //-----------------------------------------------------------------------------------------
 class DeterminismCheck
 {
@@ -31,6 +31,8 @@ public:
         CombatStyle m_style = CombatStyle::LearnByUse;
         WeaponKind m_weapon = WeaponKind::Greatsword;
         unsigned int m_seed = 1u;
+        // Every seat is played by an AutoPilot.
+        int m_playerCount = 1;
         int m_ticks = 60 * 60 * 3;
         int m_ticksBetweenCheckpoints = 60 * 10;
     };

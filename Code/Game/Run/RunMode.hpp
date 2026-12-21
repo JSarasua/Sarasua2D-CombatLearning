@@ -9,7 +9,7 @@
 
 class MobSwarm;
 class NavigationField;
-class Player;
+class Party;
 class RandomNumberGenerator;
 class WorldInteractions;
 class WorldMap;
@@ -17,7 +17,7 @@ class WorldMap;
 // The parts of a run a mode may read or change each tick.
 struct RunModeContext
 {
-    Player& m_player;
+    Party& m_party;
     MobSwarm& m_mobs;
     WorldMap& m_world;
     const NavigationField& m_navigation;
@@ -41,8 +41,8 @@ public:
     virtual Vec2 GetStartPosition() const = 0;
     virtual void Tick(float seconds, RunModeContext& context) = 0;
 
-    virtual bool IsWon(const Player& player, float elapsedSeconds) const = 0;
-    virtual String DescribeStatus(const Player& player, float elapsedSeconds) const = 0;
+    virtual bool IsWon(const Party& party, float elapsedSeconds) const = 0;
+    virtual String DescribeStatus(const Party& party, float elapsedSeconds) const = 0;
     virtual const char* GetVictoryTitle() const = 0;
 
     // Where someone following the intended way should head next, if the mode has one.

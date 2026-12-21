@@ -48,6 +48,12 @@ int WorldInteractions::GetNoisyDoorId() const
 }
 
 //-----------------------------------------------------------------------------------------
+bool WorldInteractions::IsInReach(const Player& player, const WorldMap& world)
+{
+    return world.FindNearestInteractable(player.GetPosition(), player.GetBody().radius + REACH) != 0;
+}
+
+//-----------------------------------------------------------------------------------------
 float WorldInteractions::GetLockpickSeconds(const Player& player)
 {
     const SkillBook& skills = player.GetSkills();

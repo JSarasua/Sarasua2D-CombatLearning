@@ -86,6 +86,24 @@ Everything is drawn with shapes for now. No art yet.
 | pause | `P` |
 | close a menu, or open the options menu (resume, leave run, quit) | `Escape` |
 
+### Playing with someone
+
+On the title screen, press `T` (or Start on a controller) to add a teammate: a second player
+on a controller, or a bot. The teammate takes the weapon after yours and gets their own
+learning, cooldown bars and tag over their head; the camera follows the middle of the party,
+which cannot spread further apart than the screen holds. Enemies chase whoever is nearest.
+When someone goes down, stand next to them for 3 seconds to bring them back with 40% health;
+the run ends when everyone is down.
+
+| controller | |
+|---|---|
+| move / aim | left stick / right stick (aim follows movement when the right stick rests) |
+| attack / heavy attack | right trigger / left trigger |
+| `Q` `E` `R` | `X` `Y` `B` |
+| movement ability | `A` |
+| pick a lock / break a wall | right bumper |
+| switch weapon | d-pad left / right |
+
 ## How learning works
 
 The pieces, each one class in `Code/Game/`:
@@ -131,7 +149,7 @@ then holding for 40, standing still now and then, dashing every few seconds, swa
 Any run given `--frames` opens a hidden window, so it never pops up over your work; the
 screenshot still comes out. Add `--skills` to show the skills screen over the run, and
 `--expedition` to play the A to B mode, where the AutoPilot follows the route and picks every
-lock it reaches.
+lock it reaches. Add `--bot-teammate` for a second AutoPilot alongside it.
 
 ## Building
 

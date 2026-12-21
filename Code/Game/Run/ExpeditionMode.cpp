@@ -8,7 +8,7 @@
 #include "Engine/Renderer/BitmapFont.hpp"
 #include "Engine/Renderer/Renderer.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
-#include "Game/Player/Player.hpp"
+#include "Game/Run/Party.hpp"
 #include "Game/UI/Hud.hpp"
 #include "Game/World/NavigationField.hpp"
 #include "Game/World/WorldInteractions.hpp"
@@ -51,19 +51,19 @@ void ExpeditionMode::Tick(float seconds, RunModeContext& context)
 }
 
 //-----------------------------------------------------------------------------------------
-bool ExpeditionMode::IsWon(const Player& player, float) const
+bool ExpeditionMode::IsWon(const Party& party, float) const
 {
-    return m_map.GetExitZone().Contains(player.GetPosition());
+    return m_map.GetExitZone().Contains(party.GetCenter());
 }
 
 //-----------------------------------------------------------------------------------------
-String ExpeditionMode::DescribeStatus(const Player& player, float elapsedSeconds) const
+String ExpeditionMode::DescribeStatus(const Party& party, float elapsedSeconds) const
 {
-    const int area = m_map.GetSegmentIndex(player.GetPosition().x) + 1;
+    const int area = m_map.GetSegmentIndex(party.GetCenter().x) + 1;
     const String situation = IsSwarming() ? m_swarm->DescribeStatus() : String("Quiet");
     return String::Format("%s  Area %d/%d  %d%% to B  %s", Hud::FormatClock(elapsedSeconds).c_str(),
                           area, ExpeditionMap::SEGMENT_COUNT,
-                          static_cast<int>(GetProgress(player.GetPosition()) * 100.f), situation.c_str());
+                          static_cast<int>(GetProgress(party.GetCenter()) * 100.f), situation.c_str());
 }
 
 //-----------------------------------------------------------------------------------------
@@ -130,7 +130,7 @@ void ExpeditionMode::PlaceTreasure(RunModeContext& context)
     for (int index = 0; index < WEAPON_KIND_COUNT; ++index)
     {
         const WeaponKind weapon = static_cast<WeaponKind>(index);
-        if (!context.m_player.GetWeapons().Has(weapon)) unfound.push_back(weapon);
+        if (!context.m_party.EveryoneHas(weapon)) unfound.push_back(weapon);
     }
 
     for (const Vec2& spot : m_map.GetTreasureSpots())
@@ -169,7 +169,7 @@ void ExpeditionMode::TickTriggers(RunModeContext& context)
     const int noisyDoorId = context.m_interactions.GetNoisyDoorId();
     if (noisyDoorId != 0 && m_alarmedDoorIds.insert(noisyDoorId).second) SoundAlarm(noisyDoorId, context);
 
-    const float playerX = context.m_player.GetPosition().x;
+    const float playerX = context.m_party.GetCenter().x;
     const auto reached = std::find_if(m_checkpointXs.begin(), m_checkpointXs.end(),
                                       [playerX](float checkpointX) { return playerX >= checkpointX; });
     if (reached != m_checkpointXs.end())
@@ -192,7 +192,7 @@ void ExpeditionMode::SoundAlarm(int doorId, RunModeContext& context)
     if (!IsGateDoor(doorId))
     {
         context.m_announcements.push_back("That lock was loud");
-        const float playerX = context.m_player.GetPosition().x;
+        const float playerX = context.m_party.GetCenter().x;
         for (int index = 0; index < SIDE_ROOM_ALARM_MOBS; ++index)
         {
             const float distance = context.m_rng.RollInRange(SPAWN_NEAR, SPAWN_FAR);
@@ -241,7 +241,7 @@ void ExpeditionMode::TickStragglers(float seconds, RunModeContext& context)
     m_secondsUntilStraggler = SECONDS_BETWEEN_STRAGGLERS;
 
     const float distance = context.m_rng.RollInRange(SPAWN_NEAR, SPAWN_FAR);
-    TrySpawnAt(context.m_player.GetPosition().x - distance, MobAlertness::Hunting, true, context);
+    TrySpawnAt(context.m_party.GetCenter().x - distance, MobAlertness::Hunting, true, context);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -260,7 +260,7 @@ void ExpeditionMode::StartSwarm(int waveCount, int mobsPerWave, float secondsBet
 //-----------------------------------------------------------------------------------------
 void ExpeditionMode::SpawnSwarmWave(int mobCount, RunModeContext& context)
 {
-    const float playerX = context.m_player.GetPosition().x;
+    const float playerX = context.m_party.GetCenter().x;
     for (int index = 0; index < mobCount; ++index)
     {
         // Half from each side; mobs that could not reach you (shut behind a gate) come from
@@ -296,7 +296,7 @@ bool ExpeditionMode::TrySpawnAt(float routeX, MobAlertness alertness, bool mustR
 //-----------------------------------------------------------------------------------------
 int ExpeditionMode::GetAreaIndex(const RunModeContext& context) const
 {
-    return m_map.GetSegmentIndex(context.m_player.GetPosition().x);
+    return m_map.GetSegmentIndex(context.m_party.GetCenter().x);
 }
 
 //-----------------------------------------------------------------------------------------

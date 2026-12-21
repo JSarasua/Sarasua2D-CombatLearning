@@ -51,7 +51,7 @@ void Hud::DrawHealth(const Player& player) const
 void Hud::DrawRunStatus(const Run& run) const
 {
     const String status = String::Format(
-        "%s   Kills %d", run.GetMode().DescribeStatus(run.GetPlayer(), run.GetElapsedSeconds()).c_str(),
+        "%s   Kills %d", run.GetMode().DescribeStatus(run.GetParty(), run.GetElapsedSeconds()).c_str(),
         run.GetKillCount());
     const float textScale = g_theUI->GetStyle().m_textScale;
     const Vec2 size = BitmapFont::GetTextDimensions(status, textScale);

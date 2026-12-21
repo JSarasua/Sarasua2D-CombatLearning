@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "Engine/Math/RandomNumberGenerator.hpp"
-#include "Game/Player/Player.hpp"
+#include "Game/Run/Party.hpp"
 #include "Game/UI/Hud.hpp"
 #include "Game/World/WorldMap.hpp"
 
@@ -22,18 +22,18 @@ Vec2 SurvivalMode::GetStartPosition() const
 //-----------------------------------------------------------------------------------------
 void SurvivalMode::Tick(float seconds, RunModeContext& context)
 {
-    ScatterLandAround(context.m_player.GetPosition(), context.m_world);
-    m_waves.Update(seconds, context.m_player.GetPosition(), context.m_mobs, context.m_rng);
+    ScatterLandAround(context.m_party.GetCenter(), context.m_world);
+    m_waves.Update(seconds, context.m_party.GetCenter(), context.m_mobs, context.m_rng);
 }
 
 //-----------------------------------------------------------------------------------------
-bool SurvivalMode::IsWon(const Player&, float elapsedSeconds) const
+bool SurvivalMode::IsWon(const Party&, float elapsedSeconds) const
 {
     return elapsedSeconds >= RUN_LENGTH_SECONDS;
 }
 
 //-----------------------------------------------------------------------------------------
-String SurvivalMode::DescribeStatus(const Player&, float elapsedSeconds) const
+String SurvivalMode::DescribeStatus(const Party&, float elapsedSeconds) const
 {
     return String::Format("%s / %s   Wave %d", Hud::FormatClock(elapsedSeconds).c_str(),
                           Hud::FormatClock(RUN_LENGTH_SECONDS).c_str(), m_waves.GetWaveNumber());

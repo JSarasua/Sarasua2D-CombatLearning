@@ -73,6 +73,10 @@ LaunchOptions LaunchOptions::Parse(int argc, char** argv)
         {
             options.m_gameOptions.m_isSkillsScreenOpen = true;
         }
+        else if (std::strcmp(argv[i], "--bot-teammate") == 0)
+        {
+            options.m_gameOptions.m_autoPilotTeammate = Teammate::Bot;
+        }
         else if (std::strcmp(argv[i], "--rotation") == 0)
         {
             options.m_gameOptions.m_autoPilotStyle = CombatStyle::Rotation;
@@ -114,7 +118,7 @@ void LaunchOptions::ExitWithUsage()
 {
     std::fprintf(stderr,
                  "usage: CombatLearning [--autoplay greatsword|shortsword|bow|staff] "
-                 "[--expedition] [--rotation] [--skills] [--learn-all] [--determinism] [--size <width>x<height>] [--shot <file.png>] [--frames <n>]\n");
+                 "[--expedition] [--rotation] [--bot-teammate] [--skills] [--learn-all] [--determinism] [--size <width>x<height>] [--shot <file.png>] [--frames <n>]\n");
     std::exit(2);
 }
 

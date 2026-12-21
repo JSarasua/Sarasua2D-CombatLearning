@@ -11,11 +11,13 @@ class MobSwarm
 {
 public:
     void Spawn(MobKind kind, const Vec2& position, MobAlertness alertness = MobAlertness::Hunting);
-    // Each hunting mob follows the navigation field toward the target where it can, and walks
-    // straight at it where the field does not reach; then nobody is left inside a wall. Idle
-    // mobs start hunting when the target comes near, and wake the idle mobs around them.
-    void Update(float seconds, const Vec2& chaseTarget, const NavigationField& navigation,
+    // Each hunting mob follows the navigation field toward the nearest target where it can,
+    // and walks straight at that target where the field does not reach; then nobody is left
+    // inside a wall. Idle mobs start hunting when a target comes near, and wake the idle mobs
+    // around them. With no targets, everything idles.
+    void Update(float seconds, const std::vector<Vec2>& chaseTargets, const NavigationField& navigation,
                 const WorldMap& world);
+    void Update(float seconds, const Vec2& chaseTarget, const NavigationField& navigation, const WorldMap& world);
 
     std::vector<Mob> TakeDeadMobs();
 
@@ -30,6 +32,7 @@ public:
 private:
     void SeparateOverlappingMobs();
     void WakeIdleMobsNear(const Vec2& target);
+    static Vec2 FindNearest(const std::vector<Vec2>& points, const Vec2& from);
 
     static constexpr float NOTICE_DISTANCE = 320.f;
     static constexpr float WAKE_NEIGHBOR_DISTANCE = 160.f;

@@ -1,14 +1,14 @@
 #pragma once
 
 #include <memory>
+#include <span>
 #include <vector>
 
 #include "Engine/Core/String.hpp"
 #include "Engine/Math/RandomNumberGenerator.hpp"
-#include "Game/Combat/CombatSystem.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
-#include "Game/Player/Player.hpp"
 #include "Game/Run/GameMode.hpp"
+#include "Game/Run/Party.hpp"
 #include "Game/Run/RunMode.hpp"
 #include "Game/Run/RunStats.hpp"
 #include "Game/Weapons/WeaponPickup.hpp"
@@ -19,15 +19,22 @@
 struct PlayerCommand;
 
 //-----------------------------------------------------------------------------------------
-// One attempt, from choosing a weapon to death or victory. Everything in the world lives
-// here, so a new run is a new Run and nothing carries over by accident. What differs between
-// game modes is the RunMode it owns.
+// One attempt, from choosing a weapon to death or victory, for one player or a party.
+// Everything in the world lives here, so a new run is a new Run and nothing carries over by
+// accident. What differs between game modes is the RunMode it owns.
+//
+// Each tick takes one command per player, in seat order. Given the same seed and the same
+// commands, every machine computes the same run, which is what online play relies on.
 //-----------------------------------------------------------------------------------------
 class Run
 {
 public:
+    Run(GameMode mode, const std::vector<PlayerSetup>& players, unsigned int seed);
+    // One player.
     Run(GameMode mode, CombatStyle style, WeaponKind startingWeapon, unsigned int seed);
 
+    // One command for each player, in seat order.
+    void Tick(std::span<const PlayerCommand> commands, float seconds);
     void Tick(const PlayerCommand& command, float seconds);
 
     bool IsOver() const;
@@ -41,8 +48,10 @@ public:
     const RunMode& GetMode() const;
     const WorldMap& GetWorld() const;
     const WorldInteractions& GetInteractions() const;
-    const Player& GetPlayer() const;
-    Player& GetPlayer();
+    const Party& GetParty() const;
+    Party& GetParty();
+    const Player& GetPlayer(int seat = 0) const;
+    Player& GetPlayer(int seat = 0);
     const MobSwarm& GetMobs() const;
 
     // Things worth telling the player about since the last call: skills learned, weapons found.
@@ -53,15 +62,18 @@ public:
 private:
     static std::unique_ptr<RunMode> MakeMode(GameMode mode, WorldMap& world,
                                              RandomNumberGenerator& rng);
-    void KeepPlayerOutOfObstacles();
+    void TickPlayers(std::span<const PlayerCommand> commands, float seconds);
+    void TickInteractions(std::span<const PlayerCommand> commands, float seconds);
+    void KeepPlayerOutOfObstacles(Player& player);
     void TickNavigation(float seconds);
     void TickLearning(float seconds);
     void ApplyContactDamage();
-    bool IsPlayerSurrounded() const;
-    bool IsEnemyAtArmsLength() const;
+    bool IsPlayerSurrounded(const Player& player) const;
+    bool IsEnemyAtArmsLength(const Player& player) const;
     void CollectDeadMobs();
     void TryDropWeapon(const Mob& mob);
     void CollectPickups();
+    void RenderReviveRings() const;
 
     static constexpr float WEAPON_DROP_CHANCE = 0.03f;
     static constexpr float SURROUNDED_RADIUS = 110.f;
@@ -74,9 +86,8 @@ private:
     RandomNumberGenerator m_rng;
     WorldMap m_world;
     std::unique_ptr<RunMode> m_mode;
-    Player m_player;
+    Party m_party;
     MobSwarm m_mobs;
-    CombatSystem m_combat;
     NavigationField m_navigation;
     WorldInteractions m_interactions;
     float m_secondsUntilNavigationRebuild = 0.f;

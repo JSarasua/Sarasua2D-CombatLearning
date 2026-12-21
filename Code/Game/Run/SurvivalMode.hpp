@@ -20,8 +20,8 @@ public:
     Vec2 GetStartPosition() const override;
     void Tick(float seconds, RunModeContext& context) override;
 
-    bool IsWon(const Player& player, float elapsedSeconds) const override;
-    String DescribeStatus(const Player& player, float elapsedSeconds) const override;
+    bool IsWon(const Party& party, float elapsedSeconds) const override;
+    String DescribeStatus(const Party& party, float elapsedSeconds) const override;
     const char* GetVictoryTitle() const override;
 
     int GetWaveNumber() const;

@@ -10,9 +10,9 @@
 class WorldMap;
 
 //-----------------------------------------------------------------------------------------
-// Which way to walk to reach a goal, from anywhere in a grid around it.
+// Which way to walk to reach the nearest of some goals, from anywhere in a grid around them.
 //
-// Rebuilt from scratch every so often: a breadth-first fill outward from the goal over the
+// Rebuilt from scratch every so often: a breadth-first fill outward from the goals over the
 // cells something of CLEARANCE_RADIUS can stand in. Any number of walkers then read a
 // direction from it for the price of looking at eight neighbours, so a horde finds its way
 // around a wall without each mob searching on its own.
@@ -25,6 +25,8 @@ public:
     static constexpr int HEIGHT_IN_CELLS = 80;
     static constexpr float CLEARANCE_RADIUS = 12.f;
 
+    // The grid is centred on the middle of the goals. With no goals, nothing can be reached.
+    void Rebuild(const WorldMap& world, const std::vector<Vec2>& goals);
     void Rebuild(const WorldMap& world, const Vec2& goal);
 
     // Nothing when the point is off the grid or cannot reach the goal: walk straight then.
@@ -40,7 +42,9 @@ private:
     bool IsInside(const IntVec2& cell) const;
     std::uint16_t GetDistance(const IntVec2& cell) const;
 
+    Vec2 FindNearestGoal(const Vec2& position) const;
+
     Vec2 m_origin;
-    Vec2 m_goal;
+    std::vector<Vec2> m_goals;
     std::vector<std::uint16_t> m_distances;
 };

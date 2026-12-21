@@ -80,6 +80,13 @@ void Player::PlaceAt(const Vec2& position)
 }
 
 //-----------------------------------------------------------------------------------------
+void Player::Revive(float healthFraction)
+{
+    m_health = MAX_HEALTH * healthFraction;
+    m_invulnerableSeconds = INVULNERABLE_SECONDS_AFTER_REVIVE;
+}
+
+//-----------------------------------------------------------------------------------------
 bool Player::TryEquip(SkillId skill, AbilitySlot slot)
 {
     if (!m_skills.Knows(skill)) return false;
@@ -250,20 +257,20 @@ CombatStyle Player::GetCombatStyle() const
 }
 
 //-----------------------------------------------------------------------------------------
-void Player::Render() const
+void Player::Render(const Rgba8& color) const
 {
     const WeaponDefinition& weapon = WeaponDefinition::Get(m_weapons.GetHeld());
     const bool isFlashing = m_invulnerableSeconds > 0.f &&
                             static_cast<int>(m_invulnerableSeconds * 20.f) % 2 == 0;
-    Rgba8 bodyColor = isFlashing ? Rgba8::WHITE : Rgba8::FromHex(0x4A9CFFFF);
+    Rgba8 bodyColor = isFlashing ? Rgba8::WHITE : color;
+    if (IsDead()) bodyColor = Rgba8::FromHex(0x5A5F66FF);
     if (IsUntouchable()) bodyColor = bodyColor.WithAlpha(110);
 
     if (m_slottedAbilities.IsMovementBurstActive())
     {
         const Vec2 trail = m_slottedAbilities.GetMovementBurstVelocity() * -0.04f;
-        g_theRenderer->DrawDisc(Disc2(m_position + trail, RADIUS - 2.f), Rgba8::FromHex(0x4A9CFF50));
-        g_theRenderer->DrawDisc(Disc2(m_position + trail * 2.f, RADIUS - 5.f),
-                                Rgba8::FromHex(0x4A9CFF28));
+        g_theRenderer->DrawDisc(Disc2(m_position + trail, RADIUS - 2.f), color.WithAlpha(0x50));
+        g_theRenderer->DrawDisc(Disc2(m_position + trail * 2.f, RADIUS - 5.f), color.WithAlpha(0x28));
     }
     if (const std::optional<SkillEffect> movement = m_followUp.GetOpenMovement())
     {
@@ -271,8 +278,8 @@ void Player::Render() const
                                                                 : SkillId::RollStrike;
         if (m_skills.Knows(followUp))
         {
-            const Rgba8 color = *SkillDefinition::Get(followUp).m_attack.color;
-            g_theRenderer->DrawDiscOutline(Disc2(m_position, RADIUS + 3.f), color, 2.f, 24);
+            const Rgba8 followUpColor = *SkillDefinition::Get(followUp).m_attack.color;
+            g_theRenderer->DrawDiscOutline(Disc2(m_position, RADIUS + 3.f), followUpColor, 2.f, 24);
         }
     }
     g_theRenderer->DrawDisc(GetBody(), bodyColor);

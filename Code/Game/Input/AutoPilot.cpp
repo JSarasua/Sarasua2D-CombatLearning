@@ -5,6 +5,12 @@
 #include "Game/Run/Run.hpp"
 
 //-----------------------------------------------------------------------------------------
+AutoPilot::AutoPilot(int seat)
+    : m_seat(seat)
+{
+}
+
+//-----------------------------------------------------------------------------------------
 PlayerCommand AutoPilot::TakeCommandForTick(const Run& run, float tickSeconds)
 {
     m_elapsedSeconds += tickSeconds;
@@ -12,7 +18,7 @@ PlayerCommand AutoPilot::TakeCommandForTick(const Run& run, float tickSeconds)
     m_secondsSinceWeaponSwap += tickSeconds;
 
     PlayerCommand command;
-    const Player& player = run.GetPlayer();
+    const Player& player = run.GetPlayer(m_seat);
     const Vec2 position = player.GetPosition();
 
     // Walk the tangent of a circle around the origin, steering back toward its rim.
@@ -21,7 +27,9 @@ PlayerCommand AutoPilot::TakeCommandForTick(const Run& run, float tickSeconds)
     const Vec2 tangent = outward.GetRotatedQuarterTurn();
     const float rimCorrection = (CIRCLE_RADIUS - distanceFromCenter) / CIRCLE_RADIUS;
     const Vec2 awayFromCrowd = GetAwayFromCrowd(run);
-    const std::optional<Vec2> guidePoint = run.GetMode().GetGuidePoint(position, run.GetWorld());
+    const std::optional<Vec2> downedTeammate = FindDownedTeammate(run);
+    const std::optional<Vec2> guidePoint =
+        downedTeammate ? downedTeammate : run.GetMode().GetGuidePoint(position, run.GetWorld());
     const std::optional<InteractionPrompt>& prompt = run.GetInteractions().GetPrompt();
     command.interactButton.isDown = prompt.has_value();
 
@@ -104,7 +112,7 @@ Vec2 AutoPilot::SteerAroundObstacles(const Run& run, const Vec2& desiredDirectio
     constexpr float LOOK_AHEAD = 40.f;
     constexpr float TURN_STEP_RADIANS = 0.44f;
     constexpr int TURN_STEPS = 7;
-    const Disc2 body = run.GetPlayer().GetBody();
+    const Disc2 body = run.GetPlayer(m_seat).GetBody();
     const auto isOpen = [&run, &body](const Vec2& direction) {
         return run.GetWorld().IsWalkable(Disc2(body.center + direction * LOOK_AHEAD, body.radius));
     };
@@ -126,9 +134,20 @@ Vec2 AutoPilot::SteerAroundObstacles(const Run& run, const Vec2& desiredDirectio
 }
 
 //-----------------------------------------------------------------------------------------
-Vec2 AutoPilot::GetAwayFromCrowd(const Run& run)
+std::optional<Vec2> AutoPilot::FindDownedTeammate(const Run& run) const
 {
-    const Vec2 position = run.GetPlayer().GetPosition();
+    const Party& party = run.GetParty();
+    for (int seat = 0; seat < party.GetSize(); ++seat)
+    {
+        if (seat != m_seat && !party.GetMember(seat).IsStanding()) return party.GetPlayer(seat).GetPosition();
+    }
+    return std::nullopt;
+}
+
+//-----------------------------------------------------------------------------------------
+Vec2 AutoPilot::GetAwayFromCrowd(const Run& run) const
+{
+    const Vec2 position = run.GetPlayer(m_seat).GetPosition();
     Vec2 away;
     for (const Mob& mob : run.GetMobs().GetMobs())
     {
@@ -143,7 +162,7 @@ Vec2 AutoPilot::GetAwayFromCrowd(const Run& run)
 //-----------------------------------------------------------------------------------------
 void AutoPilot::UseSlottedAbilities(const Run& run, float tickSeconds, PlayerCommand& command)
 {
-    const AbilityLoadout& loadout = run.GetPlayer().GetLoadout();
+    const AbilityLoadout& loadout = run.GetPlayer(m_seat).GetLoadout();
     for (AbilitySlot slot : {AbilitySlot::SecondaryAttack, AbilitySlot::Q, AbilitySlot::E,
                              AbilitySlot::R})
     {
@@ -152,7 +171,7 @@ void AutoPilot::UseSlottedAbilities(const Run& run, float tickSeconds, PlayerCom
 
         // Like a player following the rotation: spend Momentum only once it is full.
         const SkillDefinition& definition = SkillDefinition::Get(*skill);
-        const bool isMomentumFull = run.GetPlayer().GetRotation().GetMomentum() >= RotationResources::MAX_MOMENTUM;
+        const bool isMomentumFull = run.GetPlayer(m_seat).GetRotation().GetMomentum() >= RotationResources::MAX_MOMENTUM;
         if (definition.m_spendsMomentum && !isMomentumFull) continue;
 
         ButtonState& button = command.GetSlotButton(slot);

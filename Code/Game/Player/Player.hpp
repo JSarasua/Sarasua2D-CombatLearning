@@ -38,6 +38,8 @@ public:
     void RecordAction(ActionKind kind, float amount);
     void RecordSkillUse(SkillId skill);
     void PlaceAt(const Vec2& position);
+    // Back on their feet after being downed, with this much of their health.
+    void Revive(float healthFraction);
 
     // Changes the held weapon's loadout. Only a learned skill can be equipped.
     bool TryEquip(SkillId skill, AbilitySlot slot);
@@ -66,7 +68,8 @@ public:
     const RotationResources& GetRotation() const;
     CombatStyle GetCombatStyle() const;
 
-    void Render() const;
+    // Each player in a party has their own color.
+    void Render(const Rgba8& color) const;
 
 private:
     void TickWeaponSwap(const PlayerCommand& command);
@@ -83,6 +86,7 @@ private:
     static constexpr float WALK_SPEED = 220.f;
     static constexpr float SPINNING_WALK_FRACTION = 0.7f;
     static constexpr float INVULNERABLE_SECONDS_AFTER_HIT = 0.6f;
+    static constexpr float INVULNERABLE_SECONDS_AFTER_REVIVE = 2.f;
 
     CombatStyle m_combatStyle = CombatStyle::LearnByUse;
     Vec2 m_position;

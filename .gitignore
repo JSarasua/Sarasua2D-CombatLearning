@@ -14,3 +14,5 @@ out/
 _deps/
 # Play reports the desktop build saves while running from the repository root
 /PlayData/
+
+/Server/PlayData/.wrangler/

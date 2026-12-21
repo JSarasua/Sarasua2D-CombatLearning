@@ -23,6 +23,7 @@ String PlayReport::Build(const Run& run, RunOutcome outcome)
     json.Write("mode", GameModeInfo::Get(run.GetGameMode()).m_name);
     json.Write("combatStyle", CombatStyleInfo::Get(player.GetCombatStyle()).m_name);
     json.Write("startingWeapon", WeaponDefinition::Get(run.GetStartingWeapon()).m_name);
+    json.Write("players", run.GetParty().GetSize());
     json.Write("outcome", GetOutcomeName(outcome));
     json.Write("seconds", run.GetElapsedSeconds());
     json.Write("kills", run.GetKillCount());

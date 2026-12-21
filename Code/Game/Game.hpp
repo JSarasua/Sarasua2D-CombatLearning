@@ -4,6 +4,7 @@
 
 #include "Engine/Core/String.hpp"
 #include "Game/Input/AutoPilot.hpp"
+#include "Game/Input/GamepadCommandReader.hpp"
 #include "Game/Input/PlayerCommandReader.hpp"
 #include "Game/PlayData/PlayDataSink.hpp"
 #include "Game/PlayData/PlayReport.hpp"
@@ -14,6 +15,7 @@
 #include "Game/UI/CooldownBars.hpp"
 #include "Game/UI/Hud.hpp"
 #include "Game/UI/OptionsMenu.hpp"
+#include "Game/UI/PartyMarkers.hpp"
 #include "Game/UI/RunOverScreen.hpp"
 #include "Game/UI/SkillsScreen.hpp"
 #include "Game/UI/StartScreen.hpp"
@@ -31,6 +33,7 @@ struct GameOptions
     std::optional<WeaponKind> m_autoPilotWeapon;
     GameMode m_autoPilotMode = GameMode::Survival;
     CombatStyle m_autoPilotStyle = CombatStyle::LearnByUse;
+    Teammate m_autoPilotTeammate = Teammate::None;
     // Opens the skills screen at the start; an autopilot run keeps playing under it.
     bool m_isSkillsScreenOpen = false;
     // Every run starts knowing every skill, for trying abilities out.
@@ -70,12 +73,18 @@ private:
     void TickRun(float deltaSeconds);
     bool IsRunAdvancing() const;
     void ApplyLoadoutChange(const LoadoutChange& change);
-    PlayerCommand TakeCommandForTick();
+    // One command per seat: the keyboard (or autopilot) for P1, then the teammate.
+    void TakeCommandsForTick(std::vector<PlayerCommand>& commands);
+    static std::vector<PlayerSetup> MakePartySetups(const RunChoice& choice);
 
     GameOptions m_options;
     GameScreen m_screen = GameScreen::ChoosingWeapon;
     std::unique_ptr<Run> m_run;
     std::unique_ptr<AutoPilot> m_autoPilot;
+    Teammate m_teammate = Teammate::None;
+    std::unique_ptr<AutoPilot> m_teammatePilot;
+    GamepadCommandReader m_gamepadReader{0};
+    std::vector<PlayerCommand> m_tickCommands;
 
     FixedTimestep m_timestep;
     PlayerCommandReader m_commandReader;
@@ -84,6 +93,7 @@ private:
     StartScreen m_startScreen;
     Hud m_hud;
     CooldownBars m_cooldownBars;
+    PartyMarkers m_partyMarkers;
     AnnouncementFeed m_announcements;
     SkillsScreen m_skillsScreen;
     RunOverScreen m_runOverScreen;

@@ -27,7 +27,7 @@ bool RunOverScreen::Show(const Run& run) const
     y += 70.f;
     g_theUI->DrawLabel(Vec2(left, y),
                        String::Format("%s   Kills %d",
-                                      run.GetMode().DescribeStatus(run.GetPlayer(), run.GetElapsedSeconds()).c_str(),
+                                      run.GetMode().DescribeStatus(run.GetParty(), run.GetElapsedSeconds()).c_str(),
                                       run.GetKillCount()));
 
     y += 40.f;

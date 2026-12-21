@@ -26,10 +26,11 @@ std::optional<RunChoice> StartScreen::Show()
                             title, Rgba8::WHITE, TITLE_SCALE);
 
     ShowModeChoice(screenSize.y * 0.18f);
-    ShowStyleChoice(screenSize.y * 0.34f);
+    ShowStyleChoice(screenSize.y * 0.31f);
+    ShowTeammateChoice(screenSize.y * 0.42f);
 
     const float left = (screenSize.x - ROW_WIDTH) * 0.5f;
-    const float top = screenSize.y * 0.52f;
+    const float top = screenSize.y * 0.56f;
     g_theUI->DrawLabel(Vec2(left, top - 34.f), "Choose your weapon to start",
                        g_theUI->GetStyle().m_dimTextColor);
 
@@ -44,7 +45,7 @@ std::optional<RunChoice> StartScreen::Show()
         if (g_theUI->Button(button, String::Format("%d  %s", index + 1, weapon.m_name)) ||
             g_theInput->WasKeyJustPressed(numberKey))
         {
-            chosen = RunChoice{m_selectedMode, m_selectedStyle, kind};
+            chosen = RunChoice{m_selectedMode, m_selectedStyle, kind, m_selectedTeammate};
         }
         g_theRenderer->DrawRect(Rect(button.x - 8.f, button.y, 6.f, button.h), weapon.m_color);
         g_theUI->DrawLabel(Vec2(button.GetRight() + DESCRIPTION_GAP, button.y + 18.f),
@@ -116,4 +117,53 @@ void StartScreen::ShowStyleChoice(float top)
     const Vec2 size = BitmapFont::GetTextDimensions(description, 1.f);
     g_theRenderer->DrawText(Vec2((screenWidth - size.x) * 0.5f, top + BUTTON_HEIGHT + 12.f).GetRounded(),
                             description, style.m_dimTextColor, 1.f);
+}
+
+//-----------------------------------------------------------------------------------------
+void StartScreen::ShowTeammateChoice(float top)
+{
+    constexpr float BUTTON_WIDTH = 220.f;
+    constexpr float BUTTON_HEIGHT = 40.f;
+    constexpr float GAP = 16.f;
+    const UIStyle& style = g_theUI->GetStyle();
+    const float screenWidth = g_theWindow->GetDimensions().x;
+    const float rowWidth = BUTTON_WIDTH * TEAMMATE_COUNT + GAP * (TEAMMATE_COUNT - 1);
+    const float left = (screenWidth - rowWidth) * 0.5f;
+    const bool isControllerConnected = g_theInput->GetGamepad(0).IsConnected();
+
+    if (g_theInput->WasKeyJustPressed(KeyCode::T))
+    {
+        m_selectedTeammate = static_cast<Teammate>((static_cast<int>(m_selectedTeammate) + 1) % TEAMMATE_COUNT);
+    }
+    if (g_theInput->GetGamepad(0).WasButtonJustPressed(GamepadButton::Start)) m_selectedTeammate = Teammate::Controller;
+
+    for (int index = 0; index < TEAMMATE_COUNT; ++index)
+    {
+        const Teammate teammate = static_cast<Teammate>(index);
+        const Rect button(left + index * (BUTTON_WIDTH + GAP), top, BUTTON_WIDTH, BUTTON_HEIGHT);
+        if (g_theUI->Button(button, GetTeammateName(teammate))) m_selectedTeammate = teammate;
+        if (teammate == m_selectedTeammate) g_theRenderer->DrawRectOutline(button, style.m_accentColor, 3.f);
+    }
+
+    String hint = "T to switch.  A teammate takes the weapon after yours; stand by them when they go down.";
+    if (m_selectedTeammate == Teammate::Controller && !isControllerConnected)
+    {
+        hint = "Plug in a controller, or press T for a bot teammate.";
+    }
+    const Vec2 size = BitmapFont::GetTextDimensions(hint, 1.f);
+    g_theRenderer->DrawText(Vec2((screenWidth - size.x) * 0.5f, top + BUTTON_HEIGHT + 10.f).GetRounded(), hint,
+                            style.m_dimTextColor, 1.f);
+}
+
+//-----------------------------------------------------------------------------------------
+const char* StartScreen::GetTeammateName(Teammate teammate)
+{
+    switch (teammate)
+    {
+    case Teammate::None: return "Solo";
+    case Teammate::Controller: return "+ Controller player";
+    case Teammate::Bot: return "+ Bot teammate";
+    case Teammate::Count: break;
+    }
+    return "";
 }

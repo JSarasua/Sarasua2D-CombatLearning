@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include "Game/Input/PlayerCommand.hpp"
 
 class Run;
@@ -14,10 +16,14 @@ class Run;
 class AutoPilot
 {
 public:
+    // Plays the player in this seat; in a party, it also goes to help a downed teammate.
+    explicit AutoPilot(int seat = 0);
+
     PlayerCommand TakeCommandForTick(const Run& run, float tickSeconds);
 
 private:
-    static Vec2 GetAwayFromCrowd(const Run& run);
+    Vec2 GetAwayFromCrowd(const Run& run) const;
+    std::optional<Vec2> FindDownedTeammate(const Run& run) const;
     Vec2 SteerAroundObstacles(const Run& run, const Vec2& desiredDirection);
     void UseSlottedAbilities(const Run& run, float tickSeconds, PlayerCommand& command);
     void PressPrimaryAttack(PlayerCommand& command);
@@ -35,6 +41,7 @@ private:
     static constexpr float SECONDS_STANDING = 4.f;
     static constexpr float SECONDS_BETWEEN_MOVEMENT_ABILITIES = 2.f;
 
+    int m_seat = 0;
     float m_elapsedSeconds = 0.f;
     float m_preferredTurnSide = 1.f;
     float m_secondsInCurrentPress = 0.f;

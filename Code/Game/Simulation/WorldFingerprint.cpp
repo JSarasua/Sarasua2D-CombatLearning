@@ -11,10 +11,14 @@ uint64_t WorldFingerprint::Of(const Run& run)
     fingerprint.Add(run.GetElapsedSeconds());
     fingerprint.Add(static_cast<uint64_t>(run.GetKillCount()));
 
-    const Player& player = run.GetPlayer();
-    fingerprint.Add(player.GetPosition().x);
-    fingerprint.Add(player.GetPosition().y);
-    fingerprint.Add(player.GetHealth());
+    const Party& party = run.GetParty();
+    for (int seat = 0; seat < party.GetSize(); ++seat)
+    {
+        const Player& player = party.GetPlayer(seat);
+        fingerprint.Add(player.GetPosition().x);
+        fingerprint.Add(player.GetPosition().y);
+        fingerprint.Add(player.GetHealth());
+    }
 
     for (const Mob& mob : run.GetMobs().GetMobs())
     {

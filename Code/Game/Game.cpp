@@ -27,7 +27,8 @@ bool Game::Start()
     if (m_options.m_autoPilotWeapon)
     {
         m_autoPilot = std::make_unique<AutoPilot>();
-        StartRun(RunChoice{m_options.m_autoPilotMode, m_options.m_autoPilotStyle, *m_options.m_autoPilotWeapon});
+        StartRun(RunChoice{m_options.m_autoPilotMode, m_options.m_autoPilotStyle, *m_options.m_autoPilotWeapon,
+                           m_options.m_autoPilotTeammate});
     }
     return true;
 }
@@ -37,6 +38,7 @@ void Game::Shutdown()
 {
     m_run.reset();
     m_autoPilot.reset();
+    m_teammatePilot.reset();
 }
 
 //-----------------------------------------------------------------------------------------
@@ -58,7 +60,15 @@ void Game::Render() const
     m_camera.BeginWorldDrawing();
     WorldGrid::Draw(m_camera.GetVisibleWorldBounds());
     m_run->Render(m_camera.GetVisibleWorldBounds());
-    if (m_screen == GameScreen::Playing) m_cooldownBars.Draw(m_run->GetPlayer());
+    if (m_screen == GameScreen::Playing)
+    {
+        const Party& party = m_run->GetParty();
+        for (int seat = 0; seat < party.GetSize(); ++seat)
+        {
+            if (party.GetMember(seat).IsStanding()) m_cooldownBars.Draw(party.GetPlayer(seat));
+        }
+        m_partyMarkers.Draw(party);
+    }
     m_camera.EndWorldDrawing();
 }
 
@@ -139,7 +149,7 @@ String Game::DescribeRun() const
                           GameModeInfo::Get(m_run->GetGameMode()).m_name,
                           m_run->IsOver() ? (m_run->WasWon() ? "won" : "died") : "running",
                           m_run->GetElapsedSeconds(),
-                          m_run->GetMode().DescribeStatus(player, m_run->GetElapsedSeconds()).c_str(),
+                          m_run->GetMode().DescribeStatus(m_run->GetParty(), m_run->GetElapsedSeconds()).c_str(),
                           m_run->GetKillCount(), player.GetHealth(), weapons.c_str(),
                           learned.IsEmpty() ? "nothing" : learned.c_str());
 }
@@ -148,12 +158,32 @@ String Game::DescribeRun() const
 void Game::StartRun(const RunChoice& choice)
 {
     const unsigned int seed = m_autoPilot ? 1u : std::random_device{}();
-    m_run = std::make_unique<Run>(choice.m_mode, choice.m_style, choice.m_weapon, seed);
-    if (m_options.m_learnsEverything) m_run->GetPlayer().LearnEverything();
+    m_run = std::make_unique<Run>(choice.m_mode, MakePartySetups(choice), seed);
+    m_teammate = choice.m_teammate;
+    m_teammatePilot = m_teammate == Teammate::Bot ? std::make_unique<AutoPilot>(1) : nullptr;
+    if (m_options.m_learnsEverything)
+    {
+        for (int seat = 0; seat < m_run->GetParty().GetSize(); ++seat)
+        {
+            m_run->GetPlayer(seat).LearnEverything();
+        }
+    }
     m_announcements.Clear();
     m_isPaused = false;
     m_screen = GameScreen::Playing;
-    m_camera.Follow(m_run->GetPlayer().GetPosition());
+    m_camera.Follow(m_run->GetParty().GetCenter());
+}
+
+//-----------------------------------------------------------------------------------------
+std::vector<PlayerSetup> Game::MakePartySetups(const RunChoice& choice)
+{
+    std::vector<PlayerSetup> setups{PlayerSetup{choice.m_weapon, choice.m_style}};
+    if (choice.m_teammate != Teammate::None)
+    {
+        const WeaponKind next = static_cast<WeaponKind>((static_cast<int>(choice.m_weapon) + 1) % WEAPON_KIND_COUNT);
+        setups.push_back(PlayerSetup{next, choice.m_style});
+    }
+    return setups;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -244,11 +274,13 @@ void Game::ApplyLoadoutChange(const LoadoutChange& change)
 void Game::TickRun(float deltaSeconds)
 {
     m_commandReader.ReadFrameInput(m_camera);
+    if (m_teammate == Teammate::Controller) m_gamepadReader.ReadFrameInput(m_run->GetPlayer(1));
 
     const int ticks = m_timestep.ConsumeTicks(deltaSeconds);
     for (int tick = 0; tick < ticks && !m_run->IsOver(); ++tick)
     {
-        m_run->Tick(TakeCommandForTick(), FixedTimestep::TICK_SECONDS);
+        TakeCommandsForTick(m_tickCommands);
+        m_run->Tick(m_tickCommands, FixedTimestep::TICK_SECONDS);
     }
 
     for (const String& announcement : m_run->TakeAnnouncements())
@@ -260,7 +292,7 @@ void Game::TickRun(float deltaSeconds)
                         Hud::FormatClock(m_run->GetElapsedSeconds()).c_str(), announcement.c_str());
         }
     }
-    m_camera.Follow(m_run->GetPlayer().GetPosition());
+    m_camera.Follow(m_run->GetParty().GetCenter());
 
     if (m_run->IsOver())
     {
@@ -271,8 +303,16 @@ void Game::TickRun(float deltaSeconds)
 }
 
 //-----------------------------------------------------------------------------------------
-PlayerCommand Game::TakeCommandForTick()
+void Game::TakeCommandsForTick(std::vector<PlayerCommand>& commands)
 {
-    if (m_autoPilot) return m_autoPilot->TakeCommandForTick(*m_run, FixedTimestep::TICK_SECONDS);
-    return m_commandReader.TakeCommandForTick();
+    commands.clear();
+    commands.push_back(m_autoPilot ? m_autoPilot->TakeCommandForTick(*m_run, FixedTimestep::TICK_SECONDS)
+                                   : m_commandReader.TakeCommandForTick());
+    switch (m_teammate)
+    {
+    case Teammate::None: break;
+    case Teammate::Controller: commands.push_back(m_gamepadReader.TakeCommandForTick()); break;
+    case Teammate::Bot: commands.push_back(m_teammatePilot->TakeCommandForTick(*m_run, FixedTimestep::TICK_SECONDS)); break;
+    case Teammate::Count: break;
+    }
 }

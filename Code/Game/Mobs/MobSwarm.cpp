@@ -15,16 +15,32 @@ void MobSwarm::Spawn(MobKind kind, const Vec2& position, MobAlertness alertness)
 void MobSwarm::Update(float seconds, const Vec2& chaseTarget, const NavigationField& navigation,
                       const WorldMap& world)
 {
-    WakeIdleMobsNear(chaseTarget);
+    Update(seconds, std::vector<Vec2>{chaseTarget}, navigation, world);
+}
+
+//-----------------------------------------------------------------------------------------
+void MobSwarm::Update(float seconds, const std::vector<Vec2>& chaseTargets, const NavigationField& navigation,
+                      const WorldMap& world)
+{
+    for (const Vec2& target : chaseTargets)
+    {
+        WakeIdleMobsNear(target);
+    }
     for (Mob& mob : m_mobs)
     {
-        if (!mob.IsHunting())
+        if (!mob.IsHunting() || chaseTargets.empty())
         {
             mob.Idle(seconds);
             continue;
         }
         const std::optional<Vec2> pathDirection = navigation.GetDirectionToGoal(mob.GetPosition());
-        mob.WalkAlong(pathDirection.value_or((chaseTarget - mob.GetPosition()).GetNormalized()), seconds);
+        if (pathDirection)
+        {
+            mob.WalkAlong(*pathDirection, seconds);
+            continue;
+        }
+        const Vec2 target = FindNearest(chaseTargets, mob.GetPosition());
+        mob.WalkAlong((target - mob.GetPosition()).GetNormalized(), seconds);
     }
     SeparateOverlappingMobs();
 
@@ -33,6 +49,17 @@ void MobSwarm::Update(float seconds, const Vec2& chaseTarget, const NavigationFi
         Disc2 body = mob.GetBody();
         if (world.PushOut(body)) mob.MoveBy(body.center - mob.GetPosition());
     }
+}
+
+//-----------------------------------------------------------------------------------------
+Vec2 MobSwarm::FindNearest(const std::vector<Vec2>& points, const Vec2& from)
+{
+    Vec2 nearest = points.front();
+    for (const Vec2& point : points)
+    {
+        if (point.GetDistanceSquaredTo(from) < nearest.GetDistanceSquaredTo(from)) nearest = point;
+    }
+    return nearest;
 }
 
 //-----------------------------------------------------------------------------------------
