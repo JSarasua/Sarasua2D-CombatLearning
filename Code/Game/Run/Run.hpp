@@ -8,6 +8,7 @@
 #include "Engine/Math/RandomNumberGenerator.hpp"
 #include "Game/Abilities/LoadoutChange.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
+#include "Game/Run/Challenge.hpp"
 #include "Game/Run/GameMode.hpp"
 #include "Game/Run/Party.hpp"
 #include "Game/Run/RunMode.hpp"
@@ -90,6 +91,7 @@ private:
     WorldMap m_world;
     std::unique_ptr<RunMode> m_mode;
     Party m_party;
+    Challenge m_challenge;
     MobSwarm m_mobs;
     NavigationField m_navigation;
     WorldInteractions m_interactions;

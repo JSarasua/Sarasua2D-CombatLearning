@@ -38,7 +38,9 @@ private:
 
     static Metrics MakeMetrics(const Vec2& screenSize);
 
-    std::optional<LoadoutChange> ShowLoadout(const Player& player, const Rect& bounds, const Metrics& metrics);
+    // hovered is set to the skill under the mouse, on a button row or in the list to put on one.
+    std::optional<LoadoutChange> ShowLoadout(const Player& player, const Rect& bounds, const Metrics& metrics,
+                                             std::optional<SkillId>& hovered);
     void ShowTabs(const Rect& bounds, const Metrics& metrics);
     // Returns the skill under the cursor, if any.
     std::optional<SkillId> ShowSkillTable(const Player& player, const Rect& bounds, const Metrics& metrics) const;

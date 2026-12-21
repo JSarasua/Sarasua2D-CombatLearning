@@ -8,6 +8,7 @@
 #include "Engine/Renderer/BitmapFont.hpp"
 #include "Engine/Renderer/Renderer.hpp"
 #include "Game/Mobs/MobSwarm.hpp"
+#include "Game/Run/Challenge.hpp"
 #include "Game/Run/Party.hpp"
 #include "Game/UI/Hud.hpp"
 #include "Game/World/NavigationField.hpp"
@@ -152,7 +153,7 @@ void ExpeditionMode::PlaceIdlePacks(RunModeContext& context)
         {
             const float x = m_map.GetSegmentStart(area) + context.m_rng.RollInRange(150.f, ExpeditionMap::SEGMENT_LENGTH - 150.f);
             if (x < m_map.GetStartPosition().x + QUIET_START_DISTANCE) continue;
-            const int packSize = context.m_rng.RollInRange(2, 4 + area);
+            const int packSize = context.m_challenge.ScaleCount(context.m_rng.RollInRange(2, 4 + area));
             for (int member = 0; member < packSize; ++member)
             {
                 TrySpawnAt(x, MobAlertness::Idle, false, context);
@@ -175,14 +176,15 @@ void ExpeditionMode::TickTriggers(RunModeContext& context)
     if (reached != m_checkpointXs.end())
     {
         m_checkpointXs.erase(reached);
-        StartSwarm(2, 12 + 4 * area, 8.f, "A horde is coming!", context);
+        StartSwarm(2, context.m_challenge.ScaleCount(14 + 5 * area), 8.f, "A horde is coming!", context);
     }
 
     const float distanceToExit = m_map.GetExitZone().GetLeft() - playerX;
     if (!m_hasStartedFinalStretch && distanceToExit < FINAL_STRETCH_DISTANCE)
     {
         m_hasStartedFinalStretch = true;
-        StartSwarm(4, 18 + 4 * area, 6.f, "They know you're leaving. Run for B!", context);
+        StartSwarm(4, context.m_challenge.ScaleCount(20 + 5 * area), 6.f, "They know you're leaving. Run for B!",
+                   context);
     }
 }
 
@@ -193,7 +195,7 @@ void ExpeditionMode::SoundAlarm(int doorId, RunModeContext& context)
     {
         context.m_announcements.push_back("That lock was loud");
         const float playerX = context.m_party.GetCenter().x;
-        for (int index = 0; index < SIDE_ROOM_ALARM_MOBS; ++index)
+        for (int index = 0; index < context.m_challenge.ScaleCount(SIDE_ROOM_ALARM_MOBS); ++index)
         {
             const float distance = context.m_rng.RollInRange(SPAWN_NEAR, SPAWN_FAR);
             TrySpawnAt(playerX - distance, MobAlertness::Hunting, true, context);
@@ -203,7 +205,8 @@ void ExpeditionMode::SoundAlarm(int doorId, RunModeContext& context)
 
     const int area = GetAreaIndex(context);
     context.m_world.SetBarred(doorId, true);
-    StartSwarm(3, 14 + 5 * area, 7.f, "The gate's lock is loud. Hold them off!", context);
+    StartSwarm(3, context.m_challenge.ScaleCount(16 + 6 * area), 7.f, "The gate's lock is loud. Hold them off!",
+               context);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -238,7 +241,7 @@ void ExpeditionMode::TickStragglers(float seconds, RunModeContext& context)
 {
     m_secondsUntilStraggler -= seconds;
     if (m_secondsUntilStraggler > 0.f) return;
-    m_secondsUntilStraggler = SECONDS_BETWEEN_STRAGGLERS;
+    m_secondsUntilStraggler = SECONDS_BETWEEN_STRAGGLERS / context.m_challenge.GetEnemyCountScale();
 
     const float distance = context.m_rng.RollInRange(SPAWN_NEAR, SPAWN_FAR);
     TrySpawnAt(context.m_party.GetCenter().x - distance, MobAlertness::Hunting, true, context);
@@ -287,7 +290,9 @@ bool ExpeditionMode::TrySpawnAt(float routeX, MobAlertness alertness, bool mustR
         const Vec2 position(spawnX, spawnY);
         if (!context.m_world.IsWalkable(Disc2(position, 20.f))) continue;
         if (mustReachPlayer && !context.m_navigation.CanReachGoal(position)) continue;
-        context.m_mobs.Spawn(MobDefinition::RollKind(GetDangerLevel(context), context.m_rng), position, alertness);
+        const int dangerLevel = GetDangerLevel(context);
+        context.m_mobs.Spawn(MobDefinition::RollKind(dangerLevel, context.m_rng), position, alertness,
+                             context.m_challenge.GetEnemyHealthScale(dangerLevel));
         return true;
     }
     return false;

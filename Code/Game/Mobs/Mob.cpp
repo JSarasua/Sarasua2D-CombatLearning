@@ -5,12 +5,12 @@
 #include "Engine/Renderer/Renderer.hpp"
 
 //-----------------------------------------------------------------------------------------
-Mob::Mob(int id, MobKind kind, const Vec2& position, MobAlertness alertness)
+Mob::Mob(int id, MobKind kind, const Vec2& position, MobAlertness alertness, float healthScale)
     : m_id(id)
     , m_kind(kind)
     , m_alertness(alertness)
     , m_position(position)
-    , m_health(MobDefinition::Get(kind).m_maxHealth)
+    , m_health(MobDefinition::Get(kind).m_maxHealth * healthScale)
 {
 }
 

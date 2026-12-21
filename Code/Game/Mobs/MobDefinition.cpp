@@ -13,7 +13,7 @@ const MobDefinition& MobDefinition::Get(MobKind kind)
             .m_maxHealth = 30.f,
             .m_speed = 70.f,
             .m_radius = 14.f,
-            .m_contactDamage = 8.f,
+            .m_contactDamage = 10.f,
             .m_color = Rgba8::FromHex(0x5E9E5AFF),
         },
         {
@@ -22,7 +22,7 @@ const MobDefinition& MobDefinition::Get(MobKind kind)
             .m_maxHealth = 14.f,
             .m_speed = 140.f,
             .m_radius = 10.f,
-            .m_contactDamage = 5.f,
+            .m_contactDamage = 6.f,
             .m_color = Rgba8::FromHex(0xC9C255FF),
         },
         {
@@ -31,7 +31,7 @@ const MobDefinition& MobDefinition::Get(MobKind kind)
             .m_maxHealth = 160.f,
             .m_speed = 50.f,
             .m_radius = 26.f,
-            .m_contactDamage = 20.f,
+            .m_contactDamage = 24.f,
             .m_knockbackResistance = 0.7f,
             .m_color = Rgba8::FromHex(0x9E3B3BFF),
         },
@@ -42,8 +42,8 @@ const MobDefinition& MobDefinition::Get(MobKind kind)
 //-----------------------------------------------------------------------------------------
 MobKind MobDefinition::RollKind(int dangerLevel, RandomNumberGenerator& rng)
 {
-    const float bruteChance = dangerLevel >= 5 ? Min(0.04f * (dangerLevel - 4), 0.3f) : 0.f;
-    const float runnerChance = dangerLevel >= 3 ? Min(0.1f * (dangerLevel - 2), 0.4f) : 0.f;
+    const float bruteChance = dangerLevel >= 4 ? Min(0.05f * (dangerLevel - 3), 0.3f) : 0.f;
+    const float runnerChance = dangerLevel >= 2 ? Min(0.1f * (dangerLevel - 1), 0.4f) : 0.f;
 
     const float roll = rng.RollZeroToOne();
     if (roll < bruteChance) return MobKind::Brute;

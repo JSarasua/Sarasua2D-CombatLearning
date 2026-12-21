@@ -21,6 +21,7 @@ Run::Run(GameMode mode, const std::vector<PlayerSetup>& players, unsigned int se
     , m_rng(seed)
     , m_mode(MakeMode(mode, m_world, m_rng))
     , m_party(players, m_mode->GetStartPosition())
+    , m_challenge(static_cast<int>(players.size()))
     , m_secondsUntilLearningCheck(SkillLearning::SECONDS_BETWEEN_CHECKS)
 {
     m_navigation.Rebuild(m_world, m_party.GetStandingPositions());
@@ -48,7 +49,7 @@ void Run::Tick(std::span<const PlayerCommand> commands, float seconds)
     TickInteractions(commands, seconds);
     TickNavigation(seconds);
 
-    RunModeContext context{m_party, m_mobs,    m_world,          m_navigation,
+    RunModeContext context{m_party, m_challenge, m_mobs,    m_world,          m_navigation,
                            m_interactions, m_rng, m_pickups, m_announcements,
                            m_elapsedSeconds};
     m_mode->Tick(seconds, context);

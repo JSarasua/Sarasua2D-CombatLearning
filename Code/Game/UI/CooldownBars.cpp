@@ -5,6 +5,7 @@
 #include "Engine/Renderer/Renderer.hpp"
 #include "Game/Player/Player.hpp"
 #include "Game/UI/AbilitySlotStyle.hpp"
+#include "Game/UI/MomentumStyle.hpp"
 
 //-----------------------------------------------------------------------------------------
 void CooldownBars::Draw(const Player& player) const
@@ -24,6 +25,12 @@ void CooldownBars::Draw(const Player& player) const
     if (player.GetCombatStyle() == CombatStyle::Rotation)
     {
         DrawRotation(player, body.center.x, top + BAR_HEIGHT + BAR_GAP);
+        if (player.GetRotation().IsMomentumFull())
+        {
+            const float ringGrowth = 4.f + 6.f * MomentumStyle::GetPulse();
+            g_theRenderer->DrawDiscOutline(Disc2(body.center, body.radius + ringGrowth), MomentumStyle::GetFullColor(),
+                                           3.f, 32);
+        }
     }
 }
 
@@ -31,7 +38,8 @@ void CooldownBars::Draw(const Player& player) const
 void CooldownBars::DrawRotation(const Player& player, float centerX, float top) const
 {
     const RotationResources& rotation = player.GetRotation();
-    const Rgba8 momentumColor = Rgba8::FromHex(0xFFD54AFF);
+    const Rgba8 momentumColor = rotation.IsMomentumFull() ? MomentumStyle::GetFullColor()
+                                                           : MomentumStyle::GetBuildingColor();
     const int maxMomentum = RotationResources::MAX_MOMENTUM;
     const float rowWidth = PIP_SIZE * maxMomentum + PIP_GAP * (maxMomentum - 1);
     const float left = centerX - rowWidth * 0.5f;
@@ -44,7 +52,7 @@ void CooldownBars::DrawRotation(const Player& player, float centerX, float top) 
         }
         else
         {
-            g_theRenderer->DrawRectOutline(square, momentumColor.WithAlpha(90), 1.f);
+            g_theRenderer->DrawRectOutline(square, MomentumStyle::GetEmptyColor(), 1.f);
         }
     }
 

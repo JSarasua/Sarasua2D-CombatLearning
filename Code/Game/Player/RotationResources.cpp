@@ -85,3 +85,9 @@ float RotationResources::GetAttackCooldownMultiplier() const
 {
     return IsFurious() ? FURY_ATTACK_COOLDOWN_MULTIPLIER : 1.f;
 }
+
+//-----------------------------------------------------------------------------------------
+bool RotationResources::IsMomentumFull() const
+{
+    return m_momentum >= MAX_MOMENTUM;
+}

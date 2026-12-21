@@ -14,7 +14,8 @@ enum class MobAlertness
 class Mob
 {
 public:
-    Mob(int id, MobKind kind, const Vec2& position, MobAlertness alertness);
+    // healthScale makes this one tougher than its kind's usual.
+    Mob(int id, MobKind kind, const Vec2& position, MobAlertness alertness, float healthScale = 1.f);
 
     void WalkAlong(const Vec2& direction, float seconds);
     void TakeDamage(float damage, const Vec2& knockbackDirection, float knockbackSpeed);

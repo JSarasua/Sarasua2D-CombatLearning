@@ -23,6 +23,6 @@ private:
     static constexpr float BAR_HEIGHT = 6.f;
     static constexpr float BAR_GAP = 4.f;
     static constexpr float GAP_BELOW_PLAYER = 26.f;
-    static constexpr float PIP_SIZE = 7.f;
+    static constexpr float PIP_SIZE = 10.f;
     static constexpr float PIP_GAP = 4.f;
 };

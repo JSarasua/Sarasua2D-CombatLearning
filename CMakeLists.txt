@@ -109,6 +109,8 @@ set(GAME_SOURCES
         Code/Game/Network/LockstepInputs.hpp
         Code/Game/Network/OnlineSession.cpp
         Code/Game/Network/OnlineSession.hpp
+        Code/Game/Run/Challenge.cpp
+        Code/Game/Run/Challenge.hpp
         Code/Game/Run/Party.cpp
         Code/Game/Run/Party.hpp
         Code/Game/Run/Run.cpp
@@ -153,6 +155,8 @@ set(GAME_SOURCES
         Code/Game/UI/Hud.hpp
         Code/Game/UI/LobbyScreen.cpp
         Code/Game/UI/LobbyScreen.hpp
+        Code/Game/UI/MomentumStyle.cpp
+        Code/Game/UI/MomentumStyle.hpp
         Code/Game/UI/PartyMarkers.cpp
         Code/Game/UI/PartyMarkers.hpp
         Code/Game/UI/OptionsMenu.cpp

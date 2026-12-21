@@ -21,6 +21,8 @@ public:
 
 private:
     void DrawHealth(const Player& player) const;
+    // Rotation style only: a big Momentum bar over the health bar that pulses when full.
+    void DrawMomentum(const Player& player) const;
     void DrawRunStatus(const Run& run) const;
     void DrawAbilitySlots(const Player& player) const;
     void DrawAbilitySlot(const Rect& bounds, AbilitySlot slot, const Player& player) const;
@@ -35,4 +37,5 @@ private:
     static constexpr float SLOT_GAP = 8.f;
     static constexpr float ROW_BOTTOM_MARGIN = 40.f;
     static constexpr float HEALTH_BAR_HEIGHT = 22.f;
+    static constexpr float MOMENTUM_BAR_HEIGHT = 18.f;
 };

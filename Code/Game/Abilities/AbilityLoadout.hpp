@@ -26,6 +26,7 @@ public:
 
     std::optional<SkillId> GetEquipped(AbilitySlot slot) const;
     bool IsEquippedIn(SkillId skill, AbilitySlot slot) const;
+    std::optional<AbilitySlot> FindSlotOf(SkillId skill) const;
     bool CanHold(AbilitySlot slot, const SkillDefinition& skill) const;
 
     static const char* GetKeyLabel(AbilitySlot slot);

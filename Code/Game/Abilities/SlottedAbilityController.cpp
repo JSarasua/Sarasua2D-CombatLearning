@@ -11,6 +11,12 @@
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
+SlottedAbilityController::SlottedAbilityController(CombatStyle style)
+    : m_hasGlobalCooldown(style == CombatStyle::Rotation)
+{
+}
+
+//-----------------------------------------------------------------------------------------
 AbilityResults SlottedAbilityController::Tick(const PlayerCommand& command, float seconds,
                                               const AbilityContext& context)
 {
@@ -18,6 +24,7 @@ AbilityResults SlottedAbilityController::Tick(const PlayerCommand& command, floa
     {
         cooldown = Max(0.f, cooldown - seconds);
     }
+    m_globalCooldownSeconds = Max(0.f, m_globalCooldownSeconds - seconds);
     if (m_movementBurst)
     {
         m_movementBurst->m_secondsLeft -= seconds;
@@ -30,6 +37,7 @@ AbilityResults SlottedAbilityController::Tick(const PlayerCommand& command, floa
     {
         TickSlot(slot, command.GetSlotButton(slot), seconds, context, results);
     }
+    TickCast(seconds, context, results);
     return results;
 }
 
@@ -53,6 +61,8 @@ bool SlottedAbilityController::IsUsable(SkillId skill, const RotationResources& 
 {
     const SkillDefinition& definition = SkillDefinition::Get(skill);
     if (m_cooldownSeconds[static_cast<int>(skill)] > 0.f) return false;
+    if (IsOnGlobalCooldown(definition) && m_globalCooldownSeconds > 0.f) return false;
+    if (m_cast && !IsMovementAbility(definition)) return false;
     if (definition.m_spendsMomentum && rotation.GetMomentum() <= 0) return false;
     if (definition.m_needsOpportunity && !rotation.HasOpportunity()) return false;
     return true;
@@ -62,8 +72,31 @@ bool SlottedAbilityController::IsUsable(SkillId skill, const RotationResources& 
 float SlottedAbilityController::GetCooldownFraction(SkillId skill) const
 {
     const int index = static_cast<int>(skill);
-    if (m_fullCooldownSeconds[index] <= 0.f) return 0.f;
-    return ClampZeroToOne(m_cooldownSeconds[index] / m_fullCooldownSeconds[index]);
+    const float ownFraction = m_fullCooldownSeconds[index] > 0.f ? m_cooldownSeconds[index] / m_fullCooldownSeconds[index] : 0.f;
+    const float globalFraction = IsOnGlobalCooldown(SkillDefinition::Get(skill))
+                                     ? m_globalCooldownSeconds / m_fullGlobalCooldownSeconds
+                                     : 0.f;
+    return ClampZeroToOne(Max(ownFraction, globalFraction));
+}
+
+//-----------------------------------------------------------------------------------------
+bool SlottedAbilityController::IsCasting() const
+{
+    return m_cast.has_value();
+}
+
+//-----------------------------------------------------------------------------------------
+std::optional<SkillId> SlottedAbilityController::GetCastingSkill() const
+{
+    if (!m_cast) return std::nullopt;
+    return m_cast->m_skill;
+}
+
+//-----------------------------------------------------------------------------------------
+float SlottedAbilityController::GetCastFraction() const
+{
+    if (!m_cast) return 0.f;
+    return ClampZeroToOne(m_cast->m_elapsedSeconds / SkillDefinition::Get(m_cast->m_skill).m_castSeconds);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -121,9 +154,18 @@ void SlottedAbilityController::TickSlot(AbilitySlot slot, const ButtonState& but
         TickSpin(slot, *skill, button, context);
         return;
     }
+    if (definition.m_castSeconds > 0.f)
+    {
+        if (button.wasPressed && isReady && !m_chargingSlot) StartCast(*skill, slot, context);
+        return;
+    }
     if (definition.m_chargeSeconds <= 0.f)
     {
-        if (button.wasPressed && isReady) Activate(*skill, context, results);
+        if (button.wasPressed && isReady)
+        {
+            if (IsMovementAbility(definition)) m_cast.reset();
+            Activate(*skill, context, results);
+        }
         return;
     }
 
@@ -218,7 +260,55 @@ void SlottedAbilityController::Activate(SkillId skill, const AbilityContext& con
     }
 
     StartCooldown(definition, context.m_skills);
+    // A cast's global cooldown began when the cast did.
+    if (definition.m_castSeconds <= 0.f) StartGlobalCooldown(definition, context);
     context.m_skills.RecordUse(skill);
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::StartCast(SkillId skill, AbilitySlot slot, const AbilityContext& context)
+{
+    m_cast = Cast{skill, slot, 0.f};
+    StartGlobalCooldown(SkillDefinition::Get(skill), context);
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::TickCast(float seconds, const AbilityContext& context, AbilityResults& results)
+{
+    if (!m_cast) return;
+    // Swapping to a weapon without it, or taking it off the button, ends the cast.
+    if (context.m_loadout.GetEquipped(m_cast->m_slot) != m_cast->m_skill)
+    {
+        m_cast.reset();
+        return;
+    }
+
+    m_cast->m_elapsedSeconds += seconds;
+    if (m_cast->m_elapsedSeconds < SkillDefinition::Get(m_cast->m_skill).m_castSeconds) return;
+    const SkillId skill = m_cast->m_skill;
+    m_cast.reset();
+    Activate(skill, context, results);
+}
+
+//-----------------------------------------------------------------------------------------
+void SlottedAbilityController::StartGlobalCooldown(const SkillDefinition& skill, const AbilityContext& context)
+{
+    if (!IsOnGlobalCooldown(skill)) return;
+    // Fury's haste shortens it, as it does everything else.
+    m_fullGlobalCooldownSeconds = GLOBAL_COOLDOWN_SECONDS * context.m_rotation.GetAttackCooldownMultiplier();
+    m_globalCooldownSeconds = m_fullGlobalCooldownSeconds;
+}
+
+//-----------------------------------------------------------------------------------------
+bool SlottedAbilityController::IsOnGlobalCooldown(const SkillDefinition& skill) const
+{
+    return m_hasGlobalCooldown && !IsMovementAbility(skill);
+}
+
+//-----------------------------------------------------------------------------------------
+bool SlottedAbilityController::IsMovementAbility(const SkillDefinition& skill)
+{
+    return skill.m_effect == SkillEffect::Dash || skill.m_effect == SkillEffect::Roll;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -252,6 +342,7 @@ void SlottedAbilityController::StartSpin(const SkillDefinition& skill, AbilitySl
                              context.m_skills.GetPowerMultiplier(skill.m_id);
     context.m_combat.StartSpin(shape, context.m_origin, weapon, shots);
     m_spinningSlot = slot;
+    StartGlobalCooldown(skill, context);
     context.m_skills.RecordUse(skill.m_id);
 }
 

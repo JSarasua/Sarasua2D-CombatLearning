@@ -2,6 +2,7 @@
 
 #include "Engine/Core/EngineCommon.hpp"
 #include "Engine/Math/MathUtils.hpp"
+#include "Engine/Renderer/BitmapFont.hpp"
 #include "Engine/Renderer/Renderer.hpp"
 #include "Game/Combat/CombatSystem.hpp"
 #include "Game/Input/PlayerCommand.hpp"
@@ -13,6 +14,7 @@ Player::Player(WeaponKind startingWeapon, const Vec2& startPosition, CombatStyle
     : m_combatStyle(style)
     , m_position(startPosition)
     , m_weapons(startingWeapon)
+    , m_slottedAbilities(style)
 {
     if (style == CombatStyle::Rotation) LearnRotationKit();
 }
@@ -54,7 +56,7 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
     TickMovement(command, seconds);
     combat.FollowPlayerTo(m_position);
 
-    if (m_slottedAbilities.IsSpinning()) return;
+    if (m_slottedAbilities.IsSpinning() || m_slottedAbilities.IsCasting()) return;
     const AttackContext attackContext{weapon,   m_position, m_aimDirection, isMoving, m_recorder,
                                       m_skills, m_mastery,  combat,         m_followUp, m_rotation};
     m_primaryAttack.Tick(command.GetSlotButton(AbilitySlot::PrimaryAttack), seconds,
@@ -287,6 +289,8 @@ void Player::Render(const Rgba8& color) const
     g_theRenderer->DrawLine(m_position, m_position + m_aimDirection * (RADIUS + 14.f),
                             weapon.m_color, 5.f);
 
+    RenderCastBar();
+
     const float charge = m_slottedAbilities.GetChargeFraction();
     if (charge > 0.f)
     {
@@ -310,7 +314,9 @@ void Player::TickMovement(const PlayerCommand& command, float seconds)
     const bool isMoving = command.moveDirection != Vec2::ZERO;
     if (isMoving) m_recorder.Record(ActionKind::MovingSeconds, seconds);
 
-    const float walkSpeed = m_slottedAbilities.IsSpinning() ? WALK_SPEED * SPINNING_WALK_FRACTION : WALK_SPEED;
+    float walkSpeed = WALK_SPEED;
+    if (m_slottedAbilities.IsSpinning()) walkSpeed *= SPINNING_WALK_FRACTION;
+    if (m_slottedAbilities.IsCasting()) walkSpeed *= SlottedAbilityController::CASTING_WALK_FRACTION;
     const Vec2 velocity = m_slottedAbilities.IsMovementBurstActive()
                               ? m_slottedAbilities.GetMovementBurstVelocity()
                               : command.moveDirection * walkSpeed;
@@ -350,4 +356,25 @@ void Player::TickAim(const PlayerCommand& command)
 {
     const Vec2 towardAim = command.aimWorldPosition - m_position;
     if (towardAim.GetLengthSquared() > 1.f) m_aimDirection = towardAim.GetNormalized();
+}
+
+//-----------------------------------------------------------------------------------------
+void Player::RenderCastBar() const
+{
+    const std::optional<SkillId> casting = m_slottedAbilities.GetCastingSkill();
+    if (!casting) return;
+
+    constexpr float WIDTH = 70.f;
+    constexpr float HEIGHT = 7.f;
+    constexpr float GAP_ABOVE_HEAD = 14.f;
+    const Rgba8 castColor = Rgba8::FromHex(0xB38CFFFF);
+    const Rect bar(m_position.x - WIDTH * 0.5f, m_position.y - RADIUS - GAP_ABOVE_HEAD - HEIGHT, WIDTH, HEIGHT);
+    g_theRenderer->DrawRect(bar, Rgba8(0, 0, 0, 170));
+    g_theRenderer->DrawRect(Rect(bar.x, bar.y, bar.w * m_slottedAbilities.GetCastFraction(), bar.h), castColor);
+    g_theRenderer->DrawRectOutline(bar, Rgba8::FromHex(0xFFFFFF80), 1.f);
+
+    const char* name = SkillDefinition::Get(*casting).m_name;
+    const Vec2 nameSize = BitmapFont::GetTextDimensions(name, 1.f);
+    g_theRenderer->DrawText(Vec2(m_position.x - nameSize.x * 0.5f, bar.y - nameSize.y - 2.f).GetRounded(), name,
+                            castColor, 1.f);
 }

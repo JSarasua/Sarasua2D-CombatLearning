@@ -126,6 +126,7 @@ struct SkillDefinition
     SkillEffect m_effect = SkillEffect::None;
     float m_cooldownSeconds = 0.f;
     float m_chargeSeconds = 0.f;  // 0 fires on press; otherwise hold until charged
+    float m_castSeconds = 0.f;    // 0 fires on press; otherwise press once, and it fires this much later
     // The Rotation style's resources: Momentum gained, whether all of it is spent (and needed
     // to use the ability at all), and whether it can only be used during an Opportunity.
     int m_momentumGained = 0;

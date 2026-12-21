@@ -34,7 +34,8 @@ std::optional<LoadoutChange> SkillsScreen::Show(const Player& player)
     const Rect catalogBounds(loadoutBounds.GetRight() + metrics.m_gap, area.y,
                              area.w - loadoutWidth - metrics.m_gap, area.h);
 
-    const std::optional<LoadoutChange> change = ShowLoadout(player, loadoutBounds, metrics);
+    std::optional<SkillId> hoveredInLoadout;
+    const std::optional<LoadoutChange> change = ShowLoadout(player, loadoutBounds, metrics, hoveredInLoadout);
 
     g_theUI->DrawPanel(catalogBounds);
     const Rect tabBounds(catalogBounds.x + metrics.m_gap, catalogBounds.y + metrics.m_gap,
@@ -42,7 +43,8 @@ std::optional<LoadoutChange> SkillsScreen::Show(const Player& player)
     ShowTabs(tabBounds, metrics);
     const float tableTop = tabBounds.GetBottom() + metrics.m_gap;
     const Rect tableBounds(tabBounds.x, tableTop, tabBounds.w, catalogBounds.GetBottom() - tableTop - metrics.m_gap);
-    const std::optional<SkillId> hovered = ShowSkillTable(player, tableBounds, metrics);
+    const std::optional<SkillId> hoveredInTable = ShowSkillTable(player, tableBounds, metrics);
+    const std::optional<SkillId> hovered = hoveredInTable ? hoveredInTable : hoveredInLoadout;
 
     // Drawn last so it sits over everything else.
     if (hovered) ShowSkillDetails(player, SkillDefinition::Get(*hovered), metrics);
@@ -63,8 +65,9 @@ SkillsScreen::Metrics SkillsScreen::MakeMetrics(const Vec2& screenSize)
 
 //-----------------------------------------------------------------------------------------
 std::optional<LoadoutChange> SkillsScreen::ShowLoadout(const Player& player, const Rect& bounds,
-                                                      const Metrics& metrics)
+                                                      const Metrics& metrics, std::optional<SkillId>& hovered)
 {
+    const Vec2 mouse = g_theInput->GetCursorPosition();
     const UIStyle& style = g_theUI->GetStyle();
     const WeaponDefinition& weapon = WeaponDefinition::Get(player.GetWeapons().GetHeld());
     const AbilityLoadout& loadout = player.GetLoadout();
@@ -94,6 +97,7 @@ std::optional<LoadoutChange> SkillsScreen::ShowLoadout(const Player& player, con
         const std::optional<SkillId> equipped = loadout.GetEquipped(slot);
         const Rect row(cursor.x, cursor.y, rowWidth, metrics.m_rowHeight);
         if (g_theUI->Button(row, "")) m_selectedSlot = slot;
+        if (equipped && row.Contains(mouse)) hovered = equipped;
         drawRow(row, AbilityLoadout::GetKeyLabel(slot), equipped ? SkillDefinition::Get(*equipped).m_name : "-",
                 equipped ? style.m_textColor : style.m_dimTextColor);
         if (slot == m_selectedSlot) g_theRenderer->DrawRectOutline(row, style.m_accentColor, 2.f);
@@ -116,6 +120,7 @@ std::optional<LoadoutChange> SkillsScreen::ShowLoadout(const Player& player, con
         hasCandidate = true;
         const Rect row(cursor.x, cursor.y, rowWidth, metrics.m_rowHeight);
         if (g_theUI->Button(row, "")) change = LoadoutChange{m_selectedSlot, skill};
+        if (row.Contains(mouse)) hovered = skill;
         drawRow(row, "", definition.m_name, style.m_textColor);
         cursor.y += metrics.m_rowHeight + 2.f;
     }

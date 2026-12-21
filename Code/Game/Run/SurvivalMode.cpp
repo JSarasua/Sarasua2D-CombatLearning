@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "Engine/Math/RandomNumberGenerator.hpp"
+#include "Game/Run/Challenge.hpp"
 #include "Game/Run/Party.hpp"
 #include "Game/UI/Hud.hpp"
 #include "Game/World/WorldMap.hpp"
@@ -23,7 +24,7 @@ Vec2 SurvivalMode::GetStartPosition() const
 void SurvivalMode::Tick(float seconds, RunModeContext& context)
 {
     ScatterLandAround(context.m_party.GetCenter(), context.m_world);
-    m_waves.Update(seconds, context.m_party.GetCenter(), context.m_mobs, context.m_rng);
+    m_waves.Update(seconds, context.m_party.GetCenter(), context.m_mobs, context.m_rng, context.m_challenge);
 }
 
 //-----------------------------------------------------------------------------------------

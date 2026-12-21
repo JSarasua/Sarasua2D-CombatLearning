@@ -6,9 +6,9 @@
 #include "Game/World/WorldMap.hpp"
 
 //-----------------------------------------------------------------------------------------
-void MobSwarm::Spawn(MobKind kind, const Vec2& position, MobAlertness alertness)
+void MobSwarm::Spawn(MobKind kind, const Vec2& position, MobAlertness alertness, float healthScale)
 {
-    m_mobs.emplace_back(m_nextMobId++, kind, position, alertness);
+    m_mobs.emplace_back(m_nextMobId++, kind, position, alertness, healthScale);
 }
 
 //-----------------------------------------------------------------------------------------

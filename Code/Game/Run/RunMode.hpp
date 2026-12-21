@@ -9,6 +9,7 @@
 
 class MobSwarm;
 class NavigationField;
+class Challenge;
 class Party;
 class RandomNumberGenerator;
 class WorldInteractions;
@@ -18,6 +19,7 @@ class WorldMap;
 struct RunModeContext
 {
     Party& m_party;
+    const Challenge& m_challenge;
     MobSwarm& m_mobs;
     WorldMap& m_world;
     const NavigationField& m_navigation;

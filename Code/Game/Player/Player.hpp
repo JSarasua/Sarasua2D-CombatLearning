@@ -73,6 +73,7 @@ public:
 
 private:
     void TickWeaponSwap(const PlayerCommand& command);
+    void RenderCastBar() const;
     void TickMovement(const PlayerCommand& command, float seconds);
     void TickAim(const PlayerCommand& command);
     void LearnFromHits(const HitTally& tally, bool areWardsUp, bool isMoving, float seconds);

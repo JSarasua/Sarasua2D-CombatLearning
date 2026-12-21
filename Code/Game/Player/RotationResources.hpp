@@ -27,6 +27,7 @@ public:
     void StartFury(float seconds);
 
     int GetMomentum() const;
+    bool IsMomentumFull() const;
     bool HasOpportunity() const;
     float GetOpportunityFraction() const;
     bool IsFurious() const;

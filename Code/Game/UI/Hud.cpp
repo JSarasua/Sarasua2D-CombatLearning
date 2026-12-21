@@ -11,6 +11,7 @@
 #include "Game/Learning/SkillDefinition.hpp"
 #include "Game/Run/Run.hpp"
 #include "Game/UI/AbilitySlotStyle.hpp"
+#include "Game/UI/MomentumStyle.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
@@ -18,6 +19,7 @@ void Hud::Draw(const Run& run, int localSeat) const
 {
     const Player& player = run.GetPlayer(localSeat);
     DrawHealth(player);
+    DrawMomentum(player);
     DrawRunStatus(run);
     DrawAbilitySlots(player);
     DrawWeapons(player);
@@ -45,6 +47,41 @@ void Hud::DrawHealth(const Player& player) const
     g_theUI->DrawLabel(Vec2(bar.x + 8.f, bar.y + 4.f),
                        String::Format("HP %d / %d", static_cast<int>(player.GetHealth()),
                                       static_cast<int>(player.GetMaxHealth())));
+}
+
+//-----------------------------------------------------------------------------------------
+void Hud::DrawMomentum(const Player& player) const
+{
+    if (player.GetCombatStyle() != CombatStyle::Rotation) return;
+
+    const RotationResources& rotation = player.GetRotation();
+    const Rect row = GetAbilityRowBounds();
+    const float top = row.y - HEALTH_BAR_HEIGHT - SLOT_GAP * 2.f - MOMENTUM_BAR_HEIGHT;
+    const int maxMomentum = RotationResources::MAX_MOMENTUM;
+    const float segmentWidth = (row.w - SLOT_GAP * static_cast<float>(maxMomentum - 1)) / static_cast<float>(maxMomentum);
+    const bool isFull = rotation.IsMomentumFull();
+    const Rgba8 fillColor = isFull ? MomentumStyle::GetFullColor() : MomentumStyle::GetBuildingColor();
+
+    for (int point = 0; point < maxMomentum; ++point)
+    {
+        const Rect segment(row.x + static_cast<float>(point) * (segmentWidth + SLOT_GAP), top, segmentWidth,
+                           MOMENTUM_BAR_HEIGHT);
+        g_theRenderer->DrawRect(segment, Rgba8::FromHex(0x00000090));
+        if (point < rotation.GetMomentum()) g_theRenderer->DrawRect(segment, fillColor);
+        g_theRenderer->DrawRectOutline(segment, MomentumStyle::GetEmptyColor(), 2.f);
+    }
+
+    String label = String::Format("Momentum %d / %d", rotation.GetMomentum(), maxMomentum);
+    if (isFull)
+    {
+        const std::optional<AbilitySlot> finisherSlot = player.GetLoadout().FindSlotOf(SkillId::Finisher);
+        label = finisherSlot ? String::Format("MOMENTUM FULL: Finisher on %s", AbilityLoadout::GetKeyLabel(*finisherSlot))
+                             : String("MOMENTUM FULL");
+    }
+    const float textScale = g_theUI->GetStyle().m_textScale;
+    const Vec2 labelSize = BitmapFont::GetTextDimensions(label, textScale);
+    g_theRenderer->DrawText(Vec2(row.x + (row.w - labelSize.x) * 0.5f, top - labelSize.y - 4.f).GetRounded(), label,
+                            fillColor, textScale);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -124,6 +161,10 @@ void Hud::DrawAbilitySlot(const Rect& bounds, AbilitySlot slot, const Player& pl
                                      coveredHeight),
                                 Rgba8(0, 0, 0, 150));
     }
+
+    const bool isFinisherReady = player.GetRotation().IsMomentumFull() &&
+                                 player.GetLoadout().GetEquipped(slot) == SkillId::Finisher;
+    if (isFinisherReady) g_theRenderer->DrawRectOutline(bounds, MomentumStyle::GetFullColor(), 4.f);
 }
 
 //-----------------------------------------------------------------------------------------

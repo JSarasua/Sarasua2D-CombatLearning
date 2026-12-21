@@ -10,7 +10,8 @@ class WorldMap;
 class MobSwarm
 {
 public:
-    void Spawn(MobKind kind, const Vec2& position, MobAlertness alertness = MobAlertness::Hunting);
+    void Spawn(MobKind kind, const Vec2& position, MobAlertness alertness = MobAlertness::Hunting,
+               float healthScale = 1.f);
     // Each hunting mob follows the navigation field toward the nearest target where it can,
     // and walks straight at that target where the field does not reach; then nobody is left
     // inside a wall. Idle mobs start hunting when a target comes near, and wake the idle mobs

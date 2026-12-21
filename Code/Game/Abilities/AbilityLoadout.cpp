@@ -74,3 +74,13 @@ const char* AbilityLoadout::GetKeyLabel(AbilitySlot slot)
     }
     return "?";
 }
+
+//-----------------------------------------------------------------------------------------
+std::optional<AbilitySlot> AbilityLoadout::FindSlotOf(SkillId skill) const
+{
+    for (int index = 0; index < ABILITY_SLOT_COUNT; ++index)
+    {
+        if (m_equipped[index] == skill) return static_cast<AbilitySlot>(index);
+    }
+    return std::nullopt;
+}

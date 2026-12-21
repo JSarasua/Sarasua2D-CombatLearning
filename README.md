@@ -52,12 +52,20 @@ back and light up when it is ready, so you can keep your eyes on the fight.
 
 The menu also offers a **Rotation** combat style for testing a different approach, modelled
 on how MMO classes play: you start with a fixed kit instead of learning it. Landed basic
-attacks build up to 5 Momentum (the gold pips under the player). Power Strike (right click)
+attacks build up to 5 Momentum (the gold bar over your health, and pips under the player;
+both pulse when it is full). Power Strike (right click)
 is a builder to use on cooldown and gives 2 Momentum. Finisher (`Q`) spends all of it, and
 each point adds damage, so wait for 5. Each landed attack has a chance to open an
 Opportunity, which lets you use Opportunity (`E`): a huge blow that also readies Power
 Strike. Battle Fury (`R`) is the big cooldown: 10 seconds of harder, faster hits and double
-Momentum. Press `C` on the menu to switch styles.
+Momentum. As in an MMO, abilities share a 1 second global cooldown, so they come one at a
+time; dash and roll are not on it. Press `C` on the menu to switch styles.
+
+Some abilities have a cast time: press once, and it fires when the bar over your head fills.
+While casting you move slowly and can't use anything else, and a dash or roll cancels it.
+Meteor (the staff's) is the first, with a 2 second cast.
+
+Enemies get more numerous and tougher as a run goes on, and more so with every extra player.
 
 The simulation is deterministic: the same seed and inputs give the same world, bit for bit,
 on the desktop and in the browser, which lockstep multiplayer depends on.
