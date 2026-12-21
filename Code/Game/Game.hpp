@@ -18,6 +18,7 @@
 #include "Game/UI/LobbyScreen.hpp"
 #include "Game/UI/OptionsMenu.hpp"
 #include "Game/UI/PartyMarkers.hpp"
+#include "Game/Weapons/WeaponUpgrade.hpp"
 #include "Game/UI/RunOverScreen.hpp"
 #include "Game/UI/SkillsScreen.hpp"
 #include "Game/UI/StartScreen.hpp"
@@ -41,6 +42,8 @@ struct GameOptions
     bool m_isSkillsScreenOpen = false;
     // Every run starts knowing every skill, for trying abilities out.
     bool m_learnsEverything = false;
+    // Every player whose weapon it fits starts the run with this upgrade, for trying it out.
+    std::optional<WeaponUpgradeId> m_startingUpgrade;
     // With an autopilot: host a room and start once someone joins, or join this room.
     bool m_isHostingOnline = false;
     String m_onlineJoinCode;

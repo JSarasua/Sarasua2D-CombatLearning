@@ -35,16 +35,11 @@ String PlayReport::Build(const Run& run, RunOutcome outcome, int seat)
         json.Write("lastHitBy", MobDefinition::Get(*attacker).m_name);
     }
 
-    json.BeginArray("weapons");
-    for (WeaponKind weapon : player.GetWeapons().GetWeapons())
-    {
-        json.BeginObject();
-        json.Write("name", WeaponDefinition::Get(weapon).m_name);
-        json.Write("secondsHeld", stats.GetSecondsHeld(weapon));
-        json.Write("masteryLevel", player.GetMastery().GetLevel(weapon));
-        json.EndObject();
-    }
-    json.EndArray();
+    const HeldWeapon& weapon = player.GetWeapon();
+    const std::optional<WeaponUpgradeId> upgrade = weapon.GetUpgrade();
+    json.Write("weapon", weapon.GetDefinition().m_name);
+    json.Write("weaponUpgrade", upgrade ? WeaponUpgrade::Get(*upgrade).m_name : "none");
+    json.Write("masteryLevel", player.GetMastery().GetLevel(weapon.GetKind()));
 
     json.BeginArray("skills");
     for (SkillId skill : skills.GetLearnedSkills())

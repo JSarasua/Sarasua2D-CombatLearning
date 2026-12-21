@@ -43,6 +43,7 @@ void CombatSystem::PerformAttack(const WeaponDefinition& weapon, const Vec2& ori
                                              modifiers.color.value_or(weapon.m_color), m_nextSweepSign,
                                              source));
     m_swings.back().CreditTo(m_credit);
+    if (modifiers.slowSeconds > 0.f) m_swings.back().AlsoSlow(modifiers.slowFraction, modifiers.slowSeconds);
     m_nextSweepSign = -m_nextSweepSign;
 }
 
@@ -225,7 +226,9 @@ void CombatSystem::LaunchProjectile(const WeaponDefinition& weapon, const Vec2& 
     launch.m_knockback = weapon.m_knockback * modifiers.knockbackMultiplier;
     launch.m_pierceCount = weapon.m_projectilePierceCount + modifiers.extraPierce;
     launch.m_bounceCount = modifiers.bounces;
-    launch.m_explosionRadius = weapon.m_explosionRadius * modifiers.reachMultiplier;
+    launch.m_explosionRadius = (weapon.m_explosionRadius + modifiers.extraExplosionRadius) * modifiers.reachMultiplier;
+    launch.m_slowFraction = modifiers.slowFraction;
+    launch.m_slowSeconds = modifiers.slowSeconds;
     launch.m_color = modifiers.color.value_or(weapon.m_color);
     launch.m_source = source;
     launch.m_credit = m_credit;

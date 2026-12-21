@@ -32,6 +32,7 @@ public:
                                 AttackSource source);
 
     void CreditTo(const DamageCredit& credit);
+    void AlsoSlow(float fraction, float seconds);
     void Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, HitTally& tally);
     bool IsFinished() const;
     void Render() const;
@@ -55,6 +56,9 @@ private:
     void Hit(class Mob& mob, ImpactEffects& impacts, HitTally& tally);
     void RenderBladeTrail() const;
     void RenderBlade() const;
+    void RenderThrust() const;
+    // A swing this narrow is drawn as a straight stab.
+    bool IsThrust() const;
     void RenderBurst() const;
 
     static constexpr float SWEEP_RADIANS_PER_SECOND = 16.f;
@@ -63,6 +67,7 @@ private:
     static constexpr float FADE_SECONDS = 0.14f;
     static constexpr float BURST_SECONDS = 0.18f;
     static constexpr float BLADE_INNER_FRACTION = 0.28f;
+    static constexpr float THRUST_MAX_ARC_RADIANS = 0.45f;
 
     Shape m_shape = Shape::Blade;
     Vec2 m_origin;

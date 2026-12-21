@@ -175,11 +175,13 @@ set(GAME_SOURCES
         Code/Game/UI/StartScreen.hpp
         Code/Game/Weapons/WeaponDefinition.cpp
         Code/Game/Weapons/WeaponDefinition.hpp
-        Code/Game/Weapons/WeaponInventory.cpp
-        Code/Game/Weapons/WeaponInventory.hpp
+        Code/Game/Weapons/HeldWeapon.cpp
+        Code/Game/Weapons/HeldWeapon.hpp
         Code/Game/Weapons/WeaponKind.hpp
-        Code/Game/Weapons/WeaponPickup.cpp
-        Code/Game/Weapons/WeaponPickup.hpp
+        Code/Game/Weapons/UpgradePickup.cpp
+        Code/Game/Weapons/UpgradePickup.hpp
+        Code/Game/Weapons/WeaponUpgrade.cpp
+        Code/Game/Weapons/WeaponUpgrade.hpp
 )
 
 add_library(CombatLearningGame STATIC ${GAME_SOURCES})

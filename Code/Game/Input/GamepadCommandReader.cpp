@@ -50,9 +50,6 @@ void GamepadCommandReader::ReadFrameInput(const Player& player)
     mergeButton(m_pendingCommand.GetSlotButton(AbilitySlot::R), GamepadButton::B);
     mergeButton(m_pendingCommand.GetSlotButton(AbilitySlot::Movement), GamepadButton::A);
     mergeButton(m_pendingCommand.interactButton, GamepadButton::RightBumper);
-
-    if (pad.WasButtonJustPressed(GamepadButton::DpadRight)) m_pendingCommand.weaponScrollSteps -= 1;
-    if (pad.WasButtonJustPressed(GamepadButton::DpadLeft)) m_pendingCommand.weaponScrollSteps += 1;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -66,7 +63,6 @@ PlayerCommand GamepadCommandReader::TakeCommandForTick()
     }
     m_pendingCommand.interactButton.wasPressed = false;
     m_pendingCommand.interactButton.wasReleased = false;
-    m_pendingCommand.weaponScrollSteps = 0;
     return command;
 }
 

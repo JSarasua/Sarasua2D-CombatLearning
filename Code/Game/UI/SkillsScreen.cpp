@@ -22,7 +22,7 @@ std::optional<LoadoutChange> SkillsScreen::Show(const Player& player)
 {
     const Vec2 screenSize = g_theWindow->GetDimensions();
     const Metrics metrics = MakeMetrics(screenSize);
-    if (!m_selectedTab) m_selectedTab = static_cast<int>(player.GetWeapons().GetHeld());
+    if (!m_selectedTab) m_selectedTab = static_cast<int>(player.GetWeapon().GetKind());
 
     g_theRenderer->DrawRect(Rect(0.f, 0.f, screenSize.x, screenSize.y), Rgba8(0, 0, 0, 190));
     // Only as tall as what it shows, centred, so there is no empty space to read past.
@@ -64,12 +64,34 @@ SkillsScreen::Metrics SkillsScreen::MakeMetrics(const Vec2& screenSize)
 }
 
 //-----------------------------------------------------------------------------------------
+std::vector<String> SkillsScreen::BreakIntoLines(const char* text, float maxWidth, float scale)
+{
+    std::vector<String> lines;
+    String line;
+    for (const String& word : String(text).Split(' '))
+    {
+        const String longer = line.IsEmpty() ? word : line + " " + word;
+        if (!line.IsEmpty() && BitmapFont::GetTextDimensions(longer, scale).x > maxWidth)
+        {
+            lines.push_back(line);
+            line = word;
+        }
+        else
+        {
+            line = longer;
+        }
+    }
+    if (!line.IsEmpty()) lines.push_back(line);
+    return lines;
+}
+
+//-----------------------------------------------------------------------------------------
 std::optional<LoadoutChange> SkillsScreen::ShowLoadout(const Player& player, const Rect& bounds,
                                                       const Metrics& metrics, std::optional<SkillId>& hovered)
 {
     const Vec2 mouse = g_theInput->GetCursorPosition();
     const UIStyle& style = g_theUI->GetStyle();
-    const WeaponDefinition& weapon = WeaponDefinition::Get(player.GetWeapons().GetHeld());
+    const HeldWeapon& weapon = player.GetWeapon();
     const AbilityLoadout& loadout = player.GetLoadout();
     const float scale = metrics.m_textScale;
     const float rowWidth = bounds.w - metrics.m_gap * 2.f;
@@ -78,9 +100,22 @@ std::optional<LoadoutChange> SkillsScreen::ShowLoadout(const Player& player, con
 
     g_theUI->DrawPanel(bounds);
     Vec2 cursor(bounds.x + metrics.m_gap, bounds.y + metrics.m_gap);
-    g_theRenderer->DrawText(cursor, String::Format("%s buttons", weapon.m_name), weapon.m_color,
-                            metrics.m_headingScale);
+    g_theRenderer->DrawText(cursor, String::Format("%s buttons", weapon.GetDefinition().m_name),
+                            weapon.GetDefinition().m_color, metrics.m_headingScale);
     cursor.y += BitmapFont::GetLineHeight(metrics.m_headingScale) + metrics.m_gap;
+
+    const std::optional<WeaponUpgradeId> upgrade = weapon.GetUpgrade();
+    g_theRenderer->DrawText(cursor, upgrade ? WeaponUpgrade::Get(*upgrade).m_name : "No upgrade yet",
+                            upgrade ? weapon.GetDefinition().m_color : style.m_dimTextColor, scale);
+    cursor.y += BitmapFont::GetLineHeight(scale) + metrics.m_gap * 0.5f;
+    const char* upgradeNote = upgrade ? WeaponUpgrade::Get(*upgrade).m_description
+                                      : "Brutes and side rooms have upgrades for your weapon";
+    for (const String& line : BreakIntoLines(upgradeNote, rowWidth, 1.f))
+    {
+        g_theRenderer->DrawText(cursor, line, style.m_dimTextColor, 1.f);
+        cursor.y += BitmapFont::GetLineHeight(1.f) + 2.f;
+    }
+    cursor.y += metrics.m_gap;
 
     // A row is a button with the key on the left and the skill after it.
     const auto drawRow = [&](const Rect& row, const char* key, const char* name, const Rgba8& nameColor) {

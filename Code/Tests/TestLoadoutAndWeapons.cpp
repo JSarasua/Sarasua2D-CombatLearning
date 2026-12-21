@@ -3,7 +3,10 @@
 #include "Game/Abilities/AbilityLoadout.hpp"
 #include "Game/Abilities/WeaponLoadouts.hpp"
 #include "Game/Simulation/FixedTimestep.hpp"
-#include "Game/Weapons/WeaponInventory.hpp"
+#include <array>
+#include <string>
+
+#include "Game/Weapons/HeldWeapon.hpp"
 
 TEST_CASE("dash only goes on the movement slot")
 {
@@ -58,25 +61,40 @@ TEST_CASE("each weapon keeps its own buttons, but shift is shared")
     CHECK(loadouts.Get(WeaponKind::Staff).GetEquipped(AbilitySlot::Movement) == SkillId::Roll);
 }
 
-TEST_CASE("weapon cycling wraps in both directions")
+TEST_CASE("a weapon only takes upgrades made for it, and not one it already has")
 {
-    WeaponInventory weapons(WeaponKind::Bow);
-    weapons.Add(WeaponKind::Staff);
-    weapons.Add(WeaponKind::Greatsword);
+    HeldWeapon bow(WeaponKind::Bow);
+    CHECK(bow.CanTake(WeaponUpgradeId::RicochetBow));
+    CHECK_FALSE(bow.CanTake(WeaponUpgradeId::Lance));
 
-    weapons.CycleBy(-1);
-    CHECK(weapons.GetHeld() == WeaponKind::Greatsword);
-    weapons.CycleBy(1);
-    CHECK(weapons.GetHeld() == WeaponKind::Bow);
-    weapons.CycleBy(4);
-    CHECK(weapons.GetHeld() == WeaponKind::Staff);
+    CHECK_FALSE(bow.Take(WeaponUpgradeId::RicochetBow).has_value());
+    CHECK_FALSE(bow.CanTake(WeaponUpgradeId::RicochetBow));
+    CHECK(std::string(bow.GetName()) == "Ricochet Bow");
+    CHECK(bow.GetBasicAttackModifiers().bounces > 0);
 }
 
-TEST_CASE("finding a weapon you already have does not add a second one")
+TEST_CASE("taking a new upgrade hands back the one it replaces")
 {
-    WeaponInventory weapons(WeaponKind::Bow);
-    weapons.Add(WeaponKind::Bow);
-    CHECK(weapons.GetCount() == 1);
+    HeldWeapon staff(WeaponKind::Staff);
+    staff.Take(WeaponUpgradeId::StormStaff);
+    const std::optional<WeaponUpgradeId> replaced = staff.Take(WeaponUpgradeId::FrostStaff);
+    REQUIRE(replaced.has_value());
+    CHECK(*replaced == WeaponUpgradeId::StormStaff);
+    CHECK(staff.GetUpgrade() == WeaponUpgradeId::FrostStaff);
+}
+
+TEST_CASE("every weapon has two upgrades")
+{
+    std::array<int, WEAPON_KIND_COUNT> counts = {};
+    for (int index = 0; index < WEAPON_UPGRADE_COUNT; ++index)
+    {
+        ++counts[static_cast<int>(WeaponUpgrade::Get(static_cast<WeaponUpgradeId>(index)).m_weapon)];
+        CHECK(WeaponUpgrade::Get(static_cast<WeaponUpgradeId>(index)).m_id == static_cast<WeaponUpgradeId>(index));
+    }
+    for (int count : counts)
+    {
+        CHECK(count == 2);
+    }
 }
 
 TEST_CASE("a frame of exactly one tick runs exactly one tick")

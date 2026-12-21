@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Game/Weapons/WeaponUpgrade.hpp"
+
 #include <memory>
 #include <vector>
 
@@ -79,8 +81,8 @@ public:
     std::vector<Vec2> GetAllPositions() const;
     // The standing player nearest a point, or null if nobody is standing.
     const Player* FindNearestStanding(const Vec2& point) const;
-    bool EveryoneHas(WeaponKind weapon) const;
-    bool EveryoneHasEveryWeapon() const;
+    // Upgrades for a weapon someone in the party carries, that nobody has yet.
+    std::vector<WeaponUpgradeId> GetUpgradesStillToFind() const;
     // "P2 " in a party, nothing alone, for putting in front of an announcement.
     String GetLabel(int seat) const;
     static Rgba8 GetColor(int seat);

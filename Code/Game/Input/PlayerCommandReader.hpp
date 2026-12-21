@@ -25,5 +25,4 @@ private:
     static Vec2 ReadMoveDirection();
 
     PlayerCommand m_pendingCommand;
-    float m_unspentScroll = 0.f;
 };

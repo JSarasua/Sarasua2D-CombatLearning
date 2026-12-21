@@ -9,7 +9,6 @@
 // The word is fields split by commas:
 //   moveX,moveY,aimX,aimY   float bits in hex
 //   buttons                 three bits per button (down, pressed, released), slots then interact
-//   scroll                  weapon scroll steps
 //   loadout                 "-", or slot:skill with skill -1 to empty the slot
 //-----------------------------------------------------------------------------------------
 std::string CommandCodec::Encode(const PlayerCommand& command)
@@ -30,8 +29,6 @@ std::string CommandCodec::Encode(const PlayerCommand& command)
     }
     char text[16];
     out += std::string_view(text, std::to_chars(text, text + sizeof(text), buttons, 16).ptr - text);
-    out += ',';
-    out += std::to_string(command.weaponScrollSteps);
     out += ',';
     if (command.loadoutChange)
     {
@@ -58,7 +55,7 @@ std::optional<PlayerCommand> CommandCodec::Decode(std::string_view word)
         fields.push_back(word.substr(start, end - start));
         start = end + 1;
     }
-    if (fields.size() != 7) return std::nullopt;
+    if (fields.size() != 6) return std::nullopt;
 
     const auto readNumber = [](std::string_view field, auto& value, int base) {
         const std::from_chars_result result = std::from_chars(field.data(), field.data() + field.size(), value, base);
@@ -84,15 +81,13 @@ std::optional<PlayerCommand> CommandCodec::Decode(std::string_view word)
         button.wasPressed = (bits & 2u) != 0;
         button.wasReleased = (bits & 4u) != 0;
     }
-    if (!readNumber(fields[5], command.weaponScrollSteps, 10)) return std::nullopt;
-
-    if (fields[6] != "-")
+    if (fields[5] != "-")
     {
-        const size_t colon = fields[6].find(':');
+        const size_t colon = fields[5].find(':');
         if (colon == std::string_view::npos) return std::nullopt;
         int slot = 0;
         int skill = 0;
-        if (!readNumber(fields[6].substr(0, colon), slot, 10) || !readNumber(fields[6].substr(colon + 1), skill, 10))
+        if (!readNumber(fields[5].substr(0, colon), slot, 10) || !readNumber(fields[5].substr(colon + 1), skill, 10))
         {
             return std::nullopt;
         }

@@ -27,6 +27,8 @@ public:
         int m_pierceCount = 0;
         int m_bounceCount = 0;
         float m_explosionRadius = 0.f;
+        float m_slowFraction = 0.f;
+        float m_slowSeconds = 0.f;
         Rgba8 m_color;
         AttackSource m_source = AttackSource::BasicAttack;
         DamageCredit m_credit;

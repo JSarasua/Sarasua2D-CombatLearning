@@ -300,6 +300,45 @@ TEST_CASE("run stats take a snapshot every so often and remember who hit last")
     CHECK(stats.GetDamageTakenFrom(MobKind::Brute) == 20.f);
 }
 
+//-----------------------------------------------------------------------------------------
+static void HoldAttackFor(Run& run, float seconds, bool isHeld)
+{
+    PlayerCommand command;
+    command.aimWorldPosition = run.GetPlayer(0).GetPosition() + Vec2(100.f, 0.f);
+    ButtonState& attack = command.slotButtons[static_cast<int>(AbilitySlot::PrimaryAttack)];
+    attack.isDown = isHeld;
+    attack.wasPressed = isHeld;
+    for (float elapsed = 0.f; elapsed < seconds; elapsed += 1.f / 60.f)
+    {
+        run.Tick(command, 1.f / 60.f);
+        attack.wasPressed = false;
+    }
+}
+
+TEST_CASE("holding attack spins a Whirling Greatsword until it is let go, and a plain one never spins")
+{
+    Run plain(GameMode::Survival, CombatStyle::LearnByUse, WeaponKind::Greatsword, 1u);
+    HoldAttackFor(plain, 1.f, true);
+    CHECK_FALSE(plain.GetPlayer(0).IsSpinning());
+
+    Run whirling(GameMode::Survival, CombatStyle::LearnByUse, WeaponKind::Greatsword, 1u);
+    whirling.GetPlayer(0).TakeUpgrade(WeaponUpgradeId::WhirlingGreatsword);
+    HoldAttackFor(whirling, 1.f, true);
+    CHECK(whirling.GetPlayer(0).IsSpinning());
+    HoldAttackFor(whirling, 0.1f, false);
+    CHECK_FALSE(whirling.GetPlayer(0).IsSpinning());
+}
+
+TEST_CASE("a spin held past its limit stops on its own")
+{
+    Run run(GameMode::Survival, CombatStyle::LearnByUse, WeaponKind::Greatsword, 1u);
+    run.GetPlayer(0).TakeUpgrade(WeaponUpgradeId::WhirlingGreatsword);
+    HoldAttackFor(run, 1.f, true);
+    REQUIRE(run.GetPlayer(0).IsSpinning());
+    HoldAttackFor(run, 3.f, true);
+    CHECK_FALSE(run.GetPlayer(0).IsSpinning());
+}
+
 TEST_CASE("a play report names the run's choices and how it ended")
 {
     Run run(GameMode::Survival, CombatStyle::Rotation, WeaponKind::Bow, 1u);
@@ -317,4 +356,5 @@ TEST_CASE("a play report names the run's choices and how it ended")
     CHECK(text.find("\"startingWeapon\":\"Bow\"") != std::string::npos);
     CHECK(text.find("\"outcome\":\"left run\"") != std::string::npos);
     CHECK(text.find("\"name\":\"Power Strike\"") != std::string::npos);
+    CHECK(text.find("\"weaponUpgrade\":\"none\"") != std::string::npos);
 }

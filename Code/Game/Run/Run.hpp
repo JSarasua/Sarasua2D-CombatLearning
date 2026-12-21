@@ -13,7 +13,7 @@
 #include "Game/Run/Party.hpp"
 #include "Game/Run/RunMode.hpp"
 #include "Game/Run/RunStats.hpp"
-#include "Game/Weapons/WeaponPickup.hpp"
+#include "Game/Weapons/UpgradePickup.hpp"
 #include "Game/World/NavigationField.hpp"
 #include "Game/World/WorldInteractions.hpp"
 #include "Game/World/WorldMap.hpp"
@@ -75,11 +75,12 @@ private:
     bool IsPlayerSurrounded(const Player& player) const;
     bool IsEnemyAtArmsLength(const Player& player) const;
     void CollectDeadMobs();
-    void TryDropWeapon(const Mob& mob);
-    void CollectPickups();
+    void TryDropUpgrade(const Mob& mob);
+    void CollectPickups(std::span<const PlayerCommand> commands);
     void RenderReviveRings() const;
 
-    static constexpr float WEAPON_DROP_CHANCE = 0.03f;
+    // Brutes drop upgrades; the first one a run kills always does.
+    static constexpr float UPGRADE_DROP_CHANCE = 0.2f;
     static constexpr float SURROUNDED_RADIUS = 110.f;
     static constexpr float ARMS_LENGTH = 55.f;
     static constexpr int SURROUNDED_MOB_COUNT = 4;
@@ -96,7 +97,8 @@ private:
     NavigationField m_navigation;
     WorldInteractions m_interactions;
     float m_secondsUntilNavigationRebuild = 0.f;
-    std::vector<WeaponPickup> m_pickups;
+    std::vector<UpgradePickup> m_pickups;
+    bool m_hasDroppedUpgrade = false;
     std::vector<String> m_announcements;
     float m_elapsedSeconds = 0.f;
     float m_secondsUntilLearningCheck = 0.f;

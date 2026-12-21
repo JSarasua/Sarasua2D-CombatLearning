@@ -147,23 +147,23 @@ const Player* Party::FindNearestStanding(const Vec2& point) const
 }
 
 //-----------------------------------------------------------------------------------------
-bool Party::EveryoneHas(WeaponKind weapon) const
+std::vector<WeaponUpgradeId> Party::GetUpgradesStillToFind() const
 {
-    for (const std::unique_ptr<PartyMember>& member : m_members)
+    std::vector<WeaponUpgradeId> upgrades;
+    for (int index = 0; index < WEAPON_UPGRADE_COUNT; ++index)
     {
-        if (!member->m_player.GetWeapons().Has(weapon)) return false;
+        const WeaponUpgradeId upgrade = static_cast<WeaponUpgradeId>(index);
+        bool isWanted = false;
+        bool isTaken = false;
+        for (const std::unique_ptr<PartyMember>& member : m_members)
+        {
+            const HeldWeapon& weapon = member->m_player.GetWeapon();
+            if (weapon.GetKind() == WeaponUpgrade::Get(upgrade).m_weapon) isWanted = true;
+            if (weapon.GetUpgrade() == upgrade) isTaken = true;
+        }
+        if (isWanted && !isTaken) upgrades.push_back(upgrade);
     }
-    return true;
-}
-
-//-----------------------------------------------------------------------------------------
-bool Party::EveryoneHasEveryWeapon() const
-{
-    for (const std::unique_ptr<PartyMember>& member : m_members)
-    {
-        if (!member->m_player.GetWeapons().HasEveryWeapon()) return false;
-    }
-    return true;
+    return upgrades;
 }
 
 //-----------------------------------------------------------------------------------------

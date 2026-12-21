@@ -37,7 +37,6 @@ private:
     static constexpr float CIRCLE_RADIUS = 260.f;
     static constexpr float SECONDS_BETWEEN_CLICKS = 0.25f;
     static constexpr float SECONDS_PER_HOLD = 1.2f;
-    static constexpr float SECONDS_BETWEEN_WEAPON_SWAPS = 20.f;
     static constexpr float SECONDS_PER_CHARGE = 1.1f;
     static constexpr float STANCE_CYCLE_SECONDS = 12.f;
     static constexpr float SECONDS_STANDING = 4.f;
@@ -47,7 +46,6 @@ private:
     float m_elapsedSeconds = 0.f;
     float m_preferredTurnSide = 1.f;
     float m_secondsInCurrentPress = 0.f;
-    float m_secondsSinceWeaponSwap = 0.f;
     float m_secondsCharging = 0.f;
     float m_secondsSinceMovementAbility = 0.f;
     bool m_isPrimaryDown = false;

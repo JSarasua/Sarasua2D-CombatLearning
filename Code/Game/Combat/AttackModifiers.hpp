@@ -27,6 +27,13 @@ struct AttackModifiers
     // A full circle of projectiles instead of a fan aimed one way.
     int ringProjectileCount = 0;
 
+    // Shots burst over this much more radius where they land, on top of the weapon's own.
+    float extraExplosionRadius = 0.f;
+
+    // What is hit is slowed by this fraction for slowSeconds; 1 stops it dead.
+    float slowFraction = 0.f;
+    float slowSeconds = 0.f;
+
     std::optional<float> arcRadians;
     std::optional<Rgba8> color;
 

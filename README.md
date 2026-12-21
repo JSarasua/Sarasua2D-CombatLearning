@@ -12,12 +12,23 @@ Two modes, chosen on the menu (click, or `M` to switch):
   Then swarms: a third of the way through each area, on the last stretch to B, and when you
   start picking a gate's lock (hold `F`). That lock is loud, and the gate stays barred until
   the swarm is beaten. A cracked wall beside each gate is the quiet way through, if your
-  Strength is high enough. Side rooms behind locked doors hold other weapons. The status line
+  Strength is high enough. Side rooms behind locked doors hold weapon upgrades. The status line
   shows the swarm's waves; the quiet between is the time to check your build (`Tab`).
 
-Skills that use a weapon belong to that weapon: holding attack with the greatsword teaches the
-greatsword's heavy attack, not the bow's. Each weapon keeps its own buttons, so scrolling to a
-weapon brings its loadout with it. Shift is shared.
+You keep the weapon you start with for the whole run. Skills that use a weapon belong to that
+weapon: holding attack with the greatsword teaches the greatsword's heavy attack, not the bow's.
+
+Upgrades for your weapon drop from Brutes (the first one a run kills always drops one) and wait
+in Expedition side rooms. An upgrade changes your basic attack; walk over one to take it. You
+carry one at a time: to swap, stand on the new one and press `F`, and the old one is left on the
+ground in case you change your mind.
+
+| weapon | upgrades |
+|---|---|
+| Greatsword | Lance: a long straight stab through everything in its line. Whirling Greatsword: hold attack to spin for up to 3 seconds, moving slowly |
+| Shortsword | Twin Daggers: much faster, lighter cuts. Hooked Blade: cuts slow what they hit |
+| Bow | Ricochet Bow: arrows bounce to the next enemy. Blast Bow: arrows explode where they land |
+| Staff | Storm Staff: three bolts in a fan. Frost Staff: bolts slow everything in the burst |
 
 | habit | teaches |
 |---|---|
@@ -86,10 +97,9 @@ Everything is drawn with shapes for now. No art yet.
 | move | `WASD` |
 | aim | mouse |
 | attack | left click (click or hold) |
-| switch weapon | mouse wheel |
 | movement ability | `Shift` |
 | learned abilities | right click, `Q`, `E`, `R` |
-| pick a lock / break a wall (hold) | `F` |
+| pick a lock / break a wall (hold), swap to an upgrade you stand on | `F` |
 | skills screen (swap abilities, browse every skill) | `Tab` |
 | pause | `P` |
 | close a menu, or open the options menu (resume, leave run, quit) | `Escape` |
@@ -110,7 +120,6 @@ the run ends when everyone is down.
 | `Q` `E` `R` | `X` `Y` `B` |
 | movement ability | `A` |
 | pick a lock / break a wall | right bumper |
-| switch weapon | d-pad left / right |
 
 ### Playing online
 
@@ -160,16 +169,16 @@ build\msvc-debug\bin\CombatLearning.exe --autoplay bow --frames 10800 --shot out
 ```
 
 The AutoPilot plays three minutes of game time (one tick per frame), clicking for 40 seconds
-then holding for 40, standing still now and then, dashing every few seconds, swapping weapons when it has them, and prints how the run went:
+then holding for 40, standing still now and then, dashing every few seconds, and prints how the run went:
 
 ```
-[CombatLearning] running at 180.0s, wave 7, 338 kills, 68 HP | weapons: Bow Lv 4, ... | learned: Sprint Lv 1, ...
+[CombatLearning] running at 180.0s, wave 7, 338 kills, 68 HP | weapon: Bow Lv 4 | ... | learned: Sprint Lv 1, ...
 ```
 
 Any run given `--frames` opens a hidden window, so it never pops up over your work; the
 screenshot still comes out. Add `--skills` to show the skills screen over the run, and
 `--expedition` to play the A to B mode, where the AutoPilot follows the route and picks every
-lock it reaches. Add `--bot-teammate` for a second AutoPilot alongside it.
+lock it reaches. Add `--bot-teammate` for a second AutoPilot alongside it, and `--upgrade <name>` (for example `--upgrade WhirlingGreatsword`) to start with a weapon upgrade.
 
 ## Building
 

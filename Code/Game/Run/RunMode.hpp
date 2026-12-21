@@ -5,7 +5,7 @@
 
 #include "Engine/Core/String.hpp"
 #include "Engine/Math/Vec2.hpp"
-#include "Game/Weapons/WeaponPickup.hpp"
+#include "Game/Weapons/UpgradePickup.hpp"
 
 class MobSwarm;
 class NavigationField;
@@ -25,7 +25,7 @@ struct RunModeContext
     const NavigationField& m_navigation;
     const WorldInteractions& m_interactions;
     RandomNumberGenerator& m_rng;
-    std::vector<WeaponPickup>& m_pickups;
+    std::vector<UpgradePickup>& m_pickups;
     std::vector<String>& m_announcements;
     float m_elapsedSeconds;
 };

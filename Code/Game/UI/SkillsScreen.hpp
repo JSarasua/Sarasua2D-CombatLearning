@@ -38,6 +38,7 @@ private:
 
     static Metrics MakeMetrics(const Vec2& screenSize);
 
+    static std::vector<String> BreakIntoLines(const char* text, float maxWidth, float scale);
     // hovered is set to the skill under the mouse, on a button row or in the list to put on one.
     std::optional<LoadoutChange> ShowLoadout(const Player& player, const Rect& bounds, const Metrics& metrics,
                                              std::optional<SkillId>& hovered);

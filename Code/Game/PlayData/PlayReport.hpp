@@ -22,7 +22,7 @@ enum class RunOutcome
 class PlayReport
 {
 public:
-    static constexpr int FORMAT_VERSION = 2;
+    static constexpr int FORMAT_VERSION = 3;
 
     // About the player in this seat: the one at this keyboard. The run's totals are everyone's.
     static String Build(const Run& run, RunOutcome outcome, int seat);

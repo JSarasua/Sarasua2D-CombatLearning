@@ -70,10 +70,10 @@ void Run::Tick(std::span<const PlayerCommand> commands, float seconds)
     }
     m_party.TickRevives(seconds, m_announcements);
     CollectDeadMobs();
-    CollectPickups();
+    CollectPickups(commands);
     TickLearning(seconds);
     const Player& firstPlayer = m_party.GetPlayer(0);
-    m_stats.Tick(seconds, m_elapsedSeconds, firstPlayer.GetWeapons().GetHeld(), m_killCount, firstPlayer.GetHealth(),
+    m_stats.Tick(seconds, m_elapsedSeconds, firstPlayer.GetWeapon().GetKind(), m_killCount, firstPlayer.GetHealth(),
                  static_cast<int>(firstPlayer.GetSkills().GetLearnedSkills().size()));
 }
 
@@ -235,7 +235,7 @@ void Run::Render(const Rect& visibleWorld) const
     m_mode->RenderGround();
     m_world.Render(visibleWorld);
     if (const std::optional<InteractionPrompt>& prompt = m_interactions.GetPrompt()) InteractionMarker::Render(*prompt);
-    for (const WeaponPickup& pickup : m_pickups)
+    for (const UpgradePickup& pickup : m_pickups)
     {
         pickup.Render(m_elapsedSeconds);
     }
@@ -370,48 +370,51 @@ void Run::CollectDeadMobs()
     {
         ++m_killCount;
         m_stats.NoteKill(mob.GetKind());
-        TryDropWeapon(mob);
+        TryDropUpgrade(mob);
     }
 }
 
 //-----------------------------------------------------------------------------------------
-void Run::TryDropWeapon(const Mob& mob)
+void Run::TryDropUpgrade(const Mob& mob)
 {
-    if (m_party.EveryoneHasEveryWeapon()) return;
+    if (mob.GetKind() != MobKind::Brute) return;
+    if (m_hasDroppedUpgrade && !m_rng.RollChance(UPGRADE_DROP_CHANCE)) return;
 
-    const bool isGuaranteedDrop = mob.GetKind() == MobKind::Brute;
-    if (!isGuaranteedDrop && !m_rng.RollChance(WEAPON_DROP_CHANCE)) return;
+    std::vector<WeaponUpgradeId> candidates = m_party.GetUpgradesStillToFind();
+    std::erase_if(candidates, [this](WeaponUpgradeId upgrade) {
+        return std::any_of(m_pickups.begin(), m_pickups.end(),
+                           [upgrade](const UpgradePickup& pickup) { return pickup.GetUpgrade() == upgrade; });
+    });
+    if (candidates.empty()) return;
 
-    std::vector<WeaponKind> unfound;
-    for (int index = 0; index < WEAPON_KIND_COUNT; ++index)
-    {
-        const WeaponKind weapon = static_cast<WeaponKind>(index);
-        const bool isAlreadyOnGround =
-            std::find_if(m_pickups.begin(), m_pickups.end(), [weapon](const WeaponPickup& p) {
-                return p.GetKind() == weapon;
-            }) != m_pickups.end();
-        if (!m_party.EveryoneHas(weapon) && !isAlreadyOnGround) unfound.push_back(weapon);
-    }
-    if (unfound.empty()) return;
-
-    const int choice = m_rng.RollLessThan(static_cast<int>(unfound.size()));
-    m_pickups.emplace_back(unfound[choice], mob.GetPosition());
+    const int choice = m_rng.RollLessThan(static_cast<int>(candidates.size()));
+    m_pickups.emplace_back(candidates[choice], mob.GetPosition());
+    m_hasDroppedUpgrade = true;
 }
 
 //-----------------------------------------------------------------------------------------
-void Run::CollectPickups()
+void Run::CollectPickups(std::span<const PlayerCommand> commands)
 {
-    std::erase_if(m_pickups, [this](const WeaponPickup& pickup) {
+    std::vector<UpgradePickup> replaced;
+    std::erase_if(m_pickups, [&](const UpgradePickup& pickup) {
         for (int seat = 0; seat < m_party.GetSize(); ++seat)
         {
             Player& player = m_party.GetPlayer(seat);
-            if (player.IsDead() || player.GetWeapons().Has(pickup.GetKind())) continue;
+            if (player.IsDead() || !player.GetWeapon().CanTake(pickup.GetUpgrade())) continue;
             if (!pickup.GetBody().Overlaps(player.GetBody())) continue;
-            player.PickUpWeapon(pickup.GetKind());
-            m_announcements.push_back(String::Format("%sFound %s: scroll to switch", m_party.GetLabel(seat).c_str(),
-                                                     WeaponDefinition::Get(pickup.GetKind()).m_name));
+            // Walking over an upgrade takes it, but swapping one you have is a choice.
+            const bool hasUpgrade = player.GetWeapon().GetUpgrade().has_value();
+            const bool asksToSwap = seat < static_cast<int>(commands.size()) && commands[seat].interactButton.wasPressed;
+            if (hasUpgrade && !asksToSwap) continue;
+
+            const WeaponUpgrade& found = WeaponUpgrade::Get(pickup.GetUpgrade());
+            const std::optional<WeaponUpgradeId> previous = player.TakeUpgrade(found.m_id);
+            if (previous) replaced.emplace_back(*previous, player.GetPosition() + Vec2(0.f, 50.f));
+            m_announcements.push_back(String::Format("%sFound %s: %s", m_party.GetLabel(seat).c_str(),
+                                                     found.m_name, found.m_description));
             return true;
         }
         return false;
     });
+    m_pickups.insert(m_pickups.end(), replaced.begin(), replaced.end());
 }

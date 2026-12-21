@@ -17,7 +17,6 @@ enum class ActionKind : int
     AttacksRightAfterRoll,
     SurroundedSeconds,
     DamageTaken,
-    WeaponSwaps,
     LockpickingSeconds,
     ForcingSeconds,
     HeavyAttacks,

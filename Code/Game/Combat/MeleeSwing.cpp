@@ -52,6 +52,13 @@ MeleeSwing::MeleeSwing(Shape shape, const Vec2& origin, float aimRadians, float 
 }
 
 //-----------------------------------------------------------------------------------------
+void MeleeSwing::AlsoSlow(float fraction, float seconds)
+{
+    m_slowFraction = fraction;
+    m_slowSeconds = seconds;
+}
+
+//-----------------------------------------------------------------------------------------
 void MeleeSwing::CreditTo(const DamageCredit& credit)
 {
     m_credit = credit;
@@ -86,8 +93,19 @@ void MeleeSwing::Render() const
         RenderBurst();
         return;
     }
+    if (IsThrust())
+    {
+        RenderThrust();
+        return;
+    }
     RenderBladeTrail();
     if (!HasFinishedSweeping()) RenderBlade();
+}
+
+//-----------------------------------------------------------------------------------------
+bool MeleeSwing::IsThrust() const
+{
+    return m_arcRadians <= THRUST_MAX_ARC_RADIANS;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -204,6 +222,28 @@ void MeleeSwing::RenderBlade() const
     const Rgba8 steel = Rgba8::Lerp(m_color, Rgba8::WHITE, 0.65f);
     g_theRenderer->DrawLine(hilt, tip, steel, 5.f);
     g_theRenderer->DrawLine(hilt, hilt + direction * 6.f, m_color, 9.f);
+    const Vec2 guard = direction.GetRotatedQuarterTurn() * 8.f;
+    g_theRenderer->DrawLine(hilt - guard, hilt + guard, m_color, 4.f);
+}
+
+//-----------------------------------------------------------------------------------------
+void MeleeSwing::RenderThrust() const
+{
+    // The blade shoots out along the aim and leaves a streak the length of its reach.
+    const Vec2 direction = Vec2::MakeFromPolarRadians(m_aimRadians);
+    const float extension = Lerp(0.3f, 1.f, ClampZeroToOne(m_elapsedSeconds / m_sweepSeconds));
+    const Vec2 tip = m_origin + direction * (m_reach * extension);
+    const Vec2 hilt = tip - direction * (m_reach * (1.f - BLADE_INNER_FRACTION) * 0.5f);
+    const float fade = GetFade();
+
+    const Vec2 streakStart = m_origin + direction * (m_reach * BLADE_INNER_FRACTION);
+    const Vec2 side = direction.GetRotatedQuarterTurn() * 7.f;
+    const Rgba8 streak = m_color.WithAlpha(static_cast<unsigned char>(170.f * fade));
+    g_theRenderer->DrawTriangle(streakStart - side, tip, streakStart + side, streak);
+
+    if (HasFinishedSweeping()) return;
+    const Rgba8 steel = Rgba8::Lerp(m_color, Rgba8::WHITE, 0.65f);
+    g_theRenderer->DrawLine(hilt, tip, steel, 5.f);
     const Vec2 guard = direction.GetRotatedQuarterTurn() * 8.f;
     g_theRenderer->DrawLine(hilt - guard, hilt + guard, m_color, 4.f);
 }

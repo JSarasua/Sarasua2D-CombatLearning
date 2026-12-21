@@ -51,6 +51,7 @@ void Projectile::Update(float seconds, MobSwarm& swarm, ImpactEffects& impacts, 
         const DamageDealt dealt = mob.TakeDamage(m_launch.m_damage, m_launch.m_direction, m_launch.m_knockback);
         impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mob.GetBody().radius),
                                 m_launch.m_damage, m_launch.m_color);
+        if (m_launch.m_slowSeconds > 0.f) mob.Slow(m_launch.m_slowFraction, m_launch.m_slowSeconds);
         tally.CountHit(m_launch.m_source, m_launch.m_credit, dealt);
         m_hitMobIds.push_back(mob.GetId());
         if (m_remainingBounces > 0 && TryBounce(swarm)) return;
@@ -125,6 +126,7 @@ void Projectile::Explode(MobSwarm& swarm, ImpactEffects& impacts, HitTally& tall
         const DamageDealt dealt = mob.TakeDamage(m_launch.m_damage, mob.GetPosition() - m_position, m_launch.m_knockback);
         impacts.AddDamageNumber(mob.GetPosition() - Vec2(0.f, mob.GetBody().radius),
                                 m_launch.m_damage, m_launch.m_color);
+        if (m_launch.m_slowSeconds > 0.f) mob.Slow(m_launch.m_slowFraction, m_launch.m_slowSeconds);
         tally.CountHit(m_launch.m_source, m_launch.m_credit, dealt);
     }
     impacts.AddBurst(blast, m_launch.m_color);

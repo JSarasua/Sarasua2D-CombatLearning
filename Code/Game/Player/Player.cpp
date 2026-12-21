@@ -13,7 +13,7 @@
 Player::Player(WeaponKind startingWeapon, const Vec2& startPosition, CombatStyle style)
     : m_combatStyle(style)
     , m_position(startPosition)
-    , m_weapons(startingWeapon)
+    , m_weapon(startingWeapon)
     , m_slottedAbilities(style)
 {
     if (style == CombatStyle::Rotation) LearnRotationKit();
@@ -41,10 +41,9 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
     const bool isMoving = command.moveDirection != Vec2::ZERO;
     LearnFromHits(combat.TakeHitTally(), combat.AreWardsUp(), isMoving, seconds);
 
-    TickWeaponSwap(command);
     TickAim(command);
 
-    const WeaponKind weapon = m_weapons.GetHeld();
+    const WeaponKind weapon = m_weapon.GetKind();
     const AbilityContext abilityContext{weapon,           m_position, m_aimDirection, command.aimWorldPosition,
                                         command.moveDirection, WALK_SPEED, GetLoadout(),
                                         m_recorder,       m_skills,   m_mastery,
@@ -57,8 +56,8 @@ void Player::Tick(const PlayerCommand& command, float seconds, CombatSystem& com
     combat.FollowPlayerTo(m_position);
 
     if (m_slottedAbilities.IsSpinning() || m_slottedAbilities.IsCasting()) return;
-    const AttackContext attackContext{weapon,   m_position, m_aimDirection, isMoving, m_recorder,
-                                      m_skills, m_mastery,  combat,         m_followUp, m_rotation};
+    const AttackContext attackContext{weapon,   m_weapon,  m_position, m_aimDirection, isMoving, m_recorder,
+                                      m_skills, m_mastery, combat,     m_followUp,     m_rotation};
     m_primaryAttack.Tick(command.GetSlotButton(AbilitySlot::PrimaryAttack), seconds,
                          attackContext);
 }
@@ -92,25 +91,25 @@ void Player::Revive(float healthFraction)
 bool Player::TryEquip(SkillId skill, AbilitySlot slot)
 {
     if (!m_skills.Knows(skill)) return false;
-    return m_loadouts.TryEquip(m_weapons.GetHeld(), skill, slot);
+    return m_loadouts.TryEquip(m_weapon.GetKind(), skill, slot);
 }
 
 //-----------------------------------------------------------------------------------------
 void Player::Unequip(AbilitySlot slot)
 {
-    m_loadouts.Unequip(m_weapons.GetHeld(), slot);
+    m_loadouts.Unequip(m_weapon.GetKind(), slot);
 }
 
 //-----------------------------------------------------------------------------------------
 void Player::NoteSurrounded(float seconds)
 {
-    m_recorder.Record(ActionKind::SurroundedSeconds, seconds, m_weapons.GetHeld());
+    m_recorder.Record(ActionKind::SurroundedSeconds, seconds, m_weapon.GetKind());
 }
 
 //-----------------------------------------------------------------------------------------
 void Player::NoteCloseCall(float seconds)
 {
-    m_recorder.Record(ActionKind::CloseCallSeconds, seconds, m_weapons.GetHeld());
+    m_recorder.Record(ActionKind::CloseCallSeconds, seconds, m_weapon.GetKind());
 }
 
 //-----------------------------------------------------------------------------------------
@@ -142,7 +141,7 @@ float Player::TakeContactDamage(float damage)
     if (m_invulnerableSeconds > 0.f || IsUntouchable() || IsDead()) return 0.f;
     m_invulnerableSeconds = INVULNERABLE_SECONDS_AFTER_HIT;
 
-    const WeaponKind weapon = m_weapons.GetHeld();
+    const WeaponKind weapon = m_weapon.GetKind();
     const float absorbed = m_shield.Absorb(damage);
     const float damageTaken = damage - absorbed;
     m_health = Max(0.f, m_health - damageTaken);
@@ -157,9 +156,9 @@ float Player::TakeContactDamage(float damage)
 }
 
 //-----------------------------------------------------------------------------------------
-void Player::PickUpWeapon(WeaponKind weapon)
+std::optional<WeaponUpgradeId> Player::TakeUpgrade(WeaponUpgradeId upgrade)
 {
-    m_weapons.Add(weapon);
+    return m_weapon.Take(upgrade);
 }
 
 //-----------------------------------------------------------------------------------------
@@ -199,9 +198,9 @@ bool Player::IsUntouchable() const
 }
 
 //-----------------------------------------------------------------------------------------
-const WeaponInventory& Player::GetWeapons() const
+const HeldWeapon& Player::GetWeapon() const
 {
-    return m_weapons;
+    return m_weapon;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -225,7 +224,7 @@ const WeaponMastery& Player::GetMastery() const
 //-----------------------------------------------------------------------------------------
 const AbilityLoadout& Player::GetLoadout() const
 {
-    return m_loadouts.Get(m_weapons.GetHeld());
+    return m_loadouts.Get(m_weapon.GetKind());
 }
 
 //-----------------------------------------------------------------------------------------
@@ -259,9 +258,15 @@ CombatStyle Player::GetCombatStyle() const
 }
 
 //-----------------------------------------------------------------------------------------
+bool Player::IsSpinning() const
+{
+    return m_slottedAbilities.IsSpinning() || m_primaryAttack.IsSpinning();
+}
+
+//-----------------------------------------------------------------------------------------
 void Player::Render(const Rgba8& color) const
 {
-    const WeaponDefinition& weapon = WeaponDefinition::Get(m_weapons.GetHeld());
+    const WeaponDefinition& weapon = WeaponDefinition::Get(m_weapon.GetKind());
     const bool isFlashing = m_invulnerableSeconds > 0.f &&
                             static_cast<int>(m_invulnerableSeconds * 20.f) % 2 == 0;
     Rgba8 bodyColor = isFlashing ? Rgba8::WHITE : color;
@@ -301,21 +306,13 @@ void Player::Render(const Rgba8& color) const
 }
 
 //-----------------------------------------------------------------------------------------
-void Player::TickWeaponSwap(const PlayerCommand& command)
-{
-    if (command.weaponScrollSteps == 0 || m_weapons.GetCount() < 2) return;
-    m_weapons.CycleBy(-command.weaponScrollSteps);
-    m_recorder.Record(ActionKind::WeaponSwaps);
-}
-
-//-----------------------------------------------------------------------------------------
 void Player::TickMovement(const PlayerCommand& command, float seconds)
 {
     const bool isMoving = command.moveDirection != Vec2::ZERO;
     if (isMoving) m_recorder.Record(ActionKind::MovingSeconds, seconds);
 
     float walkSpeed = WALK_SPEED;
-    if (m_slottedAbilities.IsSpinning()) walkSpeed *= SPINNING_WALK_FRACTION;
+    if (IsSpinning()) walkSpeed *= SPINNING_WALK_FRACTION;
     if (m_slottedAbilities.IsCasting()) walkSpeed *= SlottedAbilityController::CASTING_WALK_FRACTION;
     const Vec2 velocity = m_slottedAbilities.IsMovementBurstActive()
                               ? m_slottedAbilities.GetMovementBurstVelocity()
@@ -327,7 +324,7 @@ void Player::TickMovement(const PlayerCommand& command, float seconds)
 void Player::LearnFromHits(const HitTally& tally, bool areWardsUp, bool isMoving, float seconds)
 {
     m_damageDone.Add(tally.GetDamage());
-    const WeaponKind weapon = m_weapons.GetHeld();
+    const WeaponKind weapon = m_weapon.GetKind();
     const int basicHits = tally.GetHits(AttackSource::BasicAttack);
     if (basicHits > 0 && m_combatStyle == CombatStyle::LearnByUse)
     {

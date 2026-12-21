@@ -173,20 +173,15 @@ String Game::DescribeRun() const
         learned.AppendFormat("%s%s Lv %d", learned.IsEmpty() ? "" : ", ",
                              SkillDefinition::Get(skill).m_name, player.GetSkills().GetLevel(skill));
     }
-    String weapons;
-    for (WeaponKind weapon : player.GetWeapons().GetWeapons())
-    {
-        weapons.AppendFormat("%s%s Lv %d", weapons.IsEmpty() ? "" : ", ",
-                             WeaponDefinition::Get(weapon).m_name,
-                             player.GetMastery().GetLevel(weapon));
-    }
+    const String weapon = String::Format("%s Lv %d", player.GetWeapon().GetName(),
+                                          player.GetMastery().GetLevel(player.GetWeapon().GetKind()));
 
-    return String::Format("%s %s at %.1fs (%s), %d kills, %.0f HP | weapons: %s | learned: %s",
+    return String::Format("%s %s at %.1fs (%s), %d kills, %.0f HP | weapon: %s | learned: %s",
                           GameModeInfo::Get(m_run->GetGameMode()).m_name,
                           m_run->IsOver() ? (m_run->WasWon() ? "won" : "died") : "running",
                           m_run->GetElapsedSeconds(),
                           m_run->GetMode().DescribeStatus(m_run->GetParty(), m_run->GetElapsedSeconds()).c_str(),
-                          m_run->GetKillCount(), player.GetHealth(), weapons.c_str(),
+                          m_run->GetKillCount(), player.GetHealth(), weapon.c_str(),
                           learned.IsEmpty() ? "nothing" : learned.c_str());
 }
 
@@ -202,6 +197,14 @@ void Game::StartRun(const RunChoice& choice)
         for (int seat = 0; seat < m_run->GetParty().GetSize(); ++seat)
         {
             m_run->GetPlayer(seat).LearnEverything();
+        }
+    }
+    if (m_options.m_startingUpgrade)
+    {
+        for (int seat = 0; seat < m_run->GetParty().GetSize(); ++seat)
+        {
+            Player& player = m_run->GetPlayer(seat);
+            if (player.GetWeapon().CanTake(*m_options.m_startingUpgrade)) player.TakeUpgrade(*m_options.m_startingUpgrade);
         }
     }
     m_announcements.Clear();

@@ -15,6 +15,9 @@ AttackModifiers AttackModifiers::CombinedWith(const AttackModifiers& other) cons
     combined.extraPierce += other.extraPierce;
     combined.bounces += other.bounces;
     combined.ringProjectileCount = Max(combined.ringProjectileCount, other.ringProjectileCount);
+    combined.extraExplosionRadius += other.extraExplosionRadius;
+    combined.slowFraction = Max(combined.slowFraction, other.slowFraction);
+    combined.slowSeconds = Max(combined.slowSeconds, other.slowSeconds);
     if (other.arcRadians) combined.arcRadians = other.arcRadians;
     if (other.color) combined.color = other.color;
     return combined;

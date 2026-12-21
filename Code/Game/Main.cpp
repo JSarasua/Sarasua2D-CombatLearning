@@ -36,6 +36,7 @@ public:
 
 private:
     static std::optional<WeaponKind> FindWeaponNamed(const char* name);
+    static std::optional<WeaponUpgradeId> FindUpgradeNamed(const char* name);
     [[noreturn]] static void ExitWithUsage();
 };
 
@@ -101,6 +102,11 @@ LaunchOptions LaunchOptions::Parse(int argc, char** argv)
         {
             options.m_isDeterminismCheck = true;
         }
+        else if (std::strcmp(argv[i], "--upgrade") == 0 && i + 1 < argc)
+        {
+            options.m_gameOptions.m_startingUpgrade = FindUpgradeNamed(argv[++i]);
+            if (!options.m_gameOptions.m_startingUpgrade) ExitWithUsage();
+        }
         else if (std::strcmp(argv[i], "--learn-all") == 0)
         {
             options.m_gameOptions.m_learnsEverything = true;
@@ -126,11 +132,22 @@ std::optional<WeaponKind> LaunchOptions::FindWeaponNamed(const char* name)
 }
 
 //-----------------------------------------------------------------------------------------
+std::optional<WeaponUpgradeId> LaunchOptions::FindUpgradeNamed(const char* name)
+{
+    for (int index = 0; index < WEAPON_UPGRADE_COUNT; ++index)
+    {
+        const WeaponUpgradeId upgrade = static_cast<WeaponUpgradeId>(index);
+        if (String(WeaponUpgrade::Get(upgrade).m_name).GetReplaced(" ", "").Equals(name, true)) return upgrade;
+    }
+    return std::nullopt;
+}
+
+//-----------------------------------------------------------------------------------------
 void LaunchOptions::ExitWithUsage()
 {
     std::fprintf(stderr,
                  "usage: CombatLearning [--autoplay greatsword|shortsword|bow|staff] "
-                 "[--expedition] [--rotation] [--bot-teammate] [--host | --join <code>] [--relay <ws url>] [--skills] [--learn-all] [--determinism] [--size <width>x<height>] [--shot <file.png>] [--frames <n>]\n");
+                 "[--expedition] [--rotation] [--bot-teammate] [--host | --join <code>] [--relay <ws url>] [--skills] [--learn-all] [--upgrade <name, e.g. RicochetBow>] [--determinism] [--size <width>x<height>] [--shot <file.png>] [--frames <n>]\n");
     std::exit(2);
 }
 

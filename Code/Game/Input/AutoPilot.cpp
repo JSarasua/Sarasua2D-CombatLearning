@@ -15,7 +15,6 @@ PlayerCommand AutoPilot::TakeCommandForTick(const Run& run, float tickSeconds)
 {
     m_elapsedSeconds += tickSeconds;
     m_secondsInCurrentPress += tickSeconds;
-    m_secondsSinceWeaponSwap += tickSeconds;
 
     PlayerCommand command;
     const Player& player = run.GetPlayer(m_seat);
@@ -98,13 +97,6 @@ PlayerCommand AutoPilot::TakeCommandForTick(const Run& run, float tickSeconds)
     }
 
     UseSlottedAbilities(run, tickSeconds, command);
-
-    if (m_secondsSinceWeaponSwap >= SECONDS_BETWEEN_WEAPON_SWAPS &&
-        player.GetWeapons().GetCount() > 1)
-    {
-        command.weaponScrollSteps = 1;
-        m_secondsSinceWeaponSwap = 0.f;
-    }
 
     return command;
 }

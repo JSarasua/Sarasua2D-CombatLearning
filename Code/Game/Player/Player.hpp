@@ -14,7 +14,7 @@
 #include "Game/Player/PrimaryAttackController.hpp"
 #include "Game/Player/RotationResources.hpp"
 #include "Game/Run/CombatStyle.hpp"
-#include "Game/Weapons/WeaponInventory.hpp"
+#include "Game/Weapons/HeldWeapon.hpp"
 
 struct PlayerCommand;
 class CombatSystem;
@@ -48,7 +48,8 @@ public:
 
     // Returns the damage a reflecting shield sends back at whatever hit it.
     float TakeContactDamage(float damage);
-    void PickUpWeapon(WeaponKind weapon);
+    // Returns the upgrade it replaced, if any.
+    std::optional<WeaponUpgradeId> TakeUpgrade(WeaponUpgradeId upgrade);
 
     const Vec2& GetPosition() const;
     Disc2 GetBody() const;
@@ -57,7 +58,7 @@ public:
     bool IsDead() const;
     bool IsUntouchable() const;
 
-    const WeaponInventory& GetWeapons() const;
+    const HeldWeapon& GetWeapon() const;
     const ActionRecorder& GetRecorder() const;
     const SkillBook& GetSkills() const;
     const WeaponMastery& GetMastery() const;
@@ -70,12 +71,13 @@ public:
     const DamageLedger& GetDamageDone() const;
     const RotationResources& GetRotation() const;
     CombatStyle GetCombatStyle() const;
+    // From an ability or from holding attack with a weapon that spins.
+    bool IsSpinning() const;
 
     // Each player in a party has their own color.
     void Render(const Rgba8& color) const;
 
 private:
-    void TickWeaponSwap(const PlayerCommand& command);
     void RenderCastBar() const;
     void TickMovement(const PlayerCommand& command, float seconds);
     void TickAim(const PlayerCommand& command);
@@ -98,7 +100,7 @@ private:
     float m_health = MAX_HEALTH;
     float m_invulnerableSeconds = 0.f;
 
-    WeaponInventory m_weapons;
+    HeldWeapon m_weapon;
     ActionRecorder m_recorder;
     SkillBook m_skills;
     WeaponMastery m_mastery;

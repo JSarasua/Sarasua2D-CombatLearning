@@ -26,7 +26,6 @@ private:
     void DrawRunStatus(const Run& run) const;
     void DrawAbilitySlots(const Player& player) const;
     void DrawAbilitySlot(const Rect& bounds, AbilitySlot slot, const Player& player) const;
-    void DrawWeapons(const Player& player) const;
     void DrawKnownMoves(const Player& player) const;
     void DrawControlsHint() const;
     static Rect GetAbilityRowBounds();

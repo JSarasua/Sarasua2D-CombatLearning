@@ -17,7 +17,6 @@ struct PlayerCommand
     Vec2 aimWorldPosition;
     ButtonState slotButtons[ABILITY_SLOT_COUNT];
     ButtonState interactButton;
-    int weaponScrollSteps = 0;
     // Online, a change made on the skills screen travels with the commands so every
     // machine makes it on the same tick.
     std::optional<LoadoutChange> loadoutChange;

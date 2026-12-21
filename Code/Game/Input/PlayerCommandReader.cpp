@@ -23,11 +23,6 @@ void PlayerCommandReader::ReadFrameInput(const GameCamera& camera)
     interact.isDown = g_theInput->IsKeyDown(KeyCode::F);
     interact.wasPressed = interact.wasPressed || g_theInput->WasKeyJustPressed(KeyCode::F);
     interact.wasReleased = interact.wasReleased || g_theInput->WasKeyJustReleased(KeyCode::F);
-
-    m_unspentScroll += g_theInput->GetScrollDelta();
-    const int wholeSteps = static_cast<int>(m_unspentScroll);
-    m_unspentScroll -= static_cast<float>(wholeSteps);
-    m_pendingCommand.weaponScrollSteps += wholeSteps;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -42,7 +37,6 @@ PlayerCommand PlayerCommandReader::TakeCommandForTick()
     }
     m_pendingCommand.interactButton.wasPressed = false;
     m_pendingCommand.interactButton.wasReleased = false;
-    m_pendingCommand.weaponScrollSteps = 0;
     m_pendingCommand.loadoutChange.reset();
 
     return command;

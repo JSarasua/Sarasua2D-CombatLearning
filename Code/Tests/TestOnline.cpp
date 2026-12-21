@@ -16,7 +16,6 @@ static PlayerCommand MakeBusyCommand()
     command.GetSlotButton(AbilitySlot::Q).wasPressed = true;
     command.GetSlotButton(AbilitySlot::Movement).wasReleased = true;
     command.interactButton = ButtonState{true, true, false};
-    command.weaponScrollSteps = -2;
     command.loadoutChange = LoadoutChange{AbilitySlot::E, SkillId::Dash};
     return command;
 }
@@ -40,7 +39,6 @@ TEST_CASE("a command survives being written as text and read back, bit for bit")
     }
     CHECK(received->interactButton.isDown);
     CHECK(received->interactButton.wasPressed);
-    CHECK(received->weaponScrollSteps == -2);
     REQUIRE(received->loadoutChange.has_value());
     CHECK(received->loadoutChange->m_slot == AbilitySlot::E);
     CHECK(received->loadoutChange->m_skill == SkillId::Dash);
@@ -85,8 +83,8 @@ TEST_CASE("a tick is ready only once every player's command for it is in")
 
     const std::vector<PlayerCommand> commands = inputs.Take(tick);
     REQUIRE(commands.size() == 2);
-    CHECK(commands[0].weaponScrollSteps == -2);
-    CHECK(commands[1].weaponScrollSteps == 0);
+    CHECK(commands[0].interactButton.isDown);
+    CHECK_FALSE(commands[1].interactButton.isDown);
     CHECK_FALSE(inputs.HasAll(tick));
 }
 
@@ -96,5 +94,5 @@ TEST_CASE("a repeated command does not replace the first")
     const int tick = LockstepInputs::INPUT_DELAY_TICKS;
     inputs.Add(0, tick, MakeBusyCommand());
     inputs.Add(0, tick, PlayerCommand());
-    CHECK(inputs.Take(tick)[0].weaponScrollSteps == -2);
+    CHECK(inputs.Take(tick)[0].interactButton.isDown);
 }

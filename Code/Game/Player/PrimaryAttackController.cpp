@@ -7,6 +7,7 @@
 #include "Game/Learning/SkillBook.hpp"
 #include "Game/Learning/WeaponMastery.hpp"
 #include "Game/Player/RotationResources.hpp"
+#include "Game/Weapons/HeldWeapon.hpp"
 #include "Game/Weapons/WeaponDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------
@@ -15,7 +16,13 @@ void PrimaryAttackController::Tick(const ButtonState& button, float seconds,
 {
     m_cooldownSeconds -= seconds;
     m_secondsSinceLastAttack += seconds;
+    m_spinCooldownSeconds -= seconds;
 
+    if (m_isSpinning)
+    {
+        TickSpin(button, seconds, context);
+        return;
+    }
     if (button.wasPressed) OnPressed(context);
     if (button.isDown && !button.wasPressed) OnHeld(seconds, context);
     if (!button.isDown) m_heldSeconds = 0.f;
@@ -31,6 +38,12 @@ void PrimaryAttackController::Tick(const ButtonState& button, float seconds,
 int PrimaryAttackController::GetComboStep() const
 {
     return m_comboStep;
+}
+
+//-----------------------------------------------------------------------------------------
+bool PrimaryAttackController::IsSpinning() const
+{
+    return m_isSpinning;
 }
 
 //-----------------------------------------------------------------------------------------
@@ -56,6 +69,11 @@ void PrimaryAttackController::OnHeld(float seconds, const AttackContext& context
     if (m_heldSeconds <= HOLD_STARTS_AFTER_SECONDS) return;
 
     context.m_recorder.Record(ActionKind::AttackHeldSeconds, seconds, context.m_weapon);
+    if (context.m_heldWeapon.SpinsWhileHeld())
+    {
+        if (m_spinCooldownSeconds <= 0.f) StartSpin(context);
+        return;
+    }
     if (m_cooldownSeconds <= 0.f) PerformBasicAttack(context);
 }
 
@@ -68,7 +86,8 @@ void PrimaryAttackController::PerformBasicAttack(const AttackContext& context)
     modifiers.damageMultiplier = context.m_mastery.GetDamageMultiplier(context.m_weapon) *
                                  context.m_rotation.GetDamageMultiplier();
     modifiers.cooldownMultiplier = context.m_rotation.GetAttackCooldownMultiplier();
-    modifiers = modifiers.CombinedWith(TakeNextComboStep(context))
+    modifiers = modifiers.CombinedWith(context.m_heldWeapon.GetBasicAttackModifiers())
+                    .CombinedWith(TakeNextComboStep(context))
                     .CombinedWith(context.m_followUp.TakeForAttack(context.m_recorder,
                                                                    context.m_skills));
 
@@ -82,6 +101,36 @@ void PrimaryAttackController::PerformBasicAttack(const AttackContext& context)
     m_lastCooldownSeconds = weapon.m_secondsBetweenAttacks * modifiers.cooldownMultiplier;
     m_cooldownSeconds = m_lastCooldownSeconds;
     m_secondsSinceLastAttack = 0.f;
+}
+
+//-----------------------------------------------------------------------------------------
+void PrimaryAttackController::StartSpin(const AttackContext& context)
+{
+    const WeaponDefinition& weapon = context.m_heldWeapon.GetDefinition();
+    SpinAttack::Shape shape;
+    shape.m_radius = weapon.m_reach * SPIN_REACH_MULTIPLIER;
+    shape.m_damage = weapon.m_damage * SPIN_DAMAGE_FRACTION * context.m_mastery.GetDamageMultiplier(context.m_weapon) *
+                     context.m_rotation.GetDamageMultiplier();
+    shape.m_knockback = SPIN_KNOCKBACK;
+    shape.m_seconds = SPIN_SECONDS;
+    shape.m_color = weapon.m_color;
+
+    const CombatSystem::CreditScope credit(context.m_combat, DamageCredit{context.m_weapon, std::nullopt});
+    context.m_combat.StartSpin(shape, context.m_origin, weapon, AttackModifiers());
+    context.m_mastery.RecordBasicAttack(context.m_weapon);
+    m_isSpinning = true;
+}
+
+//-----------------------------------------------------------------------------------------
+void PrimaryAttackController::TickSpin(const ButtonState& button, float seconds, const AttackContext& context)
+{
+    context.m_recorder.Record(ActionKind::AttackHeldSeconds, seconds, context.m_weapon);
+    if (!button.isDown) context.m_combat.StopSpin();
+    if (context.m_combat.IsSpinning()) return;
+
+    m_isSpinning = false;
+    m_heldSeconds = 0.f;
+    m_spinCooldownSeconds = SPIN_COOLDOWN_SECONDS;
 }
 
 //-----------------------------------------------------------------------------------------

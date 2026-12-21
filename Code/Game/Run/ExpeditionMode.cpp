@@ -127,13 +127,7 @@ bool ExpeditionMode::IsSwarming() const
 //-----------------------------------------------------------------------------------------
 void ExpeditionMode::PlaceTreasure(RunModeContext& context)
 {
-    std::vector<WeaponKind> unfound;
-    for (int index = 0; index < WEAPON_KIND_COUNT; ++index)
-    {
-        const WeaponKind weapon = static_cast<WeaponKind>(index);
-        if (!context.m_party.EveryoneHas(weapon)) unfound.push_back(weapon);
-    }
-
+    std::vector<WeaponUpgradeId> unfound = context.m_party.GetUpgradesStillToFind();
     for (const Vec2& spot : m_map.GetTreasureSpots())
     {
         if (unfound.empty()) return;

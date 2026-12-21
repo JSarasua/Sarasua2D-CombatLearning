@@ -22,7 +22,6 @@ void Hud::Draw(const Run& run, int localSeat) const
     DrawMomentum(player);
     DrawRunStatus(run);
     DrawAbilitySlots(player);
-    DrawWeapons(player);
     DrawKnownMoves(player);
     DrawControlsHint();
 }
@@ -130,8 +129,8 @@ void Hud::DrawAbilitySlot(const Rect& bounds, AbilitySlot slot, const Player& pl
     float cooldown = 0.f;
     if (slot == AbilitySlot::PrimaryAttack)
     {
-        const WeaponKind weapon = player.GetWeapons().GetHeld();
-        name = WeaponDefinition::Get(weapon).m_name;
+        const WeaponKind weapon = player.GetWeapon().GetKind();
+        name = player.GetWeapon().GetName();
         level = String::Format("Lv %d", player.GetMastery().GetLevel(weapon));
         accent = WeaponDefinition::Get(weapon).m_color;
     }
@@ -168,33 +167,10 @@ void Hud::DrawAbilitySlot(const Rect& bounds, AbilitySlot slot, const Player& pl
 }
 
 //-----------------------------------------------------------------------------------------
-void Hud::DrawWeapons(const Player& player) const
-{
-    const UIStyle& style = g_theUI->GetStyle();
-    const WeaponInventory& weapons = player.GetWeapons();
-    const float lineHeight = 22.f;
-    const float bottom = g_theWindow->GetDimensions().y - MARGIN - SLOT_HEIGHT - MARGIN;
-    float y = bottom - lineHeight * static_cast<float>(weapons.GetCount() + 1);
-
-    g_theUI->DrawLabel(Vec2(MARGIN, y), "Weapons (scroll)", style.m_dimTextColor);
-    for (int index = 0; index < weapons.GetCount(); ++index)
-    {
-        y += lineHeight;
-        const WeaponKind kind = weapons.GetWeapons()[index];
-        const bool isHeld = index == weapons.GetHeldIndex();
-        const String line = String::Format("%s %s Lv %d", isHeld ? ">" : " ",
-                                           WeaponDefinition::Get(kind).m_name,
-                                           player.GetMastery().GetLevel(kind));
-        g_theUI->DrawLabel(Vec2(MARGIN, y), line,
-                           isHeld ? WeaponDefinition::Get(kind).m_color : style.m_dimTextColor);
-    }
-}
-
-//-----------------------------------------------------------------------------------------
 void Hud::DrawKnownMoves(const Player& player) const
 {
     const SkillBook& skills = player.GetSkills();
-    const WeaponKind weapon = player.GetWeapons().GetHeld();
+    const WeaponKind weapon = player.GetWeapon().GetKind();
     std::vector<String> lines;
 
     for (ComboStance stance : {ComboStance::Standing, ComboStance::Moving})
